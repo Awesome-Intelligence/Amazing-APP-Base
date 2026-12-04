@@ -5,8 +5,9 @@
  *   POST /v1/skills/:id/invoke          → SSE 事件流（start/text/tool/result/error）
  *   POST /v1/devices                    → 登记 FCM token（推系统通知用）
  *   POST /v1/notify                     → 直接推一条消息（定时任务 / webhook 触发）
+ *   ALL  /mcp                           → MCP Server（Tools / Prompts / Resources，可关）
  *
- * 鉴权：配置了 GATEWAY_TOKEN 时，所有 /v1 请求必须带 Authorization: Bearer <token>。
+ * 鉴权：配置了 GATEWAY_TOKEN 时，所有 /v1 与 /mcp 请求必须带 Authorization: Bearer <token>。
  * 多用户：GATEWAY_TOKENS="alice:tok1,bob:tok2" —— token 直接认用户（userId）。
  *
  * 三条安全线（改这块之前先读 SECURITY.md）：
@@ -30,11 +31,17 @@ import {
   type NotifyPayload,
 } from "./notify.js";
 import { log } from "./log.js";
+import { mountMcp } from "./mcp.js";
 
 const PORT = Number(process.env.PORT ?? 8787);
 const SKILLS_DIR = process.env.SKILLS_DIR || fileURLToPath(new URL("../skills/", import.meta.url));
 // 每个用户每分钟最多几次 invoke —— agent 一次调用就是一次真金白银的模型请求
 const RATE_LIMIT_PER_MIN = Number(process.env.RATE_LIMIT_PER_MIN ?? 60);
+// MCP 端点：默认开；MCP_ENABLED=false 可关。Host/Origin 白名单不配就只放 localhost。
+const MCP_ENABLED = (process.env.MCP_ENABLED ?? "true").toLowerCase() !== "false";
+const MCP_PATH = process.env.MCP_PATH || "/mcp";
+const listOf = (value: string | undefined) =>
+  (value ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 
 const skills = loadSkills(SKILLS_DIR);
 log.info("skills.loaded", { dir: SKILLS_DIR, count: skills.size, ids: [...skills.keys()] });
@@ -43,6 +50,18 @@ const app = express();
 app.use(express.json({ limit: "1mb" }));
 
 const limiter = new RateLimiter(RATE_LIMIT_PER_MIN);
+
+if (MCP_ENABLED) {
+  mountMcp(
+    app,
+    { skills, limiter, limitPerMin: RATE_LIMIT_PER_MIN },
+    {
+      path: MCP_PATH,
+      allowedHosts: listOf(process.env.MCP_ALLOWED_HOSTS),
+      allowedOrigins: listOf(process.env.MCP_ALLOWED_ORIGINS),
+    }
+  );
+}
 
 /**
  * sessionId → 拥有它的 userId。

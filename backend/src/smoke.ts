@@ -8,6 +8,9 @@ import { loadSkills, inputError, parseOutput } from "./skills.js";
 import { abortOnDisconnect } from "./sse.js";
 import { mayResume, RateLimiter, userOf } from "./guard.js";
 import { fcmTargetFromEnv, ntfyTargetFromEnv, publishFcm, publishNtfy } from "./notify.js";
+import { type McpHttpHandler } from "@modelcontextprotocol/server";
+import { createMcpGatewayHandler, mountMcp } from "./mcp.js";
+import type { invokeSkill } from "./agent.js";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -160,3 +163,170 @@ async function checkNotify() {
 
 await checkNotify();
 console.log("smoke 通过: 推送通道（ntfy / FCM）");
+
+/**
+ * MCP Server 自检：三类原语都能列/读，且 fake invoke 证明「契约不过就不花钱、过了才跑 agent」。
+ * 全程不连模型、不联网。
+ */
+async function checkMcp() {
+  const invoked: { skillId: string; input: unknown; sessionId?: string }[] = [];
+  const fakeInvoke = (async (skill, input, sessionId, onEvent) => {
+    invoked.push({ skillId: skill.id, input, sessionId });
+    onEvent({ type: "start", sessionId: "s-smoke" });
+    onEvent({
+      type: "result",
+      text: `摘要：${(input as { text: string }).text}`,
+      output: { summary: "短摘要", keywords: ["a"] },
+    });
+    return { sessionId: "s-smoke" };
+  }) as typeof invokeSkill;
+
+  const authInfo = { token: "tok-smoke", clientId: "alice", scopes: [] };
+
+  const call = async (
+    handler: McpHttpHandler,
+    method: string,
+    params?: Record<string, unknown>
+  ) => {
+    const res = await handler.fetch(
+      new Request("http://localhost/mcp", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, ...(params ? { params } : {}) }),
+      }),
+      { authInfo }
+    );
+    const raw = await res.text();
+    const dataLine = raw.split("\n").find((line) => line.startsWith("data: "));
+    const payload = JSON.parse(dataLine ? dataLine.slice(6) : raw) as {
+      result?: Record<string, unknown>;
+      error?: { message?: string };
+    };
+    assert.ok(!payload.error, `MCP ${method} 失败: ${payload.error?.message ?? raw}`);
+    assert.ok(payload.result, `MCP ${method} 没返回 result: ${raw}`);
+    return payload.result!;
+  };
+
+  const handler = createMcpGatewayHandler({
+    skills,
+    limiter: new RateLimiter(100),
+    limitPerMin: 100,
+    invoke: fakeInvoke,
+  });
+
+  // Tools：schema 来自 SKILL.md 的 input/output frontmatter
+  const tools = ((await call(handler, "tools/list")).tools ?? []) as {
+    name: string;
+    inputSchema?: object;
+    outputSchema?: object;
+  }[];
+  const tool = tools.find((t) => t.name === "summarize");
+  assert.ok(tool, "MCP tools/list 里应该有 summarize");
+  assert.match(JSON.stringify(tool!.inputSchema), /"text"/, "tool 入参 schema 要带 text");
+  assert.match(JSON.stringify(tool!.outputSchema), /"summary"/, "tool 输出 schema 要带 summary");
+
+  // Prompts：参数一律字符串，按 input schema 转回 integer
+  const prompts = (await call(handler, "prompts/list")).prompts as { name: string }[];
+  assert.ok(prompts.some((p) => p.name === "summarize"), "MCP prompts/list 里应该有 summarize");
+  const prompt = await call(handler, "prompts/get", {
+    name: "summarize",
+    arguments: { text: "你好", maxWords: "50" },
+  });
+  const promptText = (prompt.messages as { content: { text: string } }[])[0].content.text;
+  assert.match(promptText, /你是文本摘要助手/, "prompt 要带 SKILL.md 正文");
+  assert.match(promptText, /"maxWords": 50/, "prompt 参数要按 schema 转回数字");
+
+  // Resources：索引 + 单个 skill 的定义与契约
+  const resources = (await call(handler, "resources/list")).resources as { uri: string }[];
+  assert.ok(resources.some((r) => r.uri === "gateway://skills"), "缺 skill 索引 resource");
+  assert.ok(
+    resources.some((r) => r.uri === "gateway://skills/summarize"),
+    "缺 summarize 的 skill 定义 resource"
+  );
+  const doc = await call(handler, "resources/read", { uri: "gateway://skills/summarize" });
+  const contents = doc.contents as { text?: string }[];
+  const skillDoc = JSON.parse(contents[0].text ?? "{}") as { id?: string; inputSchema?: object };
+  assert.equal(skillDoc.id, "summarize");
+  assert.ok(skillDoc.inputSchema, "resource 里要带 input schema");
+
+  // 契约不过 → 直接报错，绝不能调模型
+  const badCall = await call(handler, "tools/call", { name: "summarize", arguments: {} });
+  assert.equal(badCall.isError, true, "空 input 必须被契约拦下");
+  assert.equal(invoked.length, 0, "契约失败不能触发模型调用");
+
+  // 契约通过 → 才跑 agent，返回文本 + structuredContent
+  const goodCall = await call(handler, "tools/call", {
+    name: "summarize",
+    arguments: { text: "一段文本" },
+  });
+  assert.equal(goodCall.isError, undefined, `合法调用不该报错: ${JSON.stringify(goodCall)}`);
+  assert.equal((goodCall.structuredContent as { summary?: string }).summary, "短摘要");
+  assert.equal(invoked.length, 1, "合法调用应该恰好跑一次 agent");
+  assert.equal(invoked[0].sessionId, undefined, "MCP 调用必须是无状态的");
+
+  // 限流：MCP tool 调用和 /v1/invoke 共用同一道账单闸门
+  const limited = createMcpGatewayHandler({
+    skills,
+    limiter: new RateLimiter(0),
+    limitPerMin: 0,
+    invoke: fakeInvoke,
+  });
+  const limitedCall = await call(limited, "tools/call", {
+    name: "summarize",
+    arguments: { text: "一段文本" },
+  });
+  assert.equal(limitedCall.isError, true, "超限额必须挡住");
+  assert.equal(invoked.length, 1, "被限流的调用不能触发模型");
+}
+
+await checkMcp();
+console.log("smoke 通过: MCP Server（Tools / Prompts / Resources / 鉴权限流）");
+
+/** 真 HTTP 挂载：/mcp 要走网关的 Bearer token，且子应用的 Host/Origin 校验不能挡本机客户端。 */
+async function checkMcpHttp() {
+  const previous = process.env.GATEWAY_TOKEN;
+  process.env.GATEWAY_TOKEN = "tok-mcp-http";
+  const app = express();
+  mountMcp(app, {
+    skills,
+    limiter: new RateLimiter(100),
+    limitPerMin: 100,
+  });
+  const server = app.listen(0);
+  const port = (server.address() as AddressInfo).port;
+  const url = `http://127.0.0.1:${port}/mcp`;
+  const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" });
+
+  try {
+    const unauth = await fetch(url, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+      body,
+    });
+    assert.equal(unauth.status, 401, "MCP 端点必须验 token");
+
+    const ok = await fetch(url, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        authorization: "Bearer tok-mcp-http",
+      },
+      body,
+    });
+    const raw = await ok.text();
+    assert.equal(ok.status, 200, `带 token 的 MCP 请求应该成功: ${raw}`);
+    assert.match(raw, /summarize/, "HTTP 响应里应该有 skill 工具");
+  } finally {
+    server.closeAllConnections();
+    server.close();
+    if (previous === undefined) delete process.env.GATEWAY_TOKEN;
+    else process.env.GATEWAY_TOKEN = previous;
+  }
+}
+
+await checkMcpHttp();
+console.log("smoke 通过: MCP HTTP 端点（Bearer 鉴权 + Host 校验）");

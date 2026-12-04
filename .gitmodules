@@ -12,3 +12,11 @@
 [submodule "skills/guizang-social-card-skill"]
 	path = skills/guizang-social-card-skill
 	url = https://github.com/Forks-Awesome-Intelligence/guizang-social-card-skill.git
+[submodule "skills/app-store-compliance"]
+	path = skills/app-store-compliance
+	url = https://github.com/mjmirza/app-store-compliance.git
+	branch = main
+[submodule "skills/modern-web-guidance"]
+	path = skills/modern-web-guidance
+	url = https://github.com/GoogleChrome/modern-web-guidance.git
+	branch = main

@@ -7,6 +7,10 @@
 |---|---|---|
 | `skills/android-skills/` | [android/skills](https://github.com/android/skills) | submodule |
 | `skills/logo-design-skill/` | [kaankiziltug/logo-design-skill](https://github.com/kaankiziltug/logo-design-skill) | submodule |
+| `skills/app-store-screenshots/` | [Forks-Awesome-Intelligence/app-store-screenshots](https://github.com/Forks-Awesome-Intelligence/app-store-screenshots) | submodule |
+| `skills/guizang-social-card-skill/` | [Forks-Awesome-Intelligence/guizang-social-card-skill](https://github.com/Forks-Awesome-Intelligence/guizang-social-card-skill) | submodule |
+| `skills/app-store-compliance/` | [mjmirza/app-store-compliance](https://github.com/mjmirza/app-store-compliance)（ORA 2.3） | submodule |
+| `skills/modern-web-guidance/` | [GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance)（Apache-2.0） | submodule |
 
 ---
 
@@ -36,7 +40,7 @@
 git clone --recurse-submodules <本仓库地址> myapp
 ```
 
-忘了的话 `skills/android-skills/` 和 `skills/logo-design-skill/` 会是**空目录**，
+忘了的话 `skills/` 下那几个子模块目录会是**空目录**，
 且 `git status` 不会报错 —— 一眼看不出来。补救：
 
 ```bash
@@ -115,10 +119,18 @@ git submodule sync                            # .gitmodules 改了之后同步�
 | `skills/android-skills/` | `.claude/skills/android-skills/`（整包，skill 在 `<分类>/<名字>/SKILL.md`） |
 | `skills/android-skills/` | `.agents/skills/`（整包，另一套 agent 的目录约定） |
 | `skills/logo-design-skill/skills/logo-design/` | `.claude/skills/logo-design-skill/` |
+| `skills/app-store-compliance/agent-os/skill/SKILL.md` + 仓库根的 `data/` `docs/` `references/` `scripts/` `templates/` | `.claude/skills/app-store-compliance/`（跑上游 `scripts/install.sh` 一次拷齐，别只拷 SKILL.md） |
+| `skills/modern-web-guidance/skills/modern-web-guidance/` | `.claude/skills/modern-web-guidance/`（整包，含 `guides/`；上游 `SKILL.md` 默认走 `npx`，离线可直接读 guides） |
 
 注意 `logo-design-skill` 那行：上游是个多 skill 仓库，真正的 skill 在
 `skills/logo-design/` 下（仓库根还有 `docs/` `evals/` `tests/` `tools/`），不是仓库根。
+`app-store-compliance` 也是同理：SKILL.md 在 `agent-os/skill/`，但运行时读的是仓库根的
+`data/` / `docs/` / `references/` / `scripts/`，**只拷 SKILL.md 会缺载荷**。
 **改了上游布局，这里也要跟着改**，否则装出去的就是空的。
+
+许可证：`app-store-compliance` 走 ORA 2.3（不是 MIT）。纳入本仓库作为上游镜像没问题；
+分发到 fork 的 app 时保留上游 LICENSE / NOTICE 与署名，别把 playbook 本身单独卖。
+详见 `skills/README.md` 的许可证段落。
 
 ---
 

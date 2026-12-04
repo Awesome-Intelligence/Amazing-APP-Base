@@ -6,11 +6,15 @@
 |---|---|---|
 | `android-skills/` | [android/skills](https://github.com/android/skills)（Google 官方） | **submodule** |
 | `logo-design-skill/` | [kaankiziltug/logo-design-skill](https://github.com/kaankiziltug/logo-design-skill)（MIT） | **submodule** |
+| `app-store-screenshots/` | [Forks-Awesome-Intelligence/app-store-screenshots](https://github.com/Forks-Awesome-Intelligence/app-store-screenshots) | **submodule** |
+| `guizang-social-card-skill/` | [Forks-Awesome-Intelligence/guizang-social-card-skill](https://github.com/Forks-Awesome-Intelligence/guizang-social-card-skill) | **submodule** |
+| `app-store-compliance/` | [mjmirza/app-store-compliance](https://github.com/mjmirza/app-store-compliance)（ORA 2.3） | **submodule** |
+| `modern-web-guidance/` | [GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance)（Google Chrome 等，Apache-2.0） | **submodule** |
 
-两个都是**上游仓库的镜像**，用 git submodule 挂进来 —— 上游更新了由 Dependabot 自动开 PR，
+都是**上游仓库的镜像**，用 git submodule 挂进来 —— 上游更新了由 Dependabot 自动开 PR，
 本仓库也不会被 1400+ 个 SVG 参考库撑大。
 
-> ⚠️ **clone 本仓库必须带 `--recurse-submodules`**，否则这两个目录是空的：
+> ⚠️ **clone 本仓库必须带 `--recurse-submodules`**，否则这些目录是空的：
 > ```bash
 > git clone --recurse-submodules <本仓库地址> myapp
 > ```
@@ -72,6 +76,50 @@
 `.workbuddy/skills/logo-design-skill/` 只是给本机 WorkBuddy 直接调用的镜像，
 已被 `.gitignore` 排除；同步上游后重新拷一份即可。
 
+## app-store-compliance（App Store Compliance Playbook）
+
+App Store / Google Play **拒审模式知识库 + 提交前扫描守卫**：124 条拒审模式
+（Apple / Play / 通用 / Web），每条带条款出处、严重程度和修法；113 条配了自动检测。
+带 `PrivacyInfo.xcprivacy` 与 Data Safety 检查、监管截止日追踪，
+以及给 AI 编码 agent 用的 `/app-store-audit` skill。
+
+**和本项目很搭**：扫描器明确支持 Flutter（`pubspec.yaml` 检测 + `.dart` 解析 +
+`flutter build ipa/appbundle/apk` 提交命令），本项目有 iOS / Android / Desktop / Web
+四端产物，正好能在提审前跑一遍。
+
+skill 本体在 `app-store-compliance/agent-os/skill/SKILL.md`，但它**依赖仓库里的
+`data/`、`docs/`、`references/`、`scripts/`、`templates/`** —— 装到别的项目时不能只拷
+`SKILL.md`。用上游安装器一次搞定：`bash skills/app-store-compliance/scripts/install.sh --tool <工具名>`
+（会写 guard hook + 完整 skill 载荷；先 `--dry-run` 看它会写什么）。
+只想手工扫描：`bash skills/app-store-compliance/agent-os/hooks/app-store-compliance-guard.sh "/path/to/app"`。
+
+> ⚠️ **许可证不是 MIT**：全仓库（含 skill / 数据 / 脚本）走
+> [OpenRoots Agent License 2.3](https://openroots.org/licenses/ora/2.3)，
+> 个人 / 非营利 / 学校 / 政府，以及年营收 ≤ 2000 万美元的公司**免费且可商用**；
+> 超过阈值只对超出部分收 0.5%（年封顶 25 万美元，自查自报）。
+> 必须保留版权 / 许可署名；**不能把这套 playbook 本身当商品转售 / 重新打包** ——
+> 放进自己更大的产品里用、给自己的客户用都允许。
+> **AI 训练（含微调 / RAG / embedding / 评测）需单独 Compute 许可**，agent 读取执行不算。
+> 无 sunset、无 fallback 许可； fork 出去的 app 若商业化，记得看这一条。
+
+## modern-web-guidance（Google 官方）
+
+Google Chrome 团队联合 Microsoft Edge / Mozilla / MDN 维护的**现代 Web 平台指南**：
+277 个 Web 特性、214 篇可检索指南，覆盖 CSS 布局（`oklch` / container queries /
+subgrid）、View Transitions、Popover / dialog / 锚点定位、表单校验、INP 性能、无障碍、
+内置 AI 等。目的是把 agent 从训练数据里的老写法拽回原生平台能力。许可证 **Apache-2.0**。
+
+**边界说清**：指南面向 HTML / CSS / 浏览器端 JS，对本项目 **Dart widget 不直接生效**；
+用得上的是 `apps/demo/web/index.html`、以后 fork 出来的 Web 前端，
+以及小程序里与浏览器一致的 JS 思路（小程序私有 API 不在此列）。别拿它来指导
+Flutter 组件实现 —— 那边看 `rules/GOOGLE_STYLE.md` / `rules/COMPONENT_SPEC.md`。
+
+skill 在 `modern-web-guidance/skills/modern-web-guidance/`，指南按分类放在同目录的
+`guides/<category>/<id>.md`。上游 `SKILL.md` 的主流程依赖 `npx -y modern-web-guidance@latest
+search|retrieve`（**Node 22+ 且要联网**）；离线或没 Node 时可以直接读子模块里的
+`guides/`，内容是一样的，不需要装 CLI。装到别的项目用 `npx modern-web-guidance@latest install`，
+或把整个 `skills/modern-web-guidance/` 拷到 `.claude/skills/modern-web-guidance/`。
+
 ---
 
 ## 关于「M3 规范要求」
@@ -106,6 +154,8 @@ M3 动效要求的实际出处在本仓库自己这边：
 - 导航 / 转场 → `android-skills/navigation/navigation-3`
 - 边到边 → `android-skills/system/edge-to-edge`
 - 设计 logo / 品牌标识（brief→SVG→规范） → `logo-design-skill`（需具备看图能力的模型，工作流会把草稿渲染成 PNG 自检）
+- 准备提审 / 被拒审要修 / 查隐私清单与内购合规 → `app-store-compliance`（先跑 guard，再走人工清单；`CLEAR` 不等于审核通过）
+- 手写 HTML / CSS / 浏览器端 JS（Web 入口、落地页、动画、表单、无障碍） → `modern-web-guidance`（先检索指南再写；Flutter widget 不适用）
 
 没有现成 skill 再自己实现 —— 别重复造轮子。
 
@@ -117,7 +167,7 @@ M3 相关的问题别翻 skill，直接查 `rules/GOOGLE_STYLE.md` / `rules/COMP
 
 | 想更新 | 怎么做 |
 |---|---|
-| `android-skills` / `logo-design-skill` | **不用手动做** —— Dependabot 每周自动开 PR 挪指针，你 review 后合并即可 |
+| 所有子模块 | **不用手动做** —— Dependabot 每周自动开 PR 挪指针，你 review 后合并即可 |
 | 手动拉上游最新 | `git submodule update --remote skills/android-skills && git add skills/android-skills && git commit` |
 
 **别在子模块目录里改文件** —— 改动存不下来，`git submodule update` 一跑就没了。

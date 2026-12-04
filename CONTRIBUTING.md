@@ -35,7 +35,9 @@
 
 ## 子模块（`skills/` 的上游镜像）★
 
-`skills/android-skills/` 和 `skills/logo-design-skill/` 是 **git submodule** ——
+`skills/` 下的第三方 skill 目录（android-skills / logo-design-skill /
+app-store-screenshots / guizang-social-card-skill / app-store-compliance /
+modern-web-guidance）是 **git submodule** ——
 挂的是上游仓库，不是抄进本仓库的文件。这几件事 fork 之后必须知道：
 
 1. **clone 要带 `--recurse-submodules`**
@@ -44,7 +46,7 @@
    git clone --recurse-submodules <本仓库地址> myapp
    ```
 
-   忘了的话那两个目录是**空的**，而且 `git status` **不会报错** —— 一眼看不出来，
+   忘了的话那些目录是**空的**，而且 `git status` **不会报错** —— 一眼看不出来，
    skill 一个都没拉下来。补救：`git submodule update --init --recursive`。
 
 2. **`git pull upstream main` 之后要再同步一次**

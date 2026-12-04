@@ -232,7 +232,9 @@ final class UiError<T> extends UiState<T> { final String message; }
 
 **优先查 `/skills` 列表**再动手，别重复造轮子。
 
-`skills/` 下的第三方 skill 是**上游仓库的 git submodule**（`android-skills` / `logo-design-skill`）。
+`skills/` 下的第三方 skill 是**上游仓库的 git submodule**（`android-skills` / `logo-design-skill` /
+`app-store-screenshots` / `guizang-social-card-skill` / `app-store-compliance` /
+`modern-web-guidance`）。
 两点注意：
 
 - **目录空 = 没拉下来**，不是「这个 skill 不存在」。跑 `git submodule update --init --recursive` 再找一遍。

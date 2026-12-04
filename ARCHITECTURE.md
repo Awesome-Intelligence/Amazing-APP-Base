@@ -109,6 +109,21 @@ final skill = SkillDefinition(
 
 `ci.sh verify` 会跑 `verify_gateway.py`。
 
+### MCP Server（`backend/src/mcp.ts`）
+
+网关同时是标准 MCP Server（SDK v2，Streamable HTTP），给外部 MCP 客户端用。
+**它是新增入口，不碰上面的 SSE 协议** —— `kit-agent` 的事件映射表不受影响。
+
+| MCP 原语 | 从 skill 映射 |
+|---|---|
+| Tool | 每个 skill 一个 tool，名字 = skill id；`input` / `output` frontmatter 直接当 schema；调用跑一次 agent loop，回文本 + `structuredContent` |
+| Prompt | 每个 skill 一个 prompt；参数是字符串，按 `input` schema 转回 number/boolean；内容是 SKILL.md 正文 + 入参 + 输出契约 |
+| Resource | `gateway://skills` 索引 + `gateway://skills/<id>` skill 定义（含 schema 与 prompt） |
+
+边界：鉴权与限流复用网关的 `userOf` / `RateLimiter`（tool 调用才扣额度，list/get/read 免费）；
+MCP 调用无状态（不传 `sessionId`，要续接走 `/v1/invoke`）；只回终态，agent 的中间事件不外泄；
+Host/Origin 默认只放 localhost；`MCP_ENABLED=false` 可整体关闭。
+
 ## 数据层（`kit/lib/src/`）
 
 | 目录 | 内容 |

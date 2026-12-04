@@ -30,6 +30,18 @@
 - **平台覆盖扩到四端**：Android / iOS / Desktop / **Web**。
 
 ### 新增
+- **backend 网关暴露为标准 MCP Server**（2026-12-04）：`POST /mcp` 走 Streamable HTTP，
+  每个 skill 自动映射成一个 Tool（含 input/output schema）、一个 Prompt（SKILL.md 正文 + 入参）
+  和一份 Resource（`gateway://skills` / `gateway://skills/<id>`）。沿用网关的 Bearer token
+  与限流；MCP 调用无状态、只回终态事件；默认只放 localhost 的 Host/Origin，`MCP_ENABLED=false`
+  可关闭。冒烟用假 invoke 覆盖三类原语与 HTTP 鉴权，不花钱不联网。
+  同时用 `overrides` 把间接依赖 `cross-spawn` 升到 7.1.0（修复 critical 命令注入告警）。
+- **接入 `modern-web-guidance` 子模块**（2026-12-03）：Google Chrome 等维护的现代 Web
+  平台指南（277 特性 / 214 篇），Apache-2.0；同步补全技能清单与安装映射。适用于手写
+  HTML/CSS/浏览器端 JS，不替代 Flutter 组件规范。
+- **接入 `app-store-compliance` 子模块**（2026-12-01）：App Store / Google Play 拒审知识库 +
+  提交前扫描守卫，明确支持 Flutter / Dart；配套更新 `skills/README.md` `rules/SUBMODULES.md`
+  等技能清单。上游许可证是 ORA 2.3（营收 ≤ 2000 万美元免费商用，需保留署名），不是 MIT。
 - **接入业界现成的推送栈**（2026-11-20）：
   - **ntfy** —— 传输层在底座：`kit` 新增 `NtfyClient`（纯 HTTP、零凭据，
     和 `HttpUpdateSource` 一个性质）。助手回复可以推到 ntfy，app 轮询取回。

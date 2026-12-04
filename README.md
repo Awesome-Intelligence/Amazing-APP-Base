@@ -38,7 +38,7 @@ Flutter Skill APP/
 │       ├── lib/               业务：TodoStore / TodoSkill / 页面 / UpdateGate
 │       ├── contract/          actions.json —— 各端共享的契约
 │       └── miniprogram/       微信小程序端（纯 JS，无 agent）
-├── backend/                   agent 网关（TypeScript，可选）
+├── backend/                   agent 网关（TypeScript，可选；同时是 MCP Server）
 ├── scripts/ci.sh              所有门禁的唯一出处（CI 与本地同一份）
 ├── scripts/verify_*.py        契约对齐 / 分层检查 / 网关协议检查
 ├── FLUTTER_MIGRATION.md       未迁组件清单（哪些组件故意没做、为什么）
@@ -192,7 +192,7 @@ token 驱动：`ThemeTokens`（颜色 + 扩展色 + 排版 + 圆角 + 标签色�
 | | 本仓库 |
 |---|---|
 | UI | Flutter Widget，一套组件 + 5 套主题 tokens |
-| agent 底座 | `dart_agent_core`（本机运行）+ 可选 TS 网关 |
+| agent 底座 | `dart_agent_core`（本机运行）+ 可选 TS 网关（同时暴露 MCP Server） |
 | 多包管理 | **pub workspace**（根 `pubspec.yaml` 一次解析全部包） |
 | 平台 | Android / iOS / Desktop / **Web** |
 | 主题 | **token 驱动**（一套组件） |
