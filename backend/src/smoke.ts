@@ -11,6 +11,10 @@ import { fcmTargetFromEnv, ntfyTargetFromEnv, publishFcm, publishNtfy } from "./
 import { type McpHttpHandler } from "@modelcontextprotocol/server";
 import { createMcpGatewayHandler, mountMcp } from "./mcp.js";
 import type { invokeSkill } from "./agent.js";
+import {
+  DEFAULT_GATEWAY_MODEL,
+  resolveGatewayModel,
+} from "./model_provider.js";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -29,6 +33,51 @@ const good = parseOutput(summarize!, '好的，结果如下：\n```json\n{"summa
 assert.ok(good.ok, `合法输出被误判: ${!good.ok ? good.error : ""}`);
 const bad = parseOutput(summarize!, '{"summary":123}');
 assert.ok(!bad.ok, "类型不对的 output 应该被拦下");
+
+// 模型 provider 解析：默认值、skill 覆盖、必填校验，全程不联网
+const defaults = resolveGatewayModel({ env: {} });
+assert.equal(defaults.provider, "anthropic");
+assert.equal(defaults.model, DEFAULT_GATEWAY_MODEL);
+
+const overridden = resolveGatewayModel({
+  skillProvider: "COMPAT",
+  skillModel: "my-model",
+  env: {
+    MODEL_BASE_URL: "https://proxy.example.com/v1",
+    MODEL_API_KEY: "k",
+    ANTHROPIC_API_KEY: "official-key",
+  },
+});
+assert.equal(overridden.provider, "compat");
+assert.equal(overridden.model, "my-model");
+assert.equal(overridden.env.ANTHROPIC_BASE_URL, "https://proxy.example.com/v1");
+assert.equal(overridden.env.ANTHROPIC_AUTH_TOKEN, "k");
+assert.equal(overridden.env.ANTHROPIC_API_KEY, undefined, "compat 不能留官方 key");
+
+const bedrock = resolveGatewayModel({
+  skillProvider: "bedrock",
+  env: {
+    MODEL_REGION: "us-east-1",
+    MODEL_ACCESS_KEY_ID: "ak",
+    MODEL_SECRET_ACCESS_KEY: "sk",
+  },
+});
+assert.equal(bedrock.env.AWS_REGION, "us-east-1");
+assert.equal(bedrock.env.AWS_ACCESS_KEY_ID, "ak");
+assert.equal(bedrock.env.AWS_SECRET_ACCESS_KEY, "sk");
+
+assert.throws(
+  () => resolveGatewayModel({ skillProvider: "compat", env: {} }),
+  /MODEL_BASE_URL/
+);
+assert.throws(
+  () => resolveGatewayModel({ skillProvider: "bedrock", env: {} }),
+  /MODEL_REGION/
+);
+assert.throws(
+  () => resolveGatewayModel({ skillProvider: "nope", env: {} }),
+  /未知模型 provider/
+);
 
 console.log(`smoke 通过: ${skills.size} 个 skill（${[...skills.keys()].join(", ")}）`);
 

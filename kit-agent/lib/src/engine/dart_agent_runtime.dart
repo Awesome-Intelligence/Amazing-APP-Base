@@ -4,9 +4,11 @@ import 'dart:convert';
 import 'package:dart_agent_core/dart_agent_core.dart' as dac;
 import '../agent_event.dart';
 import '../agent_runtime.dart';
+import '../model_provider.dart';
 import '../skill_definition.dart';
 import '../skill_tool.dart';
 import '../tool_approval.dart';
+import 'model_client_factory.dart';
 
 /// 把工具调用参数（JSON 字符串）解码成 Map；失败/空返回空 Map。
 Map<String, Object?> _decodeArgs(String arguments) {
@@ -30,23 +32,49 @@ class DartAgentRuntime implements AgentRuntime {
   final String apiKey;
   final String? baseUrl;
 
-  /// 测试注入点：非空时直接用它当 LLM client，跳过真实 `ClaudeClient`。
-  /// 生产路径传 null，由 SDK 用 [apiKey] 建真实客户端。
+  /// 用哪家协议栈：Anthropic / OpenAI / Gemini / Bedrock / OpenAI 兼容端点。
+  final ModelProvider provider;
+
+  /// Bedrock 专用凭据（其余 provider 忽略）。
+  final String? region;
+  final String? accessKeyId;
+  final String? secretAccessKey;
+  final String? sessionToken;
+
+  /// 测试注入点：非空时直接用它当 LLM client，跳过真实客户端。
+  /// 生产路径传 null，由 [createModelClient] 按 provider 建真实客户端。
   final dac.LLMClient? client;
 
-  DartAgentRuntime({required this.apiKey, this.baseUrl, this.client});
+  DartAgentRuntime({
+    required this.apiKey,
+    this.baseUrl,
+    this.provider = ModelProvider.anthropic,
+    this.region,
+    this.accessKeyId,
+    this.secretAccessKey,
+    this.sessionToken,
+    this.client,
+  });
 
   @override
   AgentSession session(SkillDefinition skill, {ToolApprover? approver}) {
-    final c = client ?? _realClient();
-    return _DartAgentSession(skill: skill, client: c, approver: approver);
-  }
-
-  dac.LLMClient _realClient() {
-    final url = baseUrl;
-    return url == null
-        ? dac.ClaudeClient(apiKey: apiKey)
-        : dac.ClaudeClient(apiKey: apiKey, baseUrl: url);
+    final p = skill.provider ?? provider;
+    final c = client ??
+        createModelClient(
+          provider: p,
+          apiKey: apiKey,
+          baseUrl: baseUrl,
+          region: region,
+          accessKeyId: accessKeyId,
+          secretAccessKey: secretAccessKey,
+          sessionToken: sessionToken,
+        );
+    return _DartAgentSession(
+      skill: skill,
+      client: c,
+      approver: approver,
+      provider: p,
+    );
   }
 }
 
@@ -54,10 +82,12 @@ class _DartAgentSession implements AgentSession {
   final SkillDefinition skill;
   final dac.LLMClient client;
   final ToolApprover? approver;
+  final ModelProvider provider;
 
   _DartAgentSession({
     required this.skill,
     required this.client,
+    required this.provider,
     this.approver,
   });
 
@@ -70,7 +100,7 @@ class _DartAgentSession implements AgentSession {
       name: skill.id,
       systemPrompts: [skill.systemPrompt],
       client: client,
-      modelConfig: dac.ModelConfig(model: skill.model),
+      modelConfig: dac.ModelConfig(model: resolveModelId(provider, skill.model)),
       state: dac.AgentState.empty(),
       tools: tools,
       hooks: [hook],

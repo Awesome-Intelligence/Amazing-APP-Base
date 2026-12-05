@@ -15,6 +15,7 @@ export interface Skill {
   id: string; // 目录名
   name: string;
   description: string;
+  provider?: string; // 覆盖默认 provider
   model?: string; // 覆盖默认模型
   maxTurns?: number; // agent 最大轮数，防失控
   tools: string[]; // 工具白名单；空 = 纯对话，不给任何工具
@@ -42,6 +43,7 @@ function loadSkill(dir: string, id: string): Skill {
     id,
     name: String(m.name),
     description: String(m.description),
+    provider: m.provider as string | undefined,
     model: m.model as string | undefined,
     maxTurns: m.maxTurns as number | undefined,
     tools: Array.isArray(m.tools) ? (m.tools as string[]) : [],

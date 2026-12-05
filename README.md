@@ -64,8 +64,41 @@ bash scripts/ci.sh all
 
 flutter 不在 PATH 时，脚本支持 `FLUTTER_BIN=/path/to/flutter`。
 
-接真模型：`ANTHROPIC_API_KEY` 通过环境变量传给 `DartAgentRuntime`；
-**别写进仓库**，打进包里也能被提取出来。正式上架把 `baseUrl` 指向自己的转发代理。
+## 模型 / Provider
+
+端上运行时（`local`）通过 `ModelProvider` 选协议栈，`dart_agent_core` 提供对应客户端：
+
+| provider | 默认端点 | 凭据环境变量 | 覆盖 |
+|---|---|---|---|
+| `anthropic`（默认） | `https://api.anthropic.com` | `MODEL_API_KEY` / `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` | Claude 全系，或 Anthropic 兼容代理 |
+| `bedrock` | AWS Bedrock Runtime | `MODEL_REGION` / `MODEL_ACCESS_KEY_ID` / `MODEL_SECRET_ACCESS_KEY` | Bedrock 上的 Claude |
+| `openai` | `https://api.openai.com` | `MODEL_API_KEY` / `OPENAI_API_KEY` | OpenAI Chat Completions |
+| `openai-responses` | `https://api.openai.com` | `MODEL_API_KEY` / `OPENAI_API_KEY` | OpenAI Responses API |
+| `openai-compatible` | 必须显式给 `MODEL_BASE_URL` | `MODEL_API_KEY` | DeepSeek / Qwen / Moonshot / vLLM / Ollama 等 |
+| `gemini` | Google Generative AI | `MODEL_API_KEY` / `GEMINI_API_KEY` | Gemini |
+
+skill 可单独写 `provider` / `model` 覆盖运行时配置；不写时用 provider 默认值
+（Anthropic / Bedrock 默认 `claude-opus-5-5`；`openai` / `gemini` 等无默认模型，
+必须显式给 `model`）。默认模型全项目统一在 `defaultModelId`，local / gateway / demo 不再各写各的。
+
+```bash
+# 例：端上接任意 OpenAI 兼容端点
+cd chat-demo
+MODEL_PROVIDER=openai-compatible \
+MODEL_BASE_URL=https://your-host/v1 \
+MODEL_API_KEY=... \
+MODEL_NAME=your-model \
+flutter run -d macos
+```
+
+网关（`gateway`）的 agent loop 跑在 `claude-agent-sdk` 上，provider 取
+`anthropic` / `bedrock` / `compat`；`compat` 指 Anthropic 兼容代理，由代理负责把
+OpenAI / Gemini 等模型转成 Claude 协议。skill 的 frontmatter 也能加 `provider` / `model`
+按 skill 覆盖。配置见 `backend/.env.example`。
+
+密钥一律走环境变量或服务端 env，**别写进仓库**。这里的「模型类型」指的是模型提供方 /
+协议栈；图像、语音、向量等模态仍受 `AgentEvent` / `ToolOutput` 的 text-only 契约限制，
+不在这轮改造范围内。
 
 ## 推送（可选配，全不配也不影响）
 

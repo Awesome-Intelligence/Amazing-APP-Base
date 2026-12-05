@@ -20,3 +20,7 @@
 	path = skills/modern-web-guidance
 	url = https://github.com/GoogleChrome/modern-web-guidance.git
 	branch = main
+[submodule "skills/ponytail"]
+	path = skills/ponytail
+	url = https://github.com/DietrichGebert/ponytail.git
+	branch = main

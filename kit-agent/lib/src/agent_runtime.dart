@@ -1,4 +1,5 @@
 import 'agent_event.dart';
+import 'model_provider.dart';
 import 'skill_definition.dart';
 import 'tool_approval.dart';
 import 'engine/dart_agent_runtime.dart';
@@ -31,16 +32,31 @@ abstract class AgentSession {
 /// 工厂：按形态创建运行时。
 ///
 /// - [apiKey]：云端模型 key（local 模式用；gateway 模式不需要，用 [gatewayToken]）。
-/// - [baseUrl]：local 模式可指向自建转发代理；gateway 模式指向 backend 网关。
+///   Bedrock 可传空串，改用 [accessKeyId] / [secretAccessKey]。
+/// - [baseUrl]：local 模式是模型端点（可指向自建代理）；gateway 模式指向 backend 网关。
+/// - [provider]：模型协议栈；默认 Anthropic，也支持 OpenAI / Gemini / Bedrock 等。
 /// - [gatewayToken]：gateway 模式的鉴权 token。
 AgentRuntime createAgentRuntime(
   AgentMode mode, {
   required String apiKey,
   String? baseUrl,
   String? gatewayToken,
+  ModelProvider provider = ModelProvider.anthropic,
+  String? region,
+  String? accessKeyId,
+  String? secretAccessKey,
+  String? sessionToken,
 }) {
   return switch (mode) {
-    AgentMode.local => DartAgentRuntime(apiKey: apiKey, baseUrl: baseUrl),
+    AgentMode.local => DartAgentRuntime(
+        apiKey: apiKey,
+        baseUrl: baseUrl,
+        provider: provider,
+        region: region,
+        accessKeyId: accessKeyId,
+        secretAccessKey: secretAccessKey,
+        sessionToken: sessionToken,
+      ),
     AgentMode.gateway => GatewayAgentRuntime(
         baseUrl: baseUrl ?? 'http://localhost:8787',
         gatewayToken: gatewayToken ?? '',

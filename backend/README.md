@@ -30,6 +30,20 @@ curl -N -X POST http://localhost:8787/v1/skills/summarize/invoke \
   -d '{"input": {"text": "一段长文本…"}}'
 ```
 
+## 模型 provider
+
+网关的 agent loop 由 `claude-agent-sdk` 驱动，所以 provider 表示「Claude 协议栈背后的服务」：
+
+- `anthropic`（默认）：官方 API，或 `ANTHROPIC_BASE_URL` 指向的兼容端点；
+- `bedrock`：AWS Bedrock 上的 Claude，用 `MODEL_REGION` / `MODEL_ACCESS_KEY_ID` /
+  `MODEL_SECRET_ACCESS_KEY` 配凭据；
+- `compat`：Anthropic 兼容代理（OpenAI / Gemini / DeepSeek 等由代理做协议转换），
+  必须给 `MODEL_BASE_URL`。
+
+优先级：skill frontmatter 的 `provider` / `model` > `AGENT_PROVIDER` / `AGENT_MODEL`
+> 默认值。端上（local）运行时另外原生支持 OpenAI / Responses / Gemini / Bedrock /
+OpenAI 兼容端点，见根 README 的「模型 / Provider」。
+
 ## API
 
 | 路由 | 说明 |
@@ -100,6 +114,8 @@ curl -s -X POST http://127.0.0.1:8787/mcp \
 ---
 name: <显示名>
 description: <一句话>
+provider: anthropic  # 可选：anthropic / bedrock / compat
+model: claude-opus-5-5  # 可选：覆盖 AGENT_MODEL
 maxTurns: 2          # 可选，agent 最大轮数
 tools: []            # 可选，工具白名单；空 = 纯对话
 input:  { type: object, ... }
@@ -157,7 +173,10 @@ GATEWAY_TOKENS="alice:tok-a,bob:tok-b" npm run dev
 | `GATEWAY_TOKEN` | 无 | 单用户 token；不配 = 不鉴权（仅本机开发） |
 | `GATEWAY_TOKENS` | 无 | 多用户：`userId:token,userId:token` |
 | `RATE_LIMIT_PER_MIN` | 60 | 每用户每分钟请求上限 |
-| `AGENT_MODEL` | claude-opus-5-5 | 模型 |
+| `AGENT_PROVIDER` | anthropic | provider：`anthropic` / `bedrock` / `compat` |
+| `AGENT_MODEL` | claude-opus-5-5 | 默认模型，skill frontmatter 可覆盖 |
+| `MODEL_API_KEY` / `MODEL_BASE_URL` / `MODEL_NAME` | 无 | 通用模型配置，优先于各家原名 |
+| `MODEL_REGION` / `MODEL_ACCESS_KEY_ID` / `MODEL_SECRET_ACCESS_KEY` / `MODEL_SESSION_TOKEN` | 无 | `provider=bedrock` 时的 AWS 凭据 |
 | `ANTHROPIC_API_KEY` | 无 | **只在服务端**，客户端不带 |
 | `MCP_ENABLED` | true | `false` 关闭 `/mcp`，不影响 `/v1` |
 | `MCP_PATH` | /mcp | MCP 端点路径 |

@@ -201,6 +201,7 @@ function registerSkill(server: McpServer, skill: Skill, deps: McpDeps, fallbackU
               id: skill.id,
               name: skill.name,
               description: skill.description,
+              provider: skill.provider ?? null,
               model: skill.model ?? null,
               maxTurns: skill.maxTurns ?? null,
               tools: skill.tools,

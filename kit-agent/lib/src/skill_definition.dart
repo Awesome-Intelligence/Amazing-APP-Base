@@ -1,3 +1,4 @@
+import 'model_provider.dart';
 import 'skill_tool.dart';
 
 /// skill = systemPrompt + 工具集 + 模型 / maxTurns 配置（代码定义，编译期可查）。
@@ -9,7 +10,13 @@ class SkillDefinition {
   final String description;
   final String systemPrompt;
   final List<SkillTool> tools;
-  final String model;
+
+  /// 可选：覆盖运行时默认 provider。null = 用 `createAgentRuntime` 的配置。
+  final ModelProvider? provider;
+
+  /// 可选：模型名。null = 用 provider 的默认值（见 [resolveModelId]）。
+  final String? model;
+
   final int maxTurns;
 
   const SkillDefinition({
@@ -18,7 +25,8 @@ class SkillDefinition {
     required this.description,
     required this.systemPrompt,
     required this.tools,
-    this.model = 'claude-sonnet-4-5',
+    this.provider,
+    this.model,
     this.maxTurns = 20,
   });
 }

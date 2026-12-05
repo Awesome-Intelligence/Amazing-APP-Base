@@ -10,6 +10,7 @@
 | `guizang-social-card-skill/` | [Forks-Awesome-Intelligence/guizang-social-card-skill](https://github.com/Forks-Awesome-Intelligence/guizang-social-card-skill) | **submodule** |
 | `app-store-compliance/` | [mjmirza/app-store-compliance](https://github.com/mjmirza/app-store-compliance)（ORA 2.3） | **submodule** |
 | `modern-web-guidance/` | [GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance)（Google Chrome 等，Apache-2.0） | **submodule** |
+| `ponytail/` | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail)（MIT） | **submodule** |
 
 都是**上游仓库的镜像**，用 git submodule 挂进来 —— 上游更新了由 Dependabot 自动开 PR，
 本仓库也不会被 1400+ 个 SVG 参考库撑大。
@@ -120,6 +121,28 @@ search|retrieve`（**Node 22+ 且要联网**）；离线或没 Node 时可以直
 `guides/`，内容是一样的，不需要装 CLI。装到别的项目用 `npx modern-web-guidance@latest install`，
 或把整个 `skills/modern-web-guidance/` 拷到 `.claude/skills/modern-web-guidance/`。
 
+## ponytail（AI 编码规则集）
+
+[DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail)，MIT。
+核心是「像最懒的资深工程师一样写代码」：动手前先依次问「这功能该不该存在 →
+项目里有没有 → 标准库/平台有没有 → 已有依赖有没有 → 一行能不能写完」，都不行才写最小实现。
+边界写死：信任边界校验、防数据丢失的错误处理、安全、无障碍、用户明确要求的功能都不能为省代码砍掉。
+
+**它不是单 skill 仓库**：规则本体在仓库根的 `AGENTS.md`，6 个 skill 在 `skills/`
+（主 skill + `ponytail-review` 审过度设计 / `ponytail-audit` 全仓扫描 /
+`ponytail-debt` 技术债台账 / `ponytail-gain` / `ponytail-help`）。上游还带了面向
+Claude Code / Codex / Gemini / Copilot 等 13 种 agent 的插件适配和 hooks，
+本仓库只镜像源码，不装插件。
+
+装到别的项目的两条路（都在本地 checkout 里，不需要 npx / 联网）：
+
+- 只装能力：把 `skills/ponytail/skills/` 下的 6 个目录拷到目标项目的 `.claude/skills/`
+  （WorkBuddy 用 `.workbuddy/skills/`）；
+- 常驻规则：把 `skills/ponytail/AGENTS.md` 拷到目标项目根，agent 每轮都会读到。
+
+`lite/full/ultra/off` 模式切换靠上游 hooks 注入，**要 node 在非交互 shell 的 PATH 里**；
+不装 hooks 时 skill 和 `AGENTS.md` 依然可用。完整适配表见上游 `INSTALL.md`。
+
 ---
 
 ## 关于「M3 规范要求」
@@ -156,6 +179,7 @@ M3 动效要求的实际出处在本仓库自己这边：
 - 设计 logo / 品牌标识（brief→SVG→规范） → `logo-design-skill`（需具备看图能力的模型，工作流会把草稿渲染成 PNG 自检）
 - 准备提审 / 被拒审要修 / 查隐私清单与内购合规 → `app-store-compliance`（先跑 guard，再走人工清单；`CLEAR` 不等于审核通过）
 - 手写 HTML / CSS / 浏览器端 JS（Web 入口、落地页、动画、表单、无障碍） → `modern-web-guidance`（先检索指南再写；Flutter widget 不适用）
+- 写 / 改代码前想压掉过度设计，或审查现有 diff 里有没有多余抽象、wrapper、依赖 → `ponytail`（`ponytail-review` / `ponytail-audit`；别拿它砍校验、错误处理和安全措施）
 
 没有现成 skill 再自己实现 —— 别重复造轮子。
 

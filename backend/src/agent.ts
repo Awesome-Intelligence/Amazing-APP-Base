@@ -19,6 +19,7 @@ import path from "node:path";
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import type { Skill } from "./skills.js";
 import { parseOutput } from "./skills.js";
+import { resolveGatewayModel } from "./model_provider.js";
 
 export type GatewayEvent =
   | { type: "start"; sessionId: string }
@@ -64,6 +65,13 @@ export async function invokeSkill(
   const abortController = new AbortController();
   signal?.addEventListener("abort", () => abortController.abort(), { once: true });
 
+  // 模型配置：skill frontmatter > 环境变量；凭据只留在服务端子进程 env 里
+  const modelConfig = resolveGatewayModel({
+    skillProvider: skill.provider,
+    skillModel: skill.model,
+    env: process.env,
+  });
+
   // 隔离的工作目录：agent 不碰仓库和用户文件
   const workdir = fs.mkdtempSync(path.join(os.tmpdir(), "agent-gw-"));
   let resultSessionId = sessionId ?? "";
@@ -83,7 +91,8 @@ export async function invokeSkill(
         tools: skill.tools,
         allowedTools: skill.tools,
         maxTurns: skill.maxTurns ?? 8,
-        model: skill.model ?? process.env.AGENT_MODEL ?? "claude-opus-5-5",
+        model: modelConfig.model,
+        env: modelConfig.env,
         settingSources: [], // ponytail: 不读宿主机 CLAUDE.md/settings，网关行为要确定
         cwd: workdir,
         resume: sessionId,

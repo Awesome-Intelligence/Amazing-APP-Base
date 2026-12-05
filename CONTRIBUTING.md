@@ -37,7 +37,7 @@
 
 `skills/` 下的第三方 skill 目录（android-skills / logo-design-skill /
 app-store-screenshots / guizang-social-card-skill / app-store-compliance /
-modern-web-guidance）是 **git submodule** ——
+modern-web-guidance / ponytail）是 **git submodule** ——
 挂的是上游仓库，不是抄进本仓库的文件。这几件事 fork 之后必须知道：
 
 1. **clone 要带 `--recurse-submodules`**

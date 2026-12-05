@@ -6,6 +6,11 @@
 ## [未发布]
 
 ### 变更（破坏性）
+- **`SkillDefinition.model` 从 `String` 改为 `String?`**（2026-12-05）：默认值不再是
+  硬编码的 `claude-sonnet-4-5`，改由 provider 决定（Anthropic / Bedrock 默认
+  `claude-opus-5-5`，OpenAI / Gemini / 兼容端点必须显式给 `model`）。新增可选
+  `provider` 字段；直接读 `skill.model` 当 `String` 的下游代码要改用
+  `resolveModelId(skill.provider ?? runtimeProvider, skill.model)`。
 - **提示条统一成 `AppNotice`**（2026-11-19）。`AppSnackbar` / `showAppSnackbar` 删除，
   换成 `AppNotice` / `NoticeSeverity` / `showAppNotice`：
   - 级别 `info` / `success` / `warning` / `error`，图标 + 容器色一起变；
@@ -30,6 +35,13 @@
 - **平台覆盖扩到四端**：Android / iOS / Desktop / **Web**。
 
 ### 新增
+- **多模型 provider 接入**（2026-12-05）：端上 `kit-agent` 新增 `ModelProvider` 与
+  `createModelClient`，支持 Anthropic / Bedrock / OpenAI Chat Completions /
+  OpenAI Responses / Gemini / 任意 OpenAI 兼容端点；skill 可用 `provider` / `model`
+  覆盖运行时默认值。网关新增 `model_provider.ts`，支持 `anthropic` / `bedrock` /
+  `compat`（Anthropic 兼容代理），skill frontmatter 也可按 skill 覆盖。默认模型统一到
+  `defaultModelId` / `DEFAULT_GATEWAY_MODEL`，修掉 local / gateway / demo 默认值不一致。
+  `AgentEvent` / `ToolOutput` 契约不变（仍只覆盖文本 + 工具调用）。
 - **backend 网关暴露为标准 MCP Server**（2026-12-04）：`POST /mcp` 走 Streamable HTTP，
   每个 skill 自动映射成一个 Tool（含 input/output schema）、一个 Prompt（SKILL.md 正文 + 入参）
   和一份 Resource（`gateway://skills` / `gateway://skills/<id>`）。沿用网关的 Bearer token

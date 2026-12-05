@@ -30,13 +30,15 @@
 | 文件 | 内容 |
 |---|---|
 | `agent_runtime.dart` | 契约：`session(skill, approver)` → `send(input)` 返回 `Stream<AgentEvent>`；`ToolApprover` 是危险工具的执行前闸门 |
-| `skill_definition.dart` | skill = systemPrompt + 工具集 + 模型/maxTurns 配置（代码定义，编译期可查） |
+| `skill_definition.dart` | skill = systemPrompt + 工具集 + 可选 `provider` / `model` + maxTurns（代码定义，编译期可查） |
+| `model_provider.dart` | 模型协议栈枚举 + `resolveModelId`：Anthropic / OpenAI / Responses / Gemini / Bedrock / OpenAI 兼容端点 |
 | `skill_tool.dart` | **工具基类**：名字 + 描述 + JSON Schema + `execute(args)`；`requiresApproval` 标记危险工具 |
 | `tool_approval.dart` | 闸门三种结果：`Allow` / `AllowAlways`（本任务免确认）/ `Deny`（拒绝，理由回给模型） |
-| `tool_output.dart` | 工具返回值：`ToolOutput.text` / `ToolOutput.textWithImage` |
+| `tool_output.dart` | 工具返回值：当前只有 `ToolOutput.text`（多模态尚未进契约） |
 | `agent_event.dart` | 事件：`Text`（**流式增量块**）/ `ToolUse` / `ToolDone` / `ToolFailed` / `Result` / `Error` |
 | `chat_log.dart` | 事件 → 消息列表的映射（UI 只认消息，不认事件） |
-| `engine/dart_agent_runtime.dart` | 本机实现：`dart_agent_core` 的 `AgentController` + 工具执行 + 审批接点 |
+| `engine/dart_agent_runtime.dart` | 本机实现：`dart_agent_core` 的 `StatefulAgent` + 工具执行 + 审批接点；按 skill/运行时 provider 选客户端 |
+| `engine/model_client_factory.dart` | provider → `dart_agent_core` LLMClient 的唯一映射点（换 SDK 版本只改这里） |
 | `engine/gateway_agent_runtime.dart` | 后端实现：按 `skill.id` 调 `/v1/skills/<id>/invoke`，按 `sessionId` 续接 |
 | `skill_contract.dart` | skill 的静态体检：空字段、工具重名、工具名不是 snake_case |
 | `skill_samples.dart` | 黄金样例：工具名 + 入参 + 期望返回，不调模型就能跑 |
@@ -68,6 +70,18 @@ final skill = SkillDefinition(
   tools: [SearchTool(store)],
 );
 ```
+
+### 模型 provider
+
+`SkillDefinition` 的 `provider` / `model` 都可不写： provider 默认 Anthropic，
+model 默认 `defaultModelId`（`claude-opus-5-5`）。运行时也能用
+`createAgentRuntime(..., provider: ...)` 设全局默认，`skill` 里的值优先。
+`DartAgentRuntime` → `createModelClient` 是 provider → LLMClient 的唯一映射点，
+`AgentEvent` 契约不随 provider 变化 —— 换模型协议栈不用动 UI。
+
+网关侧在 `backend/src/model_provider.ts` 做同样的解析（`anthropic` / `bedrock` /
+`compat`），凭据只进 claude-agent-sdk 子进程 env。skill frontmatter 也能写
+`provider` / `model` 覆盖。
 
 ### 危险工具的闸门
 
