@@ -169,6 +169,8 @@ cmd_verify() {
   if "$py" scripts/verify_contract.py; then ok "契约动作名与各端一致"; else bad "契约动作名与各端一致"; fi
   if "$py" scripts/verify_layers.py;     then ok "底座没有反依赖 app";   else bad "底座没有反依赖 app"; fi
   if "$py" scripts/verify_gateway.py;    then ok "网关协议两边对得上";   else bad "网关协议两边对得上"; fi
+  # python 检查放这里显式调用；下面的自动发现只扫 scripts/checks/*.sh。
+  if "$py" scripts/checks/verify_exports.py; then ok "公开入口 export 与 lib/src 对齐"; else bad "公开入口 export 与 lib/src 对齐"; fi
 
   # scripts/checks/ 下每个 .sh 都是一道门禁：退出码非 0 = 失败。
   # 自动发现，不用为每加一道门禁就改 ci.sh（CONTRIBUTING.md / checks/README.md 承诺的就是这个）。
