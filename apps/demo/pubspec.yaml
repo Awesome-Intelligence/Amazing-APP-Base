@@ -36,8 +36,16 @@ dependencies:
   # 代码里用 FirebaseOptions 从 --dart-define 注入，不需要 google-services.json。
   firebase_core: ^5.2.0
   firebase_messaging: ^17.1.0
+  # 每日重复提醒要按本地时区排程（zonedSchedule），时区数据来自这个包。
+  # flutter_local_notifications 只把它当传递依赖，直接 import 就必须自己声明。
+  timezone: ^0.11.2
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+
+flutter:
+  # Material 图标字体（Icons.*）。不加这一行，图标全是方框问号 ——
+  # 字体没进包，引擎找不到字形。
+  uses-material-design: true

@@ -1,7 +1,8 @@
 import 'package:demo/demo_store.dart';
 import 'package:demo/main.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kit/kit.dart' show AppLanguage, AppSettings;
+import 'package:kit/kit.dart'
+    show AppLanguage, AppSettings, MemoryOnboardingStore, OnboardingStoreActions;
 
 /// 起一个完整的 demo app（带路由），返回它的 store。
 ///
@@ -11,7 +12,10 @@ Future<DemoStore> pumpDemoApp(
   WidgetTester tester, {
   AppSettings settings = const AppSettings(language: AppLanguage.chinese),
 }) async {
-  final store = DemoStore(initialSettings: settings);
+  // 引导是启动闸门，会盖住业务页；测试要测的是页面本身，先标成「已看过」。
+  final onboarding = MemoryOnboardingStore();
+  await onboarding.complete(demoAppVersion);
+  final store = DemoStore(initialSettings: settings, onboarding: onboarding);
   await tester.pumpWidget(DemoApp(store: store));
   await tester.pumpAndSettle();
   return store;

@@ -1,6 +1,5 @@
 import 'package:demo/demo_store.dart';
 import 'package:demo/gallery_page.dart';
-import 'package:demo/main.dart';
 import 'package:demo/todo_chat_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,11 +21,10 @@ void main() {
   }) => pumpDemoApp(tester, settings: settings);
 
   testWidgets('demo 首屏渲染：标题 / 档位 / 输入区都在', (tester) async {
-    await tester.pumpWidget(const DemoApp());
-    await tester.pumpAndSettle();
+    await pumpDemoApp(tester);
 
     expect(find.text('待办助手'), findsOneWidget);
-    expect(find.textContaining('免费版'), findsOneWidget);
+    expect(find.textContaining('剩 3 次'), findsOneWidget);
     expect(find.text('删最后一个'), findsOneWidget);
     expect(find.text('说点什么…'), findsOneWidget);
     expect(find.byIcon(Icons.send), findsOneWidget);
@@ -128,7 +126,8 @@ void main() {
     await pumpShell(tester);
     await tester.pumpAndSettle();
 
-    expect(find.text('0 条'), findsOneWidget);
+    // 面板头部是今日摘要那一句（底座出文案）。
+    expect(find.text('今天没有安排'), findsOneWidget);
 
     await tester.tap(find.text('添加待办'));
     await tester.pumpAndSettle();
@@ -145,7 +144,7 @@ void main() {
     // 列表条目（AppListItem）与聊天系统消息都来自同一个 store
     expect(find.text('周五交周报'), findsOneWidget);
     expect(find.text('已添加：周五交周报'), findsOneWidget);
-    expect(find.text('1 条'), findsOneWidget);
+    expect(find.text('接下来 周五交周报 · 今天还剩 1 件'), findsOneWidget);
   });
 
   testWidgets('删单条：DeleteConfirmDialog 确认后条目消失', (tester) async {
@@ -177,7 +176,14 @@ void main() {
     await tester.tap(find.text('删除'));
     await tester.pumpAndSettle();
     expect(find.text('买牛奶'), findsNothing);
-    expect(find.text('0 条'), findsOneWidget);
+    expect(find.text('今天没有安排'), findsOneWidget);
+
+    // 删除后有一条带「撤销」的全局提示；文案和模型看到的是同一句
+    // （所以聊天里的系统消息和提示条上是同一句，出现两处）。
+    await tester.pump();
+    expect(find.text('已删除'), findsWidgets);
+    expect(find.text('撤销'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
   });
 
   testWidgets('输入条用 ComposerField，文字能进到框里', (tester) async {

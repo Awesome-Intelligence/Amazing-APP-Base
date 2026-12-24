@@ -14,8 +14,9 @@ import 'todo_store.dart';
 /// `EntityStore`（async）。
 AsyncActionMap todoActions(TodoStore store) => <String, Future<String> Function(Map<String, dynamic>)>{
       'list_todos': (_) => store.summary(),
-      'add_todo': (input) => store.add(_str(input['title'])),
-      'delete_todo': (input) => store.remove(_str(input['id'])),
+      // 动作表只回文案 —— 和 agent 工具、UI 看到的是同一句（`ActionResult.text`）。
+      'add_todo': (input) async => (await store.add(_str(input['title']))).text,
+      'delete_todo': (input) async => (await store.remove(_str(input['id']))).text,
     };
 
 /// 取一个字符串字段；缺了或者不是字符串就当空串（业务层会自己报「内容是空的」）。

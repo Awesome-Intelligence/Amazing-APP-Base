@@ -6,8 +6,11 @@ import 'package:kit/kit.dart';
 /// 放在路由**之上** —— 页签里的页面（聊天写消息、通知页读消息）要共享同一份，
 /// 底栏角标也得跟着变。放在页面里就各写各的，迟早对不上。
 class DemoStore extends ChangeNotifier {
-  DemoStore({AppSettings initialSettings = const AppSettings()})
-    : _settings = initialSettings;
+  DemoStore({
+    AppSettings initialSettings = const AppSettings(),
+    OnboardingStore? onboarding,
+  })  : _settings = initialSettings,
+        onboarding = onboarding ?? MemoryOnboardingStore();
 
   AppSettings _settings;
 
@@ -19,6 +22,11 @@ class DemoStore extends ChangeNotifier {
     _settings = next;
     notifyListeners();
   }
+
+  /// 首次引导的完成状态。demo 用内存（真机换 `StorageBackedOnboardingStore` +
+  /// `FileStorageBackend`，Web 换 localStorage backend）。
+  /// 测试可注入一个已完成的 store，跳过引导直接测业务页。
+  final OnboardingStore onboarding;
 
   /// 站内消息。demo 用内存实现（真机换 `FileEntityStore` 即可）。
   final NotificationStore notifications =

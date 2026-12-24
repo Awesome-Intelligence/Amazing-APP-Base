@@ -1,11 +1,18 @@
+import 'dart:async';
+
 import 'package:go_router/go_router.dart';
+import 'package:kit/kit.dart' show ReminderSchedule;
 import 'package:kit/kit_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'demo_onboarding.dart';
 import 'demo_store.dart';
 import 'gallery_page.dart';
 import 'home_shell.dart';
 import 'notification_page.dart';
+import 'onboarding_gate.dart';
+import 'reminder_page.dart';
+import 'reminder_service.dart';
 import 'route_transition.dart';
 import 'templates_page.dart';
 import 'todo_chat_page.dart';
@@ -22,15 +29,32 @@ final _rootNavigatorKey = GlobalKey<NavigatorState>();
 /// - web 上 URL 跟着页签走，刷新不丢位置。
 ///
 /// 设置页是根导航器里的独立路由：它浮在页签之上，返回时回到原来的页签。
-GoRouter createDemoRouter(DemoStore store, {required String appVersion}) {
+GoRouter createDemoRouter(
+  DemoStore store, {
+  required String appVersion,
+  ReminderSchedule? reminderSchedule,
+}) {
+  final schedule = reminderSchedule ?? ReminderSchedule();
+  final reminderService = ReminderService(schedule: schedule);
+  void onReminderChanged() => unawaited(reminderService.reschedule());
+
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: '/todo',
     routes: [
       StatefulShellRoute.indexedStack(
-        builder: (context, state, navigationShell) => UpdateGate(
-          currentVersion: appVersion,
-          child: HomeShell(navigationShell: navigationShell, store: store),
+        // 功能介绍 sheet 叠在最外层：主界面照常显示，只是首次进入时从底部弹一张卡。
+        // 看完/下滑关掉就写盘，下次不再弹。
+        builder: (context, state, navigationShell) => OnboardingGate(
+          store: store.onboarding,
+          title: demoFeatureTitle,
+          items: demoFeatureItems,
+          appIcon: demoFeatureAppIcon,
+          version: appVersion,
+          child: UpdateGate(
+            currentVersion: appVersion,
+            child: HomeShell(navigationShell: navigationShell, store: store),
+          ),
         ),
         branches: [
           StatefulShellBranch(
@@ -99,8 +123,35 @@ GoRouter createDemoRouter(DemoStore store, {required String appVersion}) {
               settings: store.settings,
               onSettingsChange: store.updateSettings,
               onBackClick: () => context.pop(),
+              extraSections: [
+                const SettingsSectionHeader(title: '帮助'),
+                SettingsCard(
+                  children: [
+                    AppSettingsRow(
+                      icon: Icons.tour_outlined,
+                      title: '重新查看引导',
+                      subtitle: '再看一次首次启动的功能介绍',
+                      onClick: () => _replayOnboarding(context),
+                    ),
+                    AppSettingsRow(
+                      icon: Icons.alarm_outlined,
+                      title: '每日提醒',
+                      subtitle: '设置每天提醒查看待办的时间',
+                      onClick: () => context.push('/settings/reminders'),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
+        ),
+      ),
+      GoRoute(
+        path: '/settings/reminders',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => ReminderPage(
+          schedule: schedule,
+          onChanged: onReminderChanged,
         ),
       ),
     ],
@@ -109,3 +160,16 @@ GoRouter createDemoRouter(DemoStore store, {required String appVersion}) {
 
 /// 打开设置页 —— 所有页面的设置入口都走这里，逻辑只有一份。
 void openSettings(BuildContext context) => context.push('/settings');
+
+/// 从设置页重看功能介绍：直接在当前页面上弹同一张 sheet。
+///
+/// 不复用 OnboardingGate：那个是「启动时按完成状态决定」的一次性闸门，
+/// 这里用户主动要看，绕过状态判断、也不改完成标记，语义更清楚。
+void _replayOnboarding(BuildContext context) {
+  FeatureIntroSheet.show(
+    context,
+    title: demoFeatureTitle,
+    items: demoFeatureItems,
+    appIcon: demoFeatureAppIcon,
+  );
+}

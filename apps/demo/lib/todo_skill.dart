@@ -37,7 +37,8 @@ class AddTodoTool extends SkillTool {
   @override
   Future<ToolOutput> execute(Map<String, Object?> args) async {
     final title = (args['title'] as String?) ?? '';
-    return ToolOutput.text(await store.add(title));
+    final result = await store.add(title);
+    return ToolOutput.text(result.text);
   }
 }
 
@@ -62,7 +63,8 @@ class DeleteTodoTool extends SkillTool {
   @override
   Future<ToolOutput> execute(Map<String, Object?> args) async {
     final id = (args['id'] as String?) ?? '';
-    return ToolOutput.text(await store.remove(id));
+    final result = await store.remove(id);
+    return ToolOutput.text(result.text);
   }
 }
 

@@ -144,11 +144,14 @@ class _TodoChatPageState extends State<TodoChatPage> {
       context,
       options: options,
       currentPlanId: membership.plan.id,
+      note: '当前方案：$_planLabel · '
+          '${_remaining == null ? '不限次' : '今天还剩 $_remaining 次'}',
       onPurchase: (id) async {
         final result = await membership.purchase(billing, id);
         if (!mounted) return;
         // 面板本身是一个路由，pop 一次就关掉它（下面的页面不受影响）。
-        Navigator.of(context).pop();
+        // 面板弹在根导航器上（见 kit 的 UpgradeSheet.show），关它也要走根导航器。
+        Navigator.of(context, rootNavigator: true).pop();
         await _loadRemaining();
         if (!mounted) return;
         setState(() {});
@@ -164,7 +167,8 @@ class _TodoChatPageState extends State<TodoChatPage> {
       onRestore: () async {
         final result = await membership.restore(billing);
         if (!mounted) return;
-        Navigator.of(context).pop();
+        // 面板弹在根导航器上（见 kit 的 UpgradeSheet.show），关它也要走根导航器。
+        Navigator.of(context, rootNavigator: true).pop();
         await _loadRemaining();
         if (!mounted) return;
         setState(() {});
@@ -208,6 +212,8 @@ class _TodoChatPageState extends State<TodoChatPage> {
     inputC.clear();
     setState(() => _busy = true);
     log.user(text);
+    // 记住这一轮之前最后一次可撤销操作 —— 用来判断 agent 这轮有没有动数据。
+    final undoBefore = store.lastAction?.undoToken;
     var reply = '';
     await for (final ev in session.send(text)) {
       log.onEvent(ev);
@@ -217,6 +223,11 @@ class _TodoChatPageState extends State<TodoChatPage> {
     await _loadRemaining();
     // agent 可能刚加了/删了待办 —— 列表也得刷。
     await _reloadTodos();
+    // **AI 动手也能撤**：agent 走的是同一个 store，这轮删掉的东西给用户一条退路。
+    final action = store.lastAction;
+    if (action != null && action.undoToken != undoBefore && mounted) {
+      ui.showUndoableResult(context, action, store.undo);
+    }
     if (reply.trim().isNotEmpty) {
       // 这一轮回复落成一条站内通知：消息中心有东西可看，底栏角标有来源。
       await widget.notifications.add(title: '助手回复完成', body: reply);
@@ -234,20 +245,23 @@ class _TodoChatPageState extends State<TodoChatPage> {
     );
     if (title == null) return;
     final r = await store.add(title);
-    log.system(r);
+    log.system(r.text);
     await _reloadTodos();
   }
 
   /// UI 的「删单条」：和 agent 的 delete_todo 工具调同一个 `store.remove`。
+  /// 删完给一条「撤销」提示，给用户留退路。
   Future<void> _deleteTodo(Todo todo) async {
     final ok = await ui.DeleteConfirmDialog.show(
       context,
-      message: '「${todo.title}」删除后无法恢复，确定吗？',
+      message: '确定删除「${todo.title}」吗？',
     );
     if (!ok) return;
-    final r = await store.remove(todo.id);
-    log.system(r);
+    final result = await store.remove(todo.id);
+    log.system(result.text);
     await _reloadTodos();
+    if (!mounted) return;
+    ui.showUndoableResult(context, result, store.undo);
   }
 
   /// UI 按钮：和 agent 的 delete_todo 工具调同一个函数。
@@ -258,10 +272,13 @@ class _TodoChatPageState extends State<TodoChatPage> {
       if (mounted) setState(() {});
       return;
     }
-    final r = await store.remove(items.last.id);
-    log.system(r);
+    final last = items.last;
+    final result = await store.remove(last.id);
+    log.system(result.text);
     await _reloadTodos();
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    ui.showUndoableResult(context, result, store.undo);
   }
 
   @override
@@ -272,6 +289,21 @@ class _TodoChatPageState extends State<TodoChatPage> {
     log.dispose();
     membership.dispose();
     super.dispose();
+  }
+
+  /// 今天的摘要 —— 待办映射成摘要条目，底座出那句话。
+  ///
+  /// 待办没有时间，所以都算「今天要做、没定几点」；底座不关心待办是什么，
+  /// 只按 [BriefEntry] 的口径算。
+  String get _briefText {
+    final brief = TodayBrief.from(
+      [
+        for (final todo in _todos)
+          BriefEntry(id: todo.id, title: todo.title, done: todo.done),
+      ],
+      now: DateTime.now(),
+    );
+    return ui.todayBriefText(brief, ui.KitStringsScope.of(context));
   }
 
   /// 待办面板 —— 列表条目、添加入口、单条删除都走 kit 的通用组件。
@@ -294,12 +326,16 @@ class _TodoChatPageState extends State<TodoChatPage> {
                   children: [
                     Text('待办', style: tokens.textTheme.titleSmall),
                     const SizedBox(width: 8),
-                    Text(
-                      '${_todos.length} 条',
-                      style: tokens.textTheme.bodySmall
-                          ?.copyWith(color: tokens.colorScheme.onSurfaceVariant),
+                    // 今日摘要 —— 底座出文案，和通知 / 小组件用的是同一句。
+                    Expanded(
+                      child: Text(
+                        _briefText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: tokens.textTheme.bodySmall
+                            ?.copyWith(color: tokens.colorScheme.onSurfaceVariant),
+                      ),
                     ),
-                    const Spacer(),
                     ui.TextActionButton(
                       text: '删最后一个',
                       onPressed: _deleteLast,
@@ -346,14 +382,14 @@ class _TodoChatPageState extends State<TodoChatPage> {
         children: [
           ui.Header(
             title: '待办助手',
+            // 页头只留「还剩几次」这一个信息（方案名在升级面板里）——
+            // 徽章 + 按钮一多，标题就被挤偏，看着像歪的。
+            // 点徽章打开方案/升级面板。
             action1: ui.AppBadge(
-              text: '$_planLabel · ${_remaining == null ? '∞' : '剩 $_remaining 次'}',
-            ),
-            action2: TextButton(
-              // 已付费时也能点开 —— 升级面板会把当前档位标成「当前方案」，
-              // 顺手成了「我的订阅」页。
-              onPressed: _openUpgrade,
-              child: Text(isFree ? '升级' : '档位'),
+              key: const Key('membership-badge'),
+              text: _remaining == null ? '不限次' : '剩 $_remaining 次',
+              onTap: _openUpgrade,
+              tooltip: '$_planLabel · ${isFree ? '查看方案并升级' : '查看我的方案'}',
             ),
             menu: IconButton(
               icon: const Icon(Icons.settings_outlined),
