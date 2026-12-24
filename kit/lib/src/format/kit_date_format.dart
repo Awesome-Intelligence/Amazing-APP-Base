@@ -7,7 +7,7 @@ import '../settings/app_language.dart';
 /// 这里自己实现一小撮 `DateTimeFormatter` 风格的 pattern 就够了：
 ///
 /// - `yyyy` / `yy` / `y` —— 年
-/// - `MMMM` / `MMM` —— 月名（英文全称/缩写；中文都是「10月」）
+/// - `MMMM` / `MMM` —— 月名（英文全称/缩写；中日文都是「10月」）
 /// - `MM` / `M` —— 月（补零 / 不补零）
 /// - `dd` / `d` —— 日
 /// - `'...'` —— 引号里的字面量（`'年'`）
@@ -32,6 +32,8 @@ class KitDateFormat {
   /// 星期窄名：周日 = 0 … 周六 = 6。
   static const List<String> _zhWeekdaysNarrow = ['日', '一', '二', '三', '四', '五', '六'];
   static const List<String> _enWeekdaysNarrow = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  /// 日文星期：日月火水木金土。
+  static const List<String> _jaWeekdaysNarrow = ['日', '月', '火', '水', '木', '金', '土'];
 
   /// 日历表头顺序：周日起。`DateTime.weekday` 里周日是 7，所以不是 1..7。
   static const List<int> weekColumnOrder = [7, 1, 2, 3, 4, 5, 6];
@@ -64,9 +66,11 @@ class KitDateFormat {
   static String weekdayNarrow(int weekday, AppLanguage language) {
     // 7 % 7 = 0 → 周日落在下标 0，正好对上「周日开头」的排列。
     final index = weekday % 7;
-    return _resolve(language) == AppLanguage.english
-        ? _enWeekdaysNarrow[index]
-        : _zhWeekdaysNarrow[index];
+    return switch (_resolve(language)) {
+      AppLanguage.english => _enWeekdaysNarrow[index],
+      AppLanguage.japanese => _jaWeekdaysNarrow[index],
+      _ => _zhWeekdaysNarrow[index],
+    };
   }
 
   /// 月份缩写名（「10月」/「Oct」）。

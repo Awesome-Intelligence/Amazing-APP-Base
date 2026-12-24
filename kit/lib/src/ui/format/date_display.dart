@@ -10,9 +10,9 @@ import '../../settings/app_language.dart';
 /// 落到了 `MaterialApp.locale`，所以这里读到的就是「实际生效」的那个，
 /// 不用再从 `AppSettings` 里判断一次（两处判断早晚不一致）。
 ///
-/// 非英文一律落中文，与 [AppLanguage.fromSystemLanguage] 的口径一致。
+/// 繁体/日文按 scriptCode / countryCode 区分，与 [AppLanguage.fromLocale] 一致。
 AppLanguage currentLanguageOf(BuildContext context) =>
-    AppLanguage.fromSystemLanguage(Localizations.localeOf(context).languageCode);
+    AppLanguage.fromLocale(Localizations.localeOf(context));
 
 /// 年月标题：「2026年10月」/「October 2026」
 String formatYearMonth(BuildContext context, DateTime month) =>

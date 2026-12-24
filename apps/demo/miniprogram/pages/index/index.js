@@ -1,11 +1,13 @@
 const { createStore } = require('../../logic/store.js')
 const { wxStorage } = require('../../logic/storage.js')
 const zh = require('../../i18n/zh.js')
+const zhHant = require('../../i18n/zh-Hant.js')
 const en = require('../../i18n/en.js')
+const ja = require('../../i18n/ja.js')
 
-// 界面文案跟随系统语言：英文系统用 en.js，其余（含中文）落 zh.js 兜底。
-// 跟 native 端一致 —— composeResources 的 values/ 是中文，values-en/ 是英文。
-// 两个 require 都写成静态路径，小程序的打包器才能静态分析到。
+// 界面文案跟随系统语言，规则与 native 端 AppLanguage.fromLocale 一致：
+// en* → en，ja* → ja，zh-Hant / zh-TW / zh-HK / zh-MO → zh-Hant，其余落 zh 兜底。
+// 所有 require 都写成静态路径，小程序的打包器才能静态分析到。
 function systemLanguage() {
   if (typeof wx === 'undefined') return '' // Node 里跑契约样例时没有 wx
   try {
@@ -16,7 +18,20 @@ function systemLanguage() {
   }
 }
 
-const t = systemLanguage().startsWith('en') ? en : zh
+function i18nFor(tag) {
+  const lower = (tag || '').toLowerCase().replace(/_/g, '-')
+  if (lower.startsWith('ja')) return ja
+  if (lower.startsWith('en')) return en
+  if (
+    lower.startsWith('zh-hant') ||
+    lower.startsWith('zh-tw') ||
+    lower.startsWith('zh-hk') ||
+    lower.startsWith('zh-mo')
+  ) return zhHant
+  return zh
+}
+
+const t = i18nFor(systemLanguage())
 
 // 页面只做「取数据 + 调动作」，逻辑在 logic/ 里 —— 界面不写业务规则。
 Page({

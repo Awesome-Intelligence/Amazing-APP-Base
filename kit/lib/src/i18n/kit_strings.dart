@@ -55,6 +55,8 @@ abstract class KitStrings {
   String get darkMode;
   String get languageChinese;
   String get languageEnglish;
+  String get languageTraditionalChinese;
+  String get languageJapanese;
 
   /// 主题风格的显示名。
   ///
@@ -79,7 +81,9 @@ abstract class KitStrings {
   String languageName(AppLanguage language) => switch (language) {
         AppLanguage.system => followSystem,
         AppLanguage.chinese => languageChinese,
+        AppLanguage.traditionalChinese => languageTraditionalChinese,
         AppLanguage.english => languageEnglish,
+        AppLanguage.japanese => languageJapanese,
       };
 
   /// 搜索框。
@@ -172,6 +176,11 @@ abstract class KitStrings {
   String quotaContactMessage(int limit);
   String quotaAiMessage(int limit);
 
+  /// 首次启动引导。
+  String get onboardingSkip;
+  String get onboardingContinue;
+  String get onboardingGetStarted;
+
   /// 版本更新弹窗。
   String get updateAvailableTitle;
   String get updateRequiredTitle;
@@ -200,13 +209,20 @@ abstract class KitStrings {
   /// 按语言偏好取文案。[AppLanguage.system] 落中文（与「默认资源是中文」一致）。
   static KitStrings forLanguage(AppLanguage language) => switch (language) {
         AppLanguage.english => english,
+        AppLanguage.traditionalChinese => traditionalChinese,
+        AppLanguage.japanese => japanese,
         AppLanguage.system || AppLanguage.chinese => chinese,
       };
 
   /// 简体中文（默认）。
   static const KitStrings chinese = _ZhStrings();
 
+  /// 繁体中文 —— 只覆盖与简体用词不同的条目，其余继承。
+  static const KitStrings traditionalChinese = _ZhHantStrings();
+
   static const KitStrings english = _EnStrings();
+
+  static const KitStrings japanese = _JaStrings();
 }
 
 class _ZhStrings extends KitStrings {
@@ -283,6 +299,10 @@ class _ZhStrings extends KitStrings {
   String get languageChinese => '简体中文';
   @override
   String get languageEnglish => 'English';
+  @override
+  String get languageTraditionalChinese => '繁體中文';
+  @override
+  String get languageJapanese => '日本語';
 
   @override
   String themeStyleName(ThemeStyle style) => switch (style) {
@@ -418,6 +438,13 @@ class _ZhStrings extends KitStrings {
   String quotaAiMessage(int limit) => '今天的 AI 次数已用完（当前档位每天 $limit 次），升级后可用更多次数。';
 
   @override
+  String get onboardingSkip => '跳过';
+  @override
+  String get onboardingContinue => '继续';
+  @override
+  String get onboardingGetStarted => '开始使用';
+
+  @override
   String get updateAvailableTitle => '发现新版本';
   @override
   String get updateRequiredTitle => '需要更新';
@@ -522,6 +549,10 @@ class _EnStrings extends KitStrings {
   String get languageChinese => 'Chinese (Simplified)';
   @override
   String get languageEnglish => 'English';
+  @override
+  String get languageTraditionalChinese => 'Chinese (Traditional)';
+  @override
+  String get languageJapanese => 'Japanese';
 
   @override
   String themeStyleName(ThemeStyle style) => switch (style) {
@@ -662,6 +693,13 @@ class _EnStrings extends KitStrings {
       'Upgrade for more.';
 
   @override
+  String get onboardingSkip => 'Skip';
+  @override
+  String get onboardingContinue => 'Continue';
+  @override
+  String get onboardingGetStarted => 'Get Started';
+
+  @override
   String get updateAvailableTitle => 'Update available';
   @override
   String get updateRequiredTitle => 'Update required';
@@ -691,6 +729,437 @@ class _EnStrings extends KitStrings {
   String get notificationEmptySubtitle => 'New activity will show up here';
   @override
   String get notificationUnread => 'Unread';
+}
+
+/// 繁体中文 —— 继承简体，只覆盖用词不同的条目。
+///
+/// 中文本来就是同一套语法，逐条重写只会让两份文案慢慢漂移；这里按
+/// 「台湾/香港习惯用词」覆盖差异项，其余（含日期、百分号等）直接复用。
+/// 新增简体文案时若忘了覆盖，繁体会自动落简体，不会编译报错——
+/// 这是刻意取舍：宁可短暂显示简体，也不要显示空串。
+class _ZhHantStrings extends _ZhStrings {
+  const _ZhHantStrings();
+
+  @override
+  String chatProcessCount(int count) => '過程 $count 步';
+
+  @override
+  String get chatStepRunning => '進行中';
+  @override
+  String get chatStepFailed => '失敗';
+  @override
+  String get chatApprovalTitle => '需要你確認';
+  @override
+  String get chatApprovalDeny => '拒絕';
+  @override
+  String get chatApprovalAllowAlways => '本任務免確認';
+  @override
+  String get chatApprovalAllowOnce => '允許一次';
+
+  @override
+  String get emptyTitle => '這裡還沒有內容';
+  @override
+  String get emptyRetry => '重試';
+  @override
+  String get confirm => '確認';
+  @override
+  String get delete => '刪除';
+  @override
+  String get loading => '載入中...';
+  @override
+  String get deleteConfirmTitle => '確認刪除';
+  @override
+  String get deleteConfirmMessage => '刪除後無法復原，確定要刪除嗎？';
+  @override
+  String get selectedState => '已選取';
+  @override
+  String get unselectedState => '未選取';
+
+  @override
+  String get settings => '設定';
+  @override
+  String get appearance => '外觀';
+  @override
+  String get themeStyle => '主題風格';
+  @override
+  String get appearanceMode => '深淺模式';
+  @override
+  String get reduceMotion => '減少動態效果';
+  @override
+  String get reduceMotionDesc => '關閉頁面動畫（無障礙）';
+  @override
+  String get language => '語言';
+  @override
+  String get languageSetting => '介面語言';
+  @override
+  String get followSystem => '跟隨系統';
+  @override
+  String get lightMode => '淺色';
+  @override
+  String get languageChinese => '簡體中文';
+
+  @override
+  String themeStyleName(ThemeStyle style) => switch (style) {
+        ThemeStyle.mono => '單色',
+        ThemeStyle.swiss => '瑞士',
+        ThemeStyle.notion => '文件',
+        ThemeStyle.eInk => '電子紙',
+        ThemeStyle.macOS => '毛玻璃',
+      };
+
+  @override
+  String get searchHint => '搜尋...';
+  @override
+  String get search => '搜尋';
+  @override
+  String get filter => '篩選';
+  @override
+  String get previousMonth => '上個月';
+  @override
+  String get nextMonth => '下個月';
+  @override
+  String get monthViewSwitchHint => '月視圖，點擊切換到週視圖';
+  @override
+  String get weekViewSwitchHint => '週視圖，點擊切換到月視圖';
+  @override
+  String get selectedSuffix => '，已選取';
+  @override
+  String get weekSelectedSuffix => '，本週已選取';
+
+  @override
+  String get timeJustNow => '剛剛';
+  @override
+  String timeMinutesAgo(int minutes) => '$minutes 分鐘前';
+  @override
+  String timeHoursAgo(int hours) => '$hours 小時前';
+
+  @override
+  String get emptyNoContacts => '暫無聯絡人';
+  @override
+  String get addFirstContactSubtitle => '開始新增你的第一個聯絡人吧';
+  @override
+  String get emptyNoGoals => '暫無目標';
+  @override
+  String get addFirstGoalSubtitle => '開始設定你的第一個目標吧';
+  @override
+  String get noRecordsRecent => '暫無記錄';
+  @override
+  String get startFirstRecord => '開始記錄';
+  @override
+  String get noResultsFound => '找不到結果';
+  @override
+  String get tryDifferentSearch => '試試其他關鍵字';
+
+  @override
+  String get operationFailed => '操作失敗！';
+  @override
+  String get noticeError => '錯誤';
+  @override
+  String get moreOptions => '更多選項';
+  @override
+  String get edit => '編輯';
+  @override
+  String get selectPlaceholder => '請選擇';
+  @override
+  String get add => '新增';
+  @override
+  String get save => '儲存';
+  @override
+  String get close => '關閉';
+  @override
+  String get urgent => '緊急';
+  @override
+  String pageIndicator(int current, int total) => '第 $current 頁，共 $total 頁';
+  @override
+  String get expand => '展開';
+  @override
+  String get hideRemoveButton => '隱藏刪除按鈕';
+  @override
+  String avatarDescription(String name) => '$name 的頭像';
+  @override
+  String showMoreContacts(int count) => '還有 $count 位聯絡人，點擊查看';
+
+  @override
+  String get membershipPaywallTitle => '需要會員才能繼續';
+  @override
+  String get membershipUpgrade => '查看會員方案';
+  @override
+  String get membershipPurchase => '購買';
+  @override
+  String get membershipCurrentPlan => '當前方案';
+  @override
+  String get membershipRestore => '恢復購買';
+  @override
+  String get quotaPaywallTitle => '額度已用完';
+  @override
+  String get quotaUpgrade => '查看高級版';
+  @override
+  String quotaGoalMessage(int limit) => '當前檔位最多儲存 $limit 個目標，升級後可以建立更多目標。';
+  @override
+  String quotaContactMessage(int limit) => '當前檔位最多儲存 $limit 位聯絡人，升級後可以新增更多聯絡人。';
+  @override
+  String quotaAiMessage(int limit) => '今天的 AI 次數已用完（當前檔位每天 $limit 次），升級後可用更多次數。';
+
+  @override
+  String get onboardingSkip => '跳過';
+  @override
+  String get onboardingContinue => '繼續';
+  @override
+  String get onboardingGetStarted => '開始使用';
+  @override
+  String get updateAvailableTitle => '發現新版本';
+  @override
+  String get updateRequiredHint => '當前版本已不再支援，請更新後繼續使用。';
+  @override
+  String get updateNotesTitle => '更新內容';
+  @override
+  String get updateLater => '稍後';
+  @override
+  String get updateSkipVersion => '跳過此版本';
+  @override
+  String updateVersionLine(String current, String latest) => '當前 $current → 最新 $latest';
+  @override
+  String removeFilter(String label) => '移除篩選 $label';
+  @override
+  String get notificationEmptyTitle => '暫無通知';
+  @override
+  String get notificationEmptySubtitle => '有新的動態時會顯示在這裡';
+  @override
+  String get notificationUnread => '未讀';
+}
+
+/// 日文 —— 全量实现，不继承中文。
+class _JaStrings extends KitStrings {
+  const _JaStrings();
+
+  @override
+  String chatProcessCount(int count) => '処理 $count ステップ';
+  @override
+  String get chatStepRunning => '実行中';
+  @override
+  String get chatStepDone => '完了';
+  @override
+  String get chatStepFailed => '失敗';
+  @override
+  String get chatApprovalTitle => '承認が必要です';
+  @override
+  String get chatApprovalDeny => '拒否';
+  @override
+  String get chatApprovalAllowAlways => '常に許可';
+  @override
+  String get chatApprovalAllowOnce => '一度だけ許可';
+
+  @override
+  String get emptyTitle => 'まだ何もありません';
+  @override
+  String get emptyRetry => '再試行';
+  @override
+  String get confirm => '確認';
+  @override
+  String get cancel => 'キャンセル';
+  @override
+  String get delete => '削除';
+  @override
+  String get loading => '読み込み中...';
+  @override
+  String get deleteConfirmTitle => '削除しますか？';
+  @override
+  String get deleteConfirmMessage => 'この操作は取り消せません。削除してもよろしいですか？';
+  @override
+  String get selectedState => '選択済み';
+  @override
+  String get unselectedState => '未選択';
+
+  @override
+  String get settings => '設定';
+  @override
+  String get back => '戻る';
+  @override
+  String get appearance => '外観';
+  @override
+  String get themeStyle => 'テーマスタイル';
+  @override
+  String get appearanceMode => '表示モード';
+  @override
+  String get reduceMotion => 'モーションを減らす';
+  @override
+  String get reduceMotionDesc => 'ページのアニメーションをオフにします（アクセシビリティ）';
+  @override
+  String get language => '言語';
+  @override
+  String get languageSetting => 'アプリの言語';
+  @override
+  String get followSystem => 'システムに従う';
+  @override
+  String get lightMode => 'ライト';
+  @override
+  String get darkMode => 'ダーク';
+  @override
+  String get languageChinese => '中国語（簡体字）';
+  @override
+  String get languageEnglish => 'English';
+  @override
+  String get languageTraditionalChinese => '中国語（繁体字）';
+  @override
+  String get languageJapanese => '日本語';
+
+  @override
+  String themeStyleName(ThemeStyle style) => switch (style) {
+        ThemeStyle.mono => 'モノ',
+        ThemeStyle.swiss => 'スイス',
+        ThemeStyle.notion => 'Notion',
+        ThemeStyle.eInk => 'E-Ink',
+        ThemeStyle.macOS => 'Vibrancy',
+      };
+
+  @override
+  String get searchHint => '検索...';
+  @override
+  String get search => '検索';
+  @override
+  String get clear => 'クリア';
+  @override
+  String get filter => 'フィルター';
+  @override
+  String get collapse => '折りたたむ';
+
+  @override
+  String get previousMonth => '前の月';
+  @override
+  String get nextMonth => '次の月';
+  @override
+  String get monthViewSwitchHint => '月表示です。タップすると週表示に切り替わります';
+  @override
+  String get weekViewSwitchHint => '週表示です。タップすると月表示に切り替わります';
+  @override
+  String dateMonthDay(int month, int day) => '$month月$day日';
+  @override
+  String get todaySuffix => '、今日';
+  @override
+  String get selectedSuffix => '、選択済み';
+  @override
+  String get weekSelectedSuffix => '、今週選択済み';
+
+  @override
+  String get timeJustNow => 'たった今';
+  @override
+  String timeMinutesAgo(int minutes) => '$minutes 分前';
+  @override
+  String timeHoursAgo(int hours) => '$hours 時間前';
+  @override
+  String timeDaysAgo(int days) => '$days 日前';
+
+  @override
+  String get emptyNoContacts => '連絡先がまだありません';
+  @override
+  String get addFirstContactSubtitle => '最初の連絡先を追加しましょう';
+  @override
+  String get emptyNoGoals => '目標がまだありません';
+  @override
+  String get addFirstGoalSubtitle => '最初の目標を設定しましょう';
+  @override
+  String get noRecordsRecent => '最近の記録がありません';
+  @override
+  String get startFirstRecord => '記録を始める';
+  @override
+  String get noResultsFound => '結果が見つかりません';
+  @override
+  String get tryDifferentSearch => '別のキーワードをお試しください';
+
+  @override
+  String get operationSuccess => '操作に成功しました！';
+  @override
+  String get operationFailed => '操作に失敗しました！';
+  @override
+  String get noticeInfo => 'お知らせ';
+  @override
+  String get noticeSuccess => '成功';
+  @override
+  String get noticeWarning => '警告';
+  @override
+  String get noticeError => 'エラー';
+  @override
+  String progressPercent(int percent) => '$percent%';
+  @override
+  String get moreOptions => 'その他のオプション';
+  @override
+  String get edit => '編集';
+  @override
+  String get selectPlaceholder => '選択してください';
+  @override
+  String get add => '追加';
+  @override
+  String get save => '保存';
+  @override
+  String get close => '閉じる';
+  @override
+  String get urgent => '緊急';
+  @override
+  String pageIndicator(int current, int total) => '$total ページ中 $current ページ目';
+  @override
+  String get expand => '展開';
+  @override
+  String get hideRemoveButton => '削除ボタンを非表示';
+  @override
+  String avatarDescription(String name) => '$name のアバター';
+  @override
+  String get remove => '削除';
+  @override
+  String showMoreContacts(int count) => '他 $count 件の連絡先、タップして表示';
+
+  @override
+  String get membershipPaywallTitle => '続行するにはメンバーシップが必要です';
+  @override
+  String get membershipUpgrade => 'プランを見る';
+  @override
+  String get membershipPurchase => '購入';
+  @override
+  String get membershipCurrentPlan => '現在のプラン';
+  @override
+  String get membershipRestore => '購入を復元';
+  @override
+  String get quotaPaywallTitle => '上限に達しました';
+  @override
+  String get quotaUpgrade => 'プレミアムを見る';
+  @override
+  String quotaGoalMessage(int limit) => '現在のプランでは目標を $limit 件まで保存できます。アップグレードするとさらに作成できます。';
+  @override
+  String quotaContactMessage(int limit) => '現在のプランでは連絡先を $limit 件まで保存できます。アップグレードするとさらに追加できます。';
+  @override
+  String quotaAiMessage(int limit) => '本日の AI 利用回数を使い切りました（現在のプランでは 1 日 $limit 回）。アップグレードするとさらに利用できます。';
+
+  @override
+  String get onboardingSkip => 'スキップ';
+  @override
+  String get onboardingContinue => '続ける';
+  @override
+  String get onboardingGetStarted => '始める';
+  @override
+  String get updateAvailableTitle => '新しいバージョンがあります';
+  @override
+  String get updateRequiredTitle => 'アップデートが必要です';
+  @override
+  String get updateRequiredHint => 'このバージョンはサポートされなくなりました。アップデートしてご利用ください。';
+  @override
+  String get updateNotesTitle => '更新内容';
+  @override
+  String get updateNow => '今すぐアップデート';
+  @override
+  String get updateLater => '後で';
+  @override
+  String get updateSkipVersion => 'このバージョンをスキップ';
+  @override
+  String updateVersionLine(String current, String latest) => '現在 $current → 最新 $latest';
+  @override
+  String get clearAll => 'すべてクリア';
+  @override
+  String removeFilter(String label) => 'フィルター $label を削除';
+  @override
+  String get notificationEmptyTitle => '通知はまだありません';
+  @override
+  String get notificationEmptySubtitle => '新しいアクティビティがここに表示されます';
+  @override
+  String get notificationUnread => '未読';
 }
 
 /// 文案作用域。没套作用域时用中文，单测/预览不用额外配置。

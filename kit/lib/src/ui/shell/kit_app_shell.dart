@@ -11,6 +11,15 @@ import '../../theme/app_theme.dart';
 import '../../theme/kit_theme.dart';
 import '../../theme/theme_tokens.dart';
 
+/// 支持的语言环境。繁体必须用 scriptCode 表达 —— `Locale('zh', 'Hant')`
+/// 会把 Hant 当成 countryCode，匹配不到 material_ui 的 zh_Hant 资源。
+final appSupportedLocales = <Locale>[
+  const Locale('zh'),
+  Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
+  const Locale('en'),
+  const Locale('ja'),
+];
+
 /// 带设置的完整应用外壳 —— 一个 [AppSettings] 驱动整套主题 + 文案 + 语言。
 ///
 /// 和 [KitApp] 的区别：KitApp 只能定一套主题（5 选 1 + 固定深浅），
@@ -86,8 +95,9 @@ class KitAppShell extends StatelessWidget {
       final isDark = Theme.of(context).brightness == Brightness.dark;
       final resolved = tokens ?? tokensFor(style, isDark);
       // system 语言要按「系统实际给的 locale」落，不能用 settings.language 猜。
+      // 必须传整个 Locale：繁简的 languageCode 都是 zh，只看 languageCode 会落回简体。
       final effectiveLanguage = language == AppLanguage.system
-          ? AppLanguage.fromSystemLanguage(Localizations.localeOf(context).languageCode)
+          ? AppLanguage.fromLocale(Localizations.localeOf(context))
           : language;
 
       return KitTheme(
@@ -108,7 +118,7 @@ class KitAppShell extends StatelessWidget {
         darkTheme: kitThemeData(tokens ?? tokensFor(style, true)),
         themeMode: _themeModeOf(settings.appearanceMode),
         locale: locale ?? _localeOf(language),
-        supportedLocales: const [Locale('zh'), Locale('en')],
+        supportedLocales: appSupportedLocales,
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         routerConfig: router,
         builder: inject,
@@ -138,10 +148,14 @@ ThemeMode _themeModeOf(AppearanceMode mode) => switch (mode) {
 
 /// 语言偏好 → MaterialApp 的 locale。
 ///
-/// [AppLanguage.tag] 是给平台 API 用的 BCP-47 全称（`zh-Hans`），
-/// 这里只取主语言段做应用内覆盖 —— 底座只区分中英，不漏到 `zh-Hant` 这一层。
+/// [AppLanguage.tag] 是给平台 API 用的 BCP-47 全称，这里转成 Flutter 的
+/// [Locale]；繁体用 scriptCode='Hant' 而不是 countryCode，才能命中
+/// material_ui 里的 zh_Hant 资源。
 Locale? _localeOf(AppLanguage language) => switch (language) {
       AppLanguage.system => null,
       AppLanguage.chinese => const Locale('zh'),
+      AppLanguage.traditionalChinese =>
+        Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
       AppLanguage.english => const Locale('en'),
+      AppLanguage.japanese => const Locale('ja'),
     };
