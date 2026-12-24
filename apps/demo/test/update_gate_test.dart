@@ -1,5 +1,5 @@
 import 'package:demo/main.dart' show demoAppVersion;
-import 'package:demo/update_gate.dart';
+import 'package:demo/platform/update_gate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kit/kit.dart';

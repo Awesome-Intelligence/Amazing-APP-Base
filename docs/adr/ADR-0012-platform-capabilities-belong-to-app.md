@@ -32,7 +32,7 @@ Widget / 锁屏实时活动、定位）恰好就是这一类：每个平台的 A
 
 站内消息是唯一被点名保留的例外：它只是 app 内部的数据模型和列表。
 真发系统通知照样归 app 层 —— `ReminderSchedule` 只描述「每天几点提醒什么」，
-**平台调度归 app 层**（demo 里是 `apps/demo/lib/reminder_service.dart`）。
+**平台调度归 app 层**（demo 里是 `apps/demo/lib/platform/reminder_service.dart`）。
 
 同理，**不搬业务架构**：Repository / DI 容器 / 路由框架在这个规模用不上，
 搬进来等于给底座塞一层没人维护的抽象。以及**不搬那 9 个可选展示组件**

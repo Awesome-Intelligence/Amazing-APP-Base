@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:kit/kit_ui.dart';
 
-import 'route_transition.dart';
+import '../route_transition.dart';
 
 /// 模板屏演示：`KitListScreen` + `KitFormScreen`。
 ///

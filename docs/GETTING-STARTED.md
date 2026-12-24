@@ -43,7 +43,7 @@ cp -r apps/demo apps/myapp
 | 顺序 | 读什么 | 读它干什么 |
 |---|---|---|
 | 1 | [`ARCHITECTURE.md`](../ARCHITECTURE.md) 的「agent 运行时」「写一个 skill」「危险工具的闸门」三节 | 契约长什么样、闸门在哪、事件怎么流 |
-| 2 | [`apps/demo/lib/todo_skill.dart`](../apps/demo/lib/todo_skill.dart) | 一个真 skill 的样子 |
+| 2 | [`apps/demo/lib/todo/todo_skill.dart`](../apps/demo/lib/todo/todo_skill.dart) | 一个真 skill 的样子 |
 | 3 | [`rules/KIT-NOTES.md`](../rules/KIT-NOTES.md) 〇.d / 〇.e / 〇.f | 契约与引擎为什么这么分、闸门为什么拦在执行前 |
 | 4 | [`rules/CLAUDE.template.md`](../rules/CLAUDE.template.md)「逻辑 api 化」一节 | **最重要的一节**：UI 的按钮和 agent 的工具必须调同一个函数 |
 

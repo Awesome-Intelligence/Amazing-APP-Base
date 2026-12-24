@@ -21,12 +21,12 @@ demo 是 Flutter 端的一个普通 app，可以跑在 Web / iOS / Android / mac
 
 | 变量 | 打开什么 | 不配会怎样 | 代码位置 |
 |---|---|---|---|
-| `ANTHROPIC_API_KEY` | agent 真的调模型 | 输入框发出去没有回复；**列表增删、撤销、额度面板照常可用** | `apps/demo/lib/todo_chat_page.dart` |
-| `NTFY_SERVER` + `NTFY_TOPIC`（可选 `NTFY_TOKEN`） | ntfy 轮询拉取 → 站内消息 + 系统通知 | 这条通道整个不存在 | `apps/demo/lib/push_service.dart` |
-| `FIREBASE_API_KEY` / `FIREBASE_APP_ID` / `FIREBASE_SENDER_ID` / `FIREBASE_PROJECT_ID` | FCM 后台推送（app 被杀也能到） | 同上；还要有真实 Firebase 项目 | `apps/demo/lib/push_service.dart` |
-| `GATEWAY_URL`（可选 `GATEWAY_TOKEN`） | 把 FCM token 登记到后端网关 | 网关不知道往哪儿推 | `apps/demo/lib/push_service.dart` |
-| `UPDATE_MANIFEST_URL` | 检查更新（清单源，**支持最低版本强制更新**） | 完全不检查更新 | `apps/demo/lib/update_gate.dart` |
-| `UPDATE_GITHUB_REPO` | 检查更新（GitHub Release 源） | 同上（两个都不配就不检查） | `apps/demo/lib/update_gate.dart` |
+| `ANTHROPIC_API_KEY` | agent 真的调模型 | 输入框发出去没有回复；**列表增删、撤销、额度面板照常可用** | `apps/demo/lib/todo/todo_chat_page.dart` |
+| `NTFY_SERVER` + `NTFY_TOPIC`（可选 `NTFY_TOKEN`） | ntfy 轮询拉取 → 站内消息 + 系统通知 | 这条通道整个不存在 | `apps/demo/lib/platform/push_service.dart` |
+| `FIREBASE_API_KEY` / `FIREBASE_APP_ID` / `FIREBASE_SENDER_ID` / `FIREBASE_PROJECT_ID` | FCM 后台推送（app 被杀也能到） | 同上；还要有真实 Firebase 项目 | `apps/demo/lib/platform/push_service.dart` |
+| `GATEWAY_URL`（可选 `GATEWAY_TOKEN`） | 把 FCM token 登记到后端网关 | 网关不知道往哪儿推 | `apps/demo/lib/platform/push_service.dart` |
+| `UPDATE_MANIFEST_URL` | 检查更新（清单源，**支持最低版本强制更新**） | 完全不检查更新 | `apps/demo/lib/platform/update_gate.dart` |
+| `UPDATE_GITHUB_REPO` | 检查更新（GitHub Release 源） | 同上（两个都不配就不检查） | `apps/demo/lib/platform/update_gate.dart` |
 
 带上推送与更新一起跑：
 
@@ -46,13 +46,13 @@ demo 里的当前版本号是常量 `demoAppVersion = '1.2.0'`（`apps/demo/lib/
 
 | 页面 | 演示了底座的哪块机制 | 代码位置 |
 |---|---|---|
-| 待办（页签 1） | agent 事件流 + 打字机、危险工具审批闸门、会员额度闸门、写操作撤销、今日摘要一句话 | `apps/demo/lib/todo_chat_page.dart` |
-| 通知（页签 2） | 站内消息数据层（`NotificationStore`）、未读数驱动底栏角标、点开即已读 | `apps/demo/lib/notification_page.dart` |
-| 组件（页签 3） | kit 已迁移组件的全量清单 —— 切风格/深浅/语言后一眼看出谁没跟上主题 | `apps/demo/lib/gallery_page.dart` |
-| 模板（页签 4） | 页面结构范式：`KitListScreen`（搜索接管页头、筛选、三种视图、双空态）+ `KitFormScreen` | `apps/demo/lib/templates_page.dart` |
+| 待办（页签 1） | agent 事件流 + 打字机、危险工具审批闸门、会员额度闸门、写操作撤销、今日摘要一句话 | `apps/demo/lib/todo/todo_chat_page.dart` |
+| 通知（页签 2） | 站内消息数据层（`NotificationStore`）、未读数驱动底栏角标、点开即已读 | `apps/demo/lib/notifications/notification_page.dart` |
+| 组件（页签 3） | kit 已迁移组件的全量清单 —— 切风格/深浅/语言后一眼看出谁没跟上主题 | `apps/demo/lib/gallery/gallery_page.dart` |
+| 模板（页签 4） | 页面结构范式：`KitListScreen`（搜索接管页头、筛选、三种视图、双空态）+ `KitFormScreen` | `apps/demo/lib/templates/templates_page.dart` |
 | 设置（浮在页签之上） | 通用设置（外观/动效/语言）+ app 自定义分区（`extraSections`） | `apps/demo/lib/app_router.dart` 的 `/settings` |
-| 每日提醒 | 提醒计划纯 Dart（时间点/去重/撤销）+ app 层系统调度 | `apps/demo/lib/reminder_page.dart`、`reminder_service.dart` |
-| 首次启动引导 | 半屏 `FeatureIntroSheet` 闸门，主界面照常可见 | `apps/demo/lib/onboarding_gate.dart`、`demo_onboarding.dart` |
+| 每日提醒 | 提醒计划纯 Dart（时间点/去重/撤销）+ app 层系统调度 | `apps/demo/lib/reminder/reminder_page.dart`、`apps/demo/lib/platform/reminder_service.dart` |
+| 首次启动引导 | 半屏 `FeatureIntroSheet` 闸门，主界面照常可见 | `apps/demo/lib/onboarding/onboarding_gate.dart`、`apps/demo/lib/onboarding/demo_onboarding.dart` |
 
 底栏四个页签由 `StatefulShellRoute.indexedStack` 驱动（`apps/demo/lib/app_router.dart`）：**一个分支一个独立 Navigator**，切页签不重建页面、栈和滚动位置都留着，深链直接落到对应页签，web 上 URL 跟着页签走。设置页不在任何分支里 —— 它挂在根导航器上（`parentNavigatorKey: _rootNavigatorKey`），返回时回到原来的页签。
 
@@ -145,7 +145,7 @@ demo 里的当前版本号是常量 `demoAppVersion = '1.2.0'`（`apps/demo/lib/
 | 结果文案 | `ActionResult.text` | 人看到的提示和模型看到的 `ToolOutput.text` 是**同一句** |
 
 **代码在哪**
-`apps/demo/lib/todo_chat_page.dart` 的 `_send()`；`apps/demo/lib/todo_skill.dart`；`apps/demo/lib/todo_store.dart`。
+`apps/demo/lib/todo/todo_chat_page.dart` 的 `_send()`；`apps/demo/lib/todo/todo_skill.dart`；`apps/demo/lib/todo/todo_store.dart`。
 
 **一处要分清**：demo 里「一句话变待办」走的是 **agent 工具**，不是底座的**捕获管线**（`CaptureResolver` / `CaptureIntent`）。捕获管线（打字 / 语音 / 剪贴板 / 截图 / 外部入口 → 一条解析管线 → 一个意图）在 kit 里是有的，demo 没接 —— 底座的立场是「本地规则优先、模型兜底」，等你真有「一句话解析成结构化字段」的需求时再接（见后文「demo 刻意没做的」）。
 
@@ -192,7 +192,7 @@ agent 的 delete_todo ──┘        │
 
 因为 agent 的 `delete_todo` 工具和 UI 按钮走的是同一个 `remove`，令牌落在**同一个登记表**里，所以 UI 这边不用区分「这动作是谁干的」，直接拿 `lastAction` 就能挂撤销。
 
-**契约钉住的是文案**：`apps/demo/contract/actions.json` 里每个 action 的 `expect` 片段必须出现在返回文案里，改一边忘了改另一边，`apps/demo/test/todo_contract_test.dart` 就红。Flutter 端的动作表在 `apps/demo/lib/todo_actions.dart`，小程序端在 `apps/demo/miniprogram/logic/actions.js` —— 两端跑的是**同一份 JSON**。
+**契约钉住的是文案**：`apps/demo/contract/actions.json` 里每个 action 的 `expect` 片段必须出现在返回文案里，改一边忘了改另一边，`apps/demo/test/todo_contract_test.dart` 就红。Flutter 端的动作表在 `apps/demo/lib/todo/todo_actions.dart`，小程序端在 `apps/demo/miniprogram/logic/actions.js` —— 两端跑的是**同一份 JSON**。
 
 ### 主线 C · 多入口一致：今日摘要在各入口是同一句
 
@@ -214,7 +214,7 @@ agent 的 delete_todo ──┘        │
 > 诚实说明当前 demo 的投影范围：demo 只做了**面板头部**和**摘要卡片**两个入口。通知页的正文目前是助手回复原文，**不是**摘要 —— 真要做「通知正文 = 今日摘要」，在 `NotificationStore.add(body: todayBriefText(...))` 那一处换成同一句即可。
 
 **代码在哪**
-`apps/demo/lib/todo_chat_page.dart` 的 `_briefText` getter；底座在 `kit/lib/src/brief/today_brief.dart` 与 `kit/lib/src/ui/format/brief_text.dart`。
+`apps/demo/lib/todo/todo_chat_page.dart` 的 `_briefText` getter；底座在 `kit/lib/src/brief/today_brief.dart` 与 `kit/lib/src/ui/format/brief_text.dart`。
 
 ### 主线 D · 首次启动引导：半屏 sheet，主界面照常可见
 
@@ -229,7 +229,7 @@ agent 的 delete_todo ──┘        │
 | 完成状态持久化 | `MemoryOnboardingStore` / `StorageBackedOnboardingStore` | demo 用内存版（重启 app 会再弹一次）；真机用 `StorageBackedOnboardingStore` + `FileStorageBackend` |
 
 **代码在哪**
-`apps/demo/lib/onboarding_gate.dart`（app 层闸门 —— **它不替换 child**，sheet 的语义就是「主界面已经在那儿，顺带介绍几个点」）；`apps/demo/lib/demo_onboarding.dart`（内容）。
+`apps/demo/lib/onboarding/onboarding_gate.dart`（app 层闸门 —— **它不替换 child**，sheet 的语义就是「主界面已经在那儿，顺带介绍几个点」）；`apps/demo/lib/onboarding/demo_onboarding.dart`（内容）。
 
 设置页里还有一条「**重新查看引导**」：直接在当前页弹同一张 sheet，绕开状态判断、也不改完成标记（语义是「用户主动要看」，跟启动闸门分开）。
 
@@ -248,7 +248,7 @@ agent 的 delete_todo ──┘        │
 | 外观 | 减少动效 | 关掉后所有转场时长归零（`motionDuration`） | 同上 |
 | 语言 | 界面语言 | 跟随系统 / 简体中文 / 繁体中文 / 英文 / 日文，**实时切换**（不用重启） | 同上 |
 | 帮助（demo 追加） | 重新查看引导 | 在当前页弹同一张引导 sheet | `apps/demo/lib/app_router.dart` |
-| 帮助（demo 追加） | 每日提醒 | 进 `/settings/reminders` → `ReminderPage` | `apps/demo/lib/reminder_page.dart` |
+| 帮助（demo 追加） | 每日提醒 | 进 `/settings/reminders` → `ReminderPage` | `apps/demo/lib/reminder/reminder_page.dart` |
 
 **每日提醒页**做什么：总开关 + 每天若干个时间点（`ReminderSchedule` 纯 Dart 管时间点、去重、撤销、通知 ID）+ 「添加提醒时间」（`showTimePicker`）+ 删掉一个时间点后给一条**可撤销**的提示条。系统定时是 app 层（`ReminderService`：重排前先按 ID 区间取消旧的，不留残留；Web 上不支持系统定时，异常被兜住）。
 
@@ -295,17 +295,17 @@ agent 的 delete_todo ──┘        │
 | `apps/demo/lib/app_router.dart` | 四个页签的分支 + 设置页 + 提醒页的路由 |
 | `apps/demo/lib/home_shell.dart` | 底栏 + 返回键三段语义 |
 | `apps/demo/lib/demo_store.dart` | 全局状态（设置 + 站内消息 + 未读数） |
-| `apps/demo/lib/todo_store.dart` | 业务数据与业务动作（`add` / `remove` / `summary`） |
-| `apps/demo/lib/todo_skill.dart` | agent 的 skill 定义与三个工具 |
-| `apps/demo/lib/todo_actions.dart` | 契约动作表（Flutter 端实现） |
-| `apps/demo/lib/todo_chat_page.dart` | 页签 1：待办 + 对话 |
-| `apps/demo/lib/notification_page.dart` | 页签 2：消息中心 |
-| `apps/demo/lib/gallery_page.dart` | 页签 3：组件目录 |
-| `apps/demo/lib/templates_page.dart` | 页签 4：列表/表单模板 |
-| `apps/demo/lib/onboarding_gate.dart` · `demo_onboarding.dart` | 首次启动引导闸门与内容 |
-| `apps/demo/lib/reminder_page.dart` · `reminder_service.dart` | 每日提醒（底座计划 + app 层系统调度） |
-| `apps/demo/lib/update_gate.dart` | 启动时检查更新 |
-| `apps/demo/lib/push_service.dart` | ntfy / FCM → 站内消息 + 系统通知 |
+| `apps/demo/lib/todo/todo_store.dart` | 业务数据与业务动作（`add` / `remove` / `summary`） |
+| `apps/demo/lib/todo/todo_skill.dart` | agent 的 skill 定义与三个工具 |
+| `apps/demo/lib/todo/todo_actions.dart` | 契约动作表（Flutter 端实现） |
+| `apps/demo/lib/todo/todo_chat_page.dart` | 页签 1：待办 + 对话 |
+| `apps/demo/lib/notifications/notification_page.dart` | 页签 2：消息中心 |
+| `apps/demo/lib/gallery/gallery_page.dart` | 页签 3：组件目录 |
+| `apps/demo/lib/templates/templates_page.dart` | 页签 4：列表/表单模板 |
+| `apps/demo/lib/onboarding/onboarding_gate.dart` · `onboarding/demo_onboarding.dart` | 首次启动引导闸门与内容 |
+| `apps/demo/lib/reminder/reminder_page.dart` · `platform/reminder_service.dart` | 每日提醒（底座计划 + app 层系统调度） |
+| `apps/demo/lib/platform/update_gate.dart` | 启动时检查更新 |
+| `apps/demo/lib/platform/push_service.dart` | ntfy / FCM → 站内消息 + 系统通知 |
 | `apps/demo/lib/demo_billing.dart` | 假商店 |
 | `apps/demo/lib/theme/ios26_theme.dart` · `ios26_app_shell.dart` | demo 自带的 iOS26 主题与外壳（挂在 `macOS` 风格位上） |
 | `apps/demo/contract/actions.json` | 跨端契约（两端共享的黄金样例） |

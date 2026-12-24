@@ -261,7 +261,7 @@ token 驱动：`ThemeTokens`（颜色 + 扩展色 + 排版 + 圆角 + 标签色�
 底座只给**流程与样式**，介绍什么内容由 app 决定。
 
 ```dart
-// 半屏 sheet（demo 的用法，见 apps/demo/lib/onboarding_gate.dart）
+// 半屏 sheet（demo 的用法，见 apps/demo/lib/onboarding/onboarding_gate.dart）
 OnboardingGate(
   store: store.onboarding,   // 真机用 StorageBackedOnboardingStore + 文件 backend
   appIcon: myAppIcon,        // 可选：标题上方的 App 图标；不传就没有这一行

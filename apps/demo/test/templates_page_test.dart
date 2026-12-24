@@ -1,5 +1,5 @@
 import 'package:demo/demo_store.dart';
-import 'package:demo/templates_page.dart';
+import 'package:demo/templates/templates_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kit/kit.dart' show AppLanguage, AppSettings, ThemeStyle;

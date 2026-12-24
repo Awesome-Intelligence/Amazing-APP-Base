@@ -106,7 +106,7 @@ Dart 没有 source set，用**分入口导出**做编译期隔离：
 ## 〇.f 逻辑 api 化
 
 UI 的按钮和 agent 的工具必须调**同一个** data 层函数，连结果文案都是同一句。
-规范原文见 `rules/CLAUDE.template.md`；落地例子见 `apps/demo/lib/todo_store.dart` +
+规范原文见 `rules/CLAUDE.template.md`；落地例子见 `apps/demo/lib/todo/todo_store.dart` +
 `todo_skill.dart` + `todo_chat_page.dart`。
 
 ## 〇.g 检查更新

@@ -7,7 +7,7 @@ import 'package:kit/kit.dart' show AppSettings, MemoryStorageBackend, SettingsSt
 import 'app_router.dart';
 import 'theme/ios26_app_shell.dart';
 import 'demo_store.dart';
-import 'push_service.dart';
+import 'platform/push_service.dart';
 
 /// 当前版本号。
 ///

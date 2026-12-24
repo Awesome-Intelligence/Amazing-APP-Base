@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:demo/todo_actions.dart';
-import 'package:demo/todo_store.dart';
+import 'package:demo/todo/todo_actions.dart';
+import 'package:demo/todo/todo_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kit/kit.dart';
 

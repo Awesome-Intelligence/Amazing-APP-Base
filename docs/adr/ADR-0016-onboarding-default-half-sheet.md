@@ -44,7 +44,7 @@ NN/g 的实验还显示读完轮播的人反而觉得产品更难用。
 | 横向圆点私有、不并进 `PageIndicator` | 后者是竖排、给全屏纵向详情页用，场景不同别混 |
 | 便捷方法放 extension 不放接口默认实现 | Dart 的 `implements` 不继承方法体，写进接口每个实现类都得抄 |
 
-app 侧的闸门长这样（demo 里是 `apps/demo/lib/onboarding_gate.dart`）：
+app 侧的闸门长这样（demo 里是 `apps/demo/lib/onboarding/onboarding_gate.dart`）：
 先渲染 `child`（主界面从第一帧就在），同时读完成状态，没看过就叠一张 sheet。
 用 `bool` 标记防重入（build 可能被多次调用，但 sheet 只弹一次）。
 设置页「重新查看」再调一次 `FeatureIntroSheet.show(...)` 即可，绕过状态判断、也不改完成标记 ——

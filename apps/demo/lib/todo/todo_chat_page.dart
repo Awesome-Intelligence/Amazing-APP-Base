@@ -7,7 +7,7 @@ import 'package:kit/kit.dart' hide MemoryStorageBackend;
 import 'package:kit/kit_ui.dart' as ui;
 import 'package:kit_membership/membership.dart';
 
-import 'demo_billing.dart';
+import '../demo_billing.dart';
 import 'todo_skill.dart';
 import 'todo_store.dart';
 

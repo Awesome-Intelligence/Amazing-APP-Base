@@ -1,6 +1,6 @@
 import 'package:demo/demo_store.dart';
-import 'package:demo/gallery_page.dart';
-import 'package:demo/todo_chat_page.dart';
+import 'package:demo/gallery/gallery_page.dart';
+import 'package:demo/todo/todo_chat_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kit/kit.dart' show AppLanguage, AppSettings, ThemeStyle;

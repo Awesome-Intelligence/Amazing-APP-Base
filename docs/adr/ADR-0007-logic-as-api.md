@@ -23,7 +23,7 @@
 
 把「一个行为的唯一实现」固定在**数据层**，UI 和工具都只是调用方。规范见
 `rules/CLAUDE.template.md` 的「逻辑 api 化」一节，落地例子见
-`apps/demo/lib/todo_store.dart` + `todo_skill.dart` + `todo_chat_page.dart`。
+`apps/demo/lib/todo/todo_store.dart` + `todo_skill.dart` + `todo_chat_page.dart`。
 
 | 层 | 放什么 | 规矩 |
 |---|---|---|

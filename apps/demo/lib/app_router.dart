@@ -5,18 +5,18 @@ import 'package:kit/kit.dart' show ReminderSchedule;
 import 'package:kit/kit_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'demo_onboarding.dart';
+import 'onboarding/demo_onboarding.dart';
 import 'demo_store.dart';
-import 'gallery_page.dart';
+import 'gallery/gallery_page.dart';
 import 'home_shell.dart';
-import 'notification_page.dart';
-import 'onboarding_gate.dart';
-import 'reminder_page.dart';
-import 'reminder_service.dart';
+import 'notifications/notification_page.dart';
+import 'onboarding/onboarding_gate.dart';
+import 'reminder/reminder_page.dart';
+import 'platform/reminder_service.dart';
 import 'route_transition.dart';
-import 'templates_page.dart';
-import 'todo_chat_page.dart';
-import 'update_gate.dart';
+import 'templates/templates_page.dart';
+import 'todo/todo_chat_page.dart';
+import 'platform/update_gate.dart';
 
 /// 根导航器：设置页浮在四个页签之上，不进任何页签的栈。
 final _rootNavigatorKey = GlobalKey<NavigatorState>();

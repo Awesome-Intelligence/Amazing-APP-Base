@@ -1,4 +1,4 @@
-import 'package:demo/notification_page.dart';
+import 'package:demo/notifications/notification_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kit/kit.dart';
 import 'package:kit/kit_ui.dart';

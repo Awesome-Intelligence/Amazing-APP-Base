@@ -1,4 +1,4 @@
-import 'package:demo/reminder_page.dart';
+import 'package:demo/reminder/reminder_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kit/kit.dart';
 import 'package:kit/kit_ui.dart';
