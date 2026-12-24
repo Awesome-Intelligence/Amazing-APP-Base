@@ -20,6 +20,41 @@ Flutter 3.50+ / Dart 3.14+ · `material_ui`（Flutter 3.47 起 `material.dart` �
 依赖解析用 **pub workspace**（根 `pubspec.yaml` 的 `workspace:`）：仓库根跑一次 `flutter pub get`
 解决全部包，**不要进子包单独 `pub get`**。
 
+## 目录约定：底座 layer-first，app feature-first
+
+| 位置 | 怎么分目录 | 为什么 |
+|---|---|---|
+| 底座（`kit/` / `kit-agent/` / `kit-membership/`） | **layer-first**：按机制分（`storage/` / `settings/` / `format/` / `notification/` / `theme/` / `ui/components/` / `ui/onboarding/` …） | 底座给的是可复用机制，调用方按机制找；按功能拆会把同一机制散到各处 |
+| app（`apps/<name>/lib/`） | **feature-first**：按功能分目录 | app 的业务边界就是功能；改一个功能只进一个文件夹 |
+
+`apps/<name>/lib/` 的推荐布局：
+
+```
+lib/
+├── main.dart                 # 入口
+├── app_router.dart           # 路由（app_*.dart）
+├── app_shell.dart            # 壳：系统栏 / 主题 / 语言切换（app_*.dart）
+├── platform/                 # 平台胶水（平台能力与第三方 SDK 适配）
+│   ├── push_service.dart
+│   ├── reminder_service.dart
+│   ├── update_gate.dart
+│   ├── update_state_store_factory.dart       # 条件导出入口
+│   ├── update_state_store_factory_io.dart    # io 实现
+│   └── update_state_store_factory_web.dart   # web 实现
+└── todo/                     # 一个 feature 文件夹
+    ├── todo_store.dart       # store：数据与业务动作（UI 和 agent 共用）
+    ├── todo_skill.dart       # skill：SkillTool 薄包装
+    ├── todo_actions.dart     # actions：跨端动作表（小程序契约）
+    └── todo_chat_page.dart   # page：页面与 widget
+```
+
+| 约定 | 说明 |
+|---|---|
+| feature 文件夹按需组成 | 一个功能一个文件夹，里面放 `store` / `skill` / `actions` / `page`（没有哪层就不建空文件）；业务相关的页面、数据、工具、动作表放在一起 |
+| `platform/` 只放平台胶水 | 推送、本地通知调度、更新检查、条件导出工厂、平台 SDK 适配等；**业务逻辑不进 `platform/`** |
+| `app_*.dart` 放路由与壳 | `main.dart` 留根目录；路由（`app_router.dart`）与壳（`app_shell.dart`）用 `app_` 前缀放根部，小 app 的壳也可以叫 `home_shell.dart` |
+| 条件导出三件套 | 跨平台差异统一命名：`<name>_factory.dart`（公共入口，条件导出 `_io` / `_web`）+ `<name>_factory_io.dart`（`dart:io` 实现）+ `<name>_factory_web.dart`（Web 实现），见 demo 的 `update_state_store_factory.dart` |
+
 ## 付费（要会员才引 `kit-membership`）
 
 档位表写在代码里（`PlanCatalog`），额度用 `MembershipManager.consume()` 扣，
@@ -135,7 +170,7 @@ await skill.runSamples({...})  // 黄金样例：不调模型、不花钱、不�
 | 日期用 kit 的 `KitDateFormat` | 不引 intl —— 带 locale 数据 + 初始化步骤，收益不抵 |
 | 文案用 `KitStringsScope.of(context)` | 不硬编码中文；加文案要在 `_ZhStrings` / `_EnStrings` 两处都加 |
 | iOS 目标只在 macOS host 上能编 | 本地 Windows 编不了，靠 CI 的 macOS job 验 |
-| Web 构建不能拉进 `dart:io` | 文件/路径相关实现走条件导出（见 demo 的 `update_state_store_factory.dart`） |
+| Web 构建不能拉进 `dart:io` | 文件/路径相关实现走条件导出三件套 `<name>_factory.dart` / `<name>_factory_io.dart` / `<name>_factory_web.dart`（见「目录约定」与 demo 的 `update_state_store_factory.dart`） |
 
 ## UI 规范
 
@@ -194,7 +229,7 @@ await skill.runSamples({...})  // 黄金样例：不调模型、不花钱、不�
 | 错误 | UI 层统一 `UiState<T>`（`kit/lib/src/ui/state/`），不暴露异常 |
 | DI | 构造器注入；不引 DI 框架（这个规模用不上） |
 | 字符串 | `KitStringsScope.of(context)`；底座文案在 `kit_strings.dart` 中英两处都加 |
-| 包结构 | 同功能的数据 + 页面放同一目录（见 `apps/demo/lib/`） |
+| 包结构 | 底座 layer-first、app feature-first；同功能的数据 + 页面放同一 feature 目录（见「目录约定」与 `apps/demo/lib/`） |
 | 常量 | 无魔法值，提成 `const` |
 | 日志 | 底座的纯 Dart 层用 `print` 会被 lint 抓；要日志就注入回调，别硬编码 |
 | 单文件行数 | 不超过 800 行（含空行注释），`ci.sh verify` 强制；存量例外走 `scripts/checks/file-size-baseline*.tsv`，只减不增 —— 见 `rules/FILE-SIZE.md` |

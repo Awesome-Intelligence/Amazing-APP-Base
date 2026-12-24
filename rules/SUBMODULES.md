@@ -1,5 +1,10 @@
 # 子模块（skills 上游镜像）
 
+> **边界**：`skills/` 是第三方上游镜像的 **git submodule** —— 不是本仓库的一手源码。
+> 它不参与构建、静态分析和文件行数门禁（`scripts/checks/file-size.sh` 等），也不要直接改里面的文件；
+> 要改去上游仓库提 PR。子模块清单的唯一真相是仓库根的 `.gitmodules`，空目录用
+> `git submodule update --init --recursive` 补齐（详见下文）。`kit/`、`scripts/` 等底座代码不属于 submodule。
+
 `skills/` 下的第三方 skill 是**上游仓库的镜像**。它们用 git submodule 挂进来，
 不是把文件抄进本仓库 —— 这样上游更新了能自动跟上，本仓库也不会被 14MB 的 SVG 参考库撑大。
 
