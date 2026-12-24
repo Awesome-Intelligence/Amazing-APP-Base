@@ -7,6 +7,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:http/http.dart' as http;
 import 'package:kit/kit.dart';
 
+import '../deep_link_routes.dart';
+
 /// 推送配置 —— 全部来自 `--dart-define`，代码里不写死。
 ///
 /// ```
@@ -78,6 +80,7 @@ class PushService {
     required this.store,
     required this.onChanged,
     this.config = PushConfig.fromEnv,
+    this.onNotificationTap,
   });
 
   /// 站内消息仓库（底座的数据层）。
@@ -85,6 +88,9 @@ class PushService {
 
   /// 写完消息之后通知外面 —— 底栏角标要跟着变。
   final VoidCallback onChanged;
+
+  /// 点通知（或通知动作）时把 payload 交给外面 —— 外面经深链路由表跳转。
+  final void Function(String? payload)? onNotificationTap;
 
   final PushConfig config;
 
@@ -130,7 +136,15 @@ class PushService {
             guid: '9f8c2a1e-6b3d-4f5a-9c8e-1d2b3a4c5d6e',
           ),
         ),
+        onDidReceiveNotificationResponse: (response) {
+          onNotificationTap?.call(response.payload);
+        },
       );
+      // 应用是被通知冷启动的：initialize 不会补发那一次点击，单独读一次。
+      final launch = await _plugin.getNotificationAppLaunchDetails();
+      if (launch?.didNotificationLaunchApp == true) {
+        onNotificationTap?.call(launch?.notificationResponse?.payload);
+      }
       // 权限：Android 13+ 要用户点头，iOS/macOS 要系统弹窗，web 要浏览器授权。
       if (kIsWeb) {
         await _plugin
@@ -164,6 +178,7 @@ class PushService {
         id: _nextSystemId++,
         title: title,
         body: body,
+        payload: demoDeepLinkPayloadFor('/notifications'),
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
             'default',

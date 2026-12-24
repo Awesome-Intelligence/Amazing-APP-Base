@@ -3,6 +3,8 @@ import 'package:kit/kit.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../deep_link_routes.dart';
+
 /// 每日提醒的系统调度（**app 层** —— 平台能力归 app，见 `rules/KIT-NOTES.md` 〇.k）。
 ///
 /// 计划本身（时间点、去重、撤销、ID）在 kit 的 [ReminderSchedule] 里，
@@ -68,7 +70,7 @@ class ReminderService {
           id: idBase + minutes,
           title: '待办助手',
           body: '记得看看今天的待办',
-          payload: '/todo',
+          payload: demoDeepLinkPayloadFor(demoHomeRoute),
           scheduledDate: tz.TZDateTime.from(at, tz.local),
           notificationDetails: details,
           matchDateTimeComponents: DateTimeComponents.time,

@@ -15,6 +15,7 @@ import 'package:kit_membership/membership.dart'
 
 import 'ai/ai_consent.dart';
 import 'app_router.dart';
+import 'deep_link_routes.dart';
 import 'demo_membership.dart';
 import 'demo_store.dart';
 import 'platform/app_storage.dart';
@@ -113,6 +114,7 @@ class _DemoAppState extends State<DemoApp> {
   late final PushService _push = PushService(
     store: _store.notifications,
     onChanged: _store.reloadNotifications,
+    onNotificationTap: (payload) => openDemoDeepLink(_router, payload),
   );
 
   @override
