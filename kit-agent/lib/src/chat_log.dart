@@ -52,14 +52,46 @@ class ChatLog {
   final bool cleanOutput;
 
   final List<ChatMessage> _messages = [];
+
+  /// 还在流式生成中的助手气泡。落盘时要排除它们 —— 只存终态消息。
+  ///
+  /// 用对象身份记，而不是「是否最后一条」：出错时 Error 消息排在半截助手气泡
+  /// 后面，那个半截气泡仍然不能算完成。
+  final Set<ChatMessage> _incomplete = {};
   final StreamController<List<ChatMessage>> _controller =
       StreamController<List<ChatMessage>>.broadcast();
+  final StreamController<List<ChatMessage>> _completedController =
+      StreamController<List<ChatMessage>>.broadcast();
+
+  /// 上次推给 [completedStream] 的列表 —— 用来判断「已完成消息」真的变了没。
+  List<ChatMessage> _lastCompleted = const [];
 
   /// 消息列表（只读视图）。
   List<ChatMessage> get messages => List.unmodifiable(_messages);
 
+  /// 已完成消息视图（只读）：排除仍在流式累积的助手气泡。
+  ///
+  /// 给持久化用：流式中间态不落盘，只有这一份是稳定的。
+  List<ChatMessage> get completedMessages => List.unmodifiable(
+        _messages.where((m) => !_incomplete.contains(m)),
+      );
+
   /// 消息变化流（每次变更推整个列表），UI 直接 collect 渲染。
   Stream<List<ChatMessage>> get stream => _controller.stream;
+
+  /// 已完成消息变化流 —— 只在落盘内容真的变了时发，流式增量期间不触发。
+  Stream<List<ChatMessage>> get completedStream => _completedController.stream;
+
+  /// 用已有历史替换当前消息（启动时恢复用）。
+  ///
+  /// 恢复进来的消息都视为已完成；流式中间态本来就不在持久化数据里。
+  void restore(Iterable<ChatMessage> history) {
+    _messages
+      ..clear()
+      ..addAll(history);
+    _incomplete.clear();
+    _emit();
+  }
 
   /// 记一条用户消息。
   void user(String text) {
@@ -71,11 +103,15 @@ class ChatLog {
   void onEvent(AgentEvent event) {
     switch (event) {
       case AgentEventText():
-        _currentAssistant().text += event.text;
+        final assistant = _currentAssistant();
+        assistant.text += event.text;
+        _incomplete.add(assistant);
       case AgentEventToolUse():
-        _currentAssistant().steps.add(
+        final assistant = _currentAssistant();
+        assistant.steps.add(
               ChatStep(event.name, event.args, ChatStepStatus.running),
             );
+        _incomplete.add(assistant);
       case AgentEventToolDone():
         _lastStep(event.name)?.status = ChatStepStatus.done;
         _lastStep(event.name)?.result = event.result;
@@ -90,8 +126,12 @@ class ChatLog {
         if (cleanOutput) {
           assistant.text = AIOutputCleaner.clean(assistant.text);
         }
+        // 整轮结束 —— 这个气泡才算完成，可以落盘。
+        _incomplete.remove(assistant);
       case AgentEventError():
         _messages.add(ErrorChatMessage(event.message));
+        // 前面没跑完的助手气泡留在 _incomplete 里：Error 是终态消息，
+        // 半截回复仍属于流式中间态，不落盘。
     }
     _emit();
   }
@@ -122,7 +162,26 @@ class ChatLog {
     return null;
   }
 
-  void _emit() => _controller.add(messages);
+  void _emit() {
+    _controller.add(messages);
+    final completed = completedMessages;
+    if (!_sameMessages(_lastCompleted, completed)) {
+      _lastCompleted = completed;
+      _completedController.add(completed);
+    }
+  }
 
-  void dispose() => _controller.close();
+  /// 只看对象身份：已完成的消息本身不可变（流式中的可变气泡已被排除）。
+  bool _sameMessages(List<ChatMessage> a, List<ChatMessage> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (!identical(a[i], b[i])) return false;
+    }
+    return true;
+  }
+
+  void dispose() {
+    _controller.close();
+    _completedController.close();
+  }
 }
