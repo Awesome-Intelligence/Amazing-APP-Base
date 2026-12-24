@@ -46,17 +46,20 @@ GoRouter createDemoRouter(
       StatefulShellRoute.indexedStack(
         // 功能介绍 sheet 叠在最外层：主界面照常显示，只是首次进入时从底部弹一张卡。
         // 看完/下滑关掉就写盘，下次不再弹。
-        builder: (context, state, navigationShell) => OnboardingGate(
-          store: store.onboarding,
-          title: demoFeatureTitle,
-          items: demoFeatureItems,
-          appIcon: demoFeatureAppIcon,
-          version: appVersion,
-          child: UpdateGate(
-            currentVersion: appVersion,
-            child: HomeShell(navigationShell: navigationShell, store: store),
-          ),
-        ),
+        builder: (context, state, navigationShell) {
+          final onboarding = demoOnboardingFor(context);
+          return OnboardingGate(
+            store: store.onboarding,
+            title: onboarding.title,
+            items: onboarding.items,
+            appIcon: demoFeatureAppIcon,
+            version: appVersion,
+            child: UpdateGate(
+              currentVersion: appVersion,
+              child: HomeShell(navigationShell: navigationShell, store: store),
+            ),
+          );
+        },
         branches: [
           StatefulShellBranch(
             routes: [
@@ -170,10 +173,11 @@ void openSettings(BuildContext context) => context.push('/settings');
 /// 不复用 OnboardingGate：那个是「启动时按完成状态决定」的一次性闸门，
 /// 这里用户主动要看，绕过状态判断、也不改完成标记，语义更清楚。
 void _replayOnboarding(BuildContext context) {
+  final onboarding = demoOnboardingFor(context);
   FeatureIntroSheet.show(
     context,
-    title: demoFeatureTitle,
-    items: demoFeatureItems,
+    title: onboarding.title,
+    items: onboarding.items,
     appIcon: demoFeatureAppIcon,
   );
 }
