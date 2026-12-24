@@ -5,7 +5,7 @@ import 'package:kit_agent/kit_agent.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kit/kit.dart' hide MemoryStorageBackend;
 import 'package:kit/kit_ui.dart' as ui;
-import 'package:kit_membership/membership.dart';
+import 'package:kit_membership/membership.dart' hide StorageBackend;
 
 import '../demo_billing.dart';
 import 'todo_skill.dart';
@@ -48,6 +48,7 @@ class TodoChatPage extends StatefulWidget {
     required this.onOpenSettings,
     required this.notifications,
     required this.onNotificationsChanged,
+    this.chatStorage,
   });
 
   /// 打开设置页。由外壳提供 —— 设置状态在 MaterialApp 之上，
@@ -59,6 +60,10 @@ class TodoChatPage extends StatefulWidget {
 
   /// 写了通知之后通知外壳 —— 外壳要拿它刷底栏角标。
   final VoidCallback onNotificationsChanged;
+
+  /// 聊天记录落盘后端（由根注入：真机文件 / Web 内存）。
+  /// null 时只留在内存里（测试与不关心持久化的场景）。
+  final StorageBackend? chatStorage;
 
   @override
   State<TodoChatPage> createState() => _TodoChatPageState();
@@ -80,6 +85,9 @@ class _TodoChatPageState extends State<TodoChatPage> {
   List<Todo> _todos = const [];
   late final StreamSubscription<Membership> _membershipSub;
   late final StreamSubscription<List<ChatMessage>> _logSub;
+
+  /// 聊天记录持久化（只在注入了 [TodoChatPage.chatStorage] 时启用）。
+  ChatLogPersistence? _history;
 
   @override
   void initState() {
@@ -108,6 +116,19 @@ class _TodoChatPageState extends State<TodoChatPage> {
     _logSub = log.stream.listen((_) {
       if (mounted) setState(() {});
     });
+
+    // 聊天记录恢复 + 后续自动落盘。读历史是异步的：restore 会推 log.stream，
+    // 上面的订阅负责把它刷到界面上。
+    final chatStorage = widget.chatStorage;
+    if (chatStorage != null) {
+      final history = ChatLogPersistence(
+        log: log,
+        read: chatStorage.read,
+        write: chatStorage.write,
+      );
+      _history = history;
+      unawaited(history.attach());
+    }
   }
 
   String get _planLabel => switch (membership.plan.id) {
@@ -285,6 +306,8 @@ class _TodoChatPageState extends State<TodoChatPage> {
   void dispose() {
     _membershipSub.cancel();
     _logSub.cancel();
+    final history = _history;
+    if (history != null) unawaited(history.dispose());
     inputC.dispose();
     log.dispose();
     membership.dispose();

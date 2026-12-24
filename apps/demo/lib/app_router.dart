@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:go_router/go_router.dart';
-import 'package:kit/kit.dart' show ReminderSchedule;
+import 'package:kit/kit.dart' show ReminderSchedule, StorageBackend;
 import 'package:kit/kit_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -33,6 +33,7 @@ GoRouter createDemoRouter(
   DemoStore store, {
   required String appVersion,
   ReminderSchedule? reminderSchedule,
+  StorageBackend? chatStorage,
 }) {
   final schedule = reminderSchedule ?? ReminderSchedule();
   final reminderService = ReminderService(schedule: schedule);
@@ -65,6 +66,7 @@ GoRouter createDemoRouter(
                   onOpenSettings: () => openSettings(context),
                   notifications: store.notifications,
                   onNotificationsChanged: store.reloadNotifications,
+                  chatStorage: chatStorage,
                 ),
               ),
             ],
