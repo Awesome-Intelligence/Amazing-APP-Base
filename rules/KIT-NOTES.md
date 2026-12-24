@@ -2,6 +2,11 @@
 
 这份文档给**接手 kit 的人**看：知道边界在哪，比知道里面有什么更重要。
 
+> 配套文档：[`docs/PRODUCT-SHELL.md`](../docs/PRODUCT-SHELL.md)（产品外壳契约的正式规范，
+> 〇.o 一节的完整版 + 迁移进度表 + 反例）· [`docs/adr/`](../docs/adr/)（每个取舍的决策记录）·
+> [`docs/ENVIRONMENT.md`](../docs/ENVIRONMENT.md)（环境与踩坑）·
+> [`docs/GETTING-STARTED.md`](../docs/GETTING-STARTED.md)（按角色的阅读路径）。
+
 ---
 
 ## 〇、形状：pub workspace，五个包
@@ -28,9 +33,14 @@ Dart 没有 source set，用**分入口导出**做编译期隔离：
 
 | 入口 | 依赖 | 谁能用 |
 |---|---|---|
-| `package:kit/kit.dart` | 纯 Dart（dart:core / convert） | Web、小程序工具链、CLI、单元测试 |
+| `package:kit/kit.dart` | 纯 Dart（dart:core / convert） | Web、CLI、单元测试 |
 | `package:kit/kit_io.dart` | `dart:io`（文件实现） | 移动 / 桌面 / CLI |
 | `package:kit/kit_ui.dart` | Flutter（主题 + 组件 + 文案） | Flutter app |
+
+> 「纯 Dart」指的是**这个入口的编译单元**不引 Flutter / `dart:io`，
+> 不是指 `kit` 包的依赖树里没有 Flutter —— `kit/pubspec.yaml` 仍然声明 Flutter 依赖。
+> 真正零 Flutter 依赖的是 `kit-agent` 和 `kit-membership`。
+> 小程序端是纯 JS，**不 import kit** —— 它跟 Flutter 端共享的是契约，不是代码。
 
 `kit.dart` 一旦 import 了 `dart:io`，Web 构建直接挂 —— 所以文件实现（`FileEntityStore` /
 `FileUpdateStateStore`）永远只在 `kit_io.dart` 里。app 侧需要「Web 退化成内存」时
@@ -114,12 +124,17 @@ UI 侧 `UpdateDialog` 的强制更新**不可关闭**（`PopScope(canPop: false)
 
 ## 〇.h 多语言
 
-`KitStrings`（抽象类 + `_ZhStrings` / `_EnStrings` 两个 const 子类）+ `KitStringsScope`。
+`KitStrings`（抽象类）+ 四个 const 子类：`_ZhStrings`（简中）/ `_EnStrings`（英）/
+`_ZhHantStrings`（繁中，继承 `_ZhStrings`，只覆盖用词差异）/ `_JaStrings`（日文，全量实现），
+外加 `KitStringsScope`。
 **不引 intl/ARB**：底座文案只有几十条，走代码生成会让下游改一句话都得跑 build。
-加一门语言 = 加一个子类；加一条文案 = 两个子类各加一行（漏一边就是英文界面里冒中文）。
+加一门语言 = 加一个子类；加一条文案 = 四个子类各加一行（漏一边就是英文界面里冒中文）。
 
 `KitAppShell` 把 `AppSettings.language` 落到 `MaterialApp.locale`，
-同时 `flutter_localizations` 让 Material 内置控件（日期选择器、复制菜单）也跟着切。
+让 Material 内置控件（日期选择器、复制菜单）也跟着切 ——
+**但 delegate 用的是 `material_ui` 自带的 `GlobalMaterialLocalizations.delegates`，
+不是 `flutter_localizations`**：两边都有 `GlobalMaterialLocalizations`，一起 import 会
+`ambiguous_import`。`flutter_localizations` 还留在 `kit/pubspec.yaml` 的依赖里，但 shell 不引用它。
 
 ## 〇.i 会员 / 付费
 
@@ -179,3 +194,60 @@ UI 侧 `UpdateDialog` 的强制更新**不可关闭**（`PopScope(canPop: false)
   NotificationsButton / CollapsingHeader / CheckinHeatmapCard / HorizontalDateBar /
   TagPickerBottomSheet / AvatarHero）—— 真用到再补；每个为什么没迁、搬回来要做什么，
   见 [`FLUTTER_MIGRATION.md`](../FLUTTER_MIGRATION.md)
+
+## 〇.n 首次启动引导
+
+`kit/lib/src/onboarding/`（状态，纯 Dart）+ `kit/lib/src/ui/onboarding/`（两种 UI）。
+
+两种形态，按 Apple HIG 选：**默认半屏 sheet**（`FeatureIntroSheet`，主界面可见、
+扫一眼就关），**全屏分页**（`OnboardingFlow`）只在必须认真读几页时用。最初只做了全屏
+分页，对照 HIG 才发现方向反了：HIG 说"理想情况用户用着就懂"，多页卖点轮播是
+Material 的模式、Apple 不推荐（NN/g 实验还显示读完轮播的人反而觉得更难）。
+
+sheet 的排版照 iOS 提醒事项首次打开那张**逐像素对过**：左对齐大标题 + 纵向列表
+（每条左边一组彩色小图标、右边粗体标题 + 灰色说明）+ 底部通栏胶囊「继续」。
+中间经历过「居中图标卡 + 开始使用」的版本，用户拿真机截图指出不是那个形态，
+才改成现在这样 —— 记下来是因为「iOS 风格」四个字太容易脑补成通用的 Material 轮播，
+有参照图时按图排，别从概念推。
+
+| 取舍 | 为什么 |
+|---|---|
+| 完成状态按**版本**记（`completedVersion`） | 大版本更新后想再介绍新功能，换个版本号即可，不用清数据 |
+| 状态在 kit、UI 在 kit_ui、弹不弹在 app 层 Gate | 三件事各自单测；底座不猜 app 的启动时机和「介绍什么」 |
+| sheet 的 Gate **保留 child**、不替换 | sheet 语义就是「主界面还在，顺带介绍」；全屏页那种"挡住底栏"在这里反而错 |
+| 关闭即看过（按钮 / 下滑 / 点遮罩） | 统一在 `show()` 的 future 之后写盘一次，别在两条回调里各写一遍 |
+| `show()` 里按钮点击自动 pop | 否则按钮只调了回调、sheet 不关，future 永不完成、写盘不触发（踩过） |
+| 欢迎页排版照截图：大标题 + 3–5 条左对齐列表 + 胶囊按钮 | 图标组支持 1/2/4 个（单图标 / 并排 / 2x2 网格）；颜色由 app 给，底座只排版不硬编码 |
+| 顶部 App 图标是可选 `appIcon`（任意 Widget） | 密码 App 那种有图标、提醒事项那种没有；底座只管居中+间距，图标内容由 app 给 |
+| 内容列表可滚、按钮钉底 | 条目多或屏幕矮时不把按钮顶出屏幕；iOS 大 detent 也是这个行为 |
+| 按钮文案用「继续」不是「开始使用」 | 系统那张页就是「继续」；「开始使用」留给全屏引导最后一页 |
+| 全屏 `OnboardingFlow` 保留 | 必须授权才能用、或首次要读几页的场景仍需要；不是删掉 |
+| 横向圆点私有、不并进 `PageIndicator` | 后者是竖排、给全屏纵向详情页用，场景不同别混 |
+| 便捷方法放 extension 不放接口默认实现 | Dart 的 `implements` 不继承方法体，写进接口每个实现类都得抄 |
+
+设置页「重新查看」再调一次 `FeatureIntroSheet.show(...)` 即可，绕过状态判断、也不改完成标记 —— 主动重看和首次引导是两件事。
+
+## 〇.o 产品外壳契约：底座给机制，不给业务
+
+这一层是从 iOS 版 Trace 的产品经验里剥出来的 —— 那个 app 证明了「低摩擦捕获 +
+统一收件 + 多入口一致 + 动手可退」是 agent app 的正确形态。底座把这四条变成契约，
+让任何 fork 出去的 app 默认就长这样。
+
+| 机制 | 底座给 | app 给 |
+|---|---|---|
+| 写操作有结果、有退路 | `ActionResult` / `UndoRegistry` / `showUndoableResult` | 数据层返回 `ActionResult`，破坏性操作登记撤销 |
+| 今日摘要是「一份」答案 | `BriefEntry` / `TodayBrief` / `todayBriefText` / `TodayBriefCard` | 自己的条目 → `BriefEntry` |
+| 捕获只有一条路 | `RawCapture` / `CaptureIntent` / `CaptureParser` / `CaptureResolver` | 解析规则、业务 `kind` |
+| 信任阶梯 | `AIConsentGate`（kit-agent）+ `FakeAgentRuntime` | 哪些输入允许上云 |
+
+三条规矩：
+
+| 规矩 | 为什么 |
+|---|---|
+| **底座不写业务词汇**（`kind` 由 app 定，底座不写「提醒 / 清单 / 笔记」） | 底座一旦有业务模型，所有下游 app 都被迫按它的世界观写代码 |
+| **撤销闭包住在数据层**（`UndoRegistry`），UI 只负责把它接到提示条上 | 闭包挂在 widget 上会随页面销毁一起没了；agent 与 UI 触发的写操作要能共用同一个退路 |
+| **各入口共用同一句**（`todayBriefText`） | 通知 / 小组件 / 锁屏 / 聊天首屏各写一遍，几天后必然各说各话 |
+
+还没做的（刻意）：多模态进 agent 契约（README 已划出本轮范围）、平台能力
+（语音 / OCR / Widget / 锁屏 / 定位）、统一的条目流数据模型 —— 后者一旦定下
+`kind` 枚举就越界了，现在只给「条目 → `BriefEntry`」的映射口。

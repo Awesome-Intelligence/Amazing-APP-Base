@@ -1,4 +1,4 @@
-name: android_kit_workspace
+name: amazing_app_base_workspace
 description: 底座工作区 —— Flutter 版。kit / kit-agent / kit-membership / chat-demo / apps/* 都在这儿。
 publish_to: none
 version: 0.1.0

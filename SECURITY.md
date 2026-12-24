@@ -7,7 +7,7 @@
 ## 报告漏洞
 
 **别开公开 issue。** 用 GitHub 的 [Private vulnerability reporting]
-(https://github.com/Awesome-Intelligence/KMP-Skill-APP/security/advisories/new) 私下报。
+(https://github.com/Awesome-Intelligence/Amazing-APP-Base/security/advisories/new) 私下报。
 
 请写清楚：受影响版本（commit / tag）、复现步骤、影响面。修好之前我们不会公开细节。
 

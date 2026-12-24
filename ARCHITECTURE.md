@@ -21,9 +21,12 @@
 > 的映射放在底座里（`kit/lib/src/ui/agent/chat_message_mapper.dart`），避免每个 app 各写一份。
 > **反向不行**：`kit-agent` 不能依赖 `kit` —— 那会把 Flutter 拖进 agent 契约包。
 
-> 为什么 kit 分两个入口：`package:kit/kit.dart`（纯 Dart，Web/小程序工具链都能编）和
-> `package:kit/kit_io.dart`（依赖 `dart:io` 的文件实现）。用「分入口导出」做编译期隔离 ——
-> Web 构建永远拉不进 `dart:io`。
+> 为什么 kit 分三个入口：`package:kit/kit.dart`（纯 Dart，Web / CLI 能编）、
+> `package:kit/kit_io.dart`（依赖 `dart:io` 的文件实现）和
+> `package:kit/kit_ui.dart`（Flutter：主题 + 组件 + 文案）。
+> 用「分入口导出」做编译期隔离 —— Web 构建永远拉不进 `dart:io`。
+> 注意这是**编译单元**的隔离，不是依赖树的隔离：`kit` 包的 pubspec 仍然声明 Flutter 依赖，
+> 真正零 Flutter 的是 `kit-agent` / `kit-membership`。
 
 ## agent 运行时（`kit-agent/lib/src/`）
 
@@ -36,7 +39,9 @@
 | `tool_approval.dart` | 闸门三种结果：`Allow` / `AllowAlways`（本任务免确认）/ `Deny`（拒绝，理由回给模型） |
 | `tool_output.dart` | 工具返回值：当前只有 `ToolOutput.text`（多模态尚未进契约） |
 | `agent_event.dart` | 事件：`Text`（**流式增量块**）/ `ToolUse` / `ToolDone` / `ToolFailed` / `Result` / `Error` |
-| `chat_log.dart` | 事件 → 消息列表的映射（UI 只认消息，不认事件） |
+| `chat_log.dart` | 事件 → 消息列表的映射（UI 只认消息，不认事件）；整轮结束时用 `AIOutputCleaner` 清洗气泡 |
+| `ai_output_cleaner.dart` | AI 输出清洗：剥代码围栏 / 特殊 token / 重复段落 / 回抄字段名（纯函数） |
+| `ai_consent_gate.dart` | AI 同意门：并发共用弹窗、超时只放行不落标记、可撤销；存储由 app 注入 |
 | `engine/dart_agent_runtime.dart` | 本机实现：`dart_agent_core` 的 `StatefulAgent` + 工具执行 + 审批接点；按 skill/运行时 provider 选客户端 |
 | `engine/model_client_factory.dart` | provider → `dart_agent_core` LLMClient 的唯一映射点（换 SDK 版本只改这里） |
 | `engine/gateway_agent_runtime.dart` | 后端实现：按 `skill.id` 调 `/v1/skills/<id>/invoke`，按 `sessionId` 续接 |
@@ -144,9 +149,15 @@ Host/Origin 默认只放 localhost；`MCP_ENABLED=false` 可整体关闭。
 |---|---|
 | `storage/` | `EntityStore` 抽象 + `MemoryEntityStore` / `FileEntityStore`（`kit_io.dart`）+ 可插拔 codec（`JsonCodec` / `MarkdownCodec`） |
 | `settings/` | `AppSettings`（语言 / 主题风格 / 深浅 / 减动效）+ `SettingsStore` 落盘 |
+| `onboarding/` | 首次引导完成状态：`OnboardingState`（按版本记）+ `OnboardingStore` + 内存/文件实现 |
 | `contract/` | 跨端契约：`ActionContract` / `runActionSamples`（同步）/ `runAsyncActionSamples`（异步） |
 | `update/` | 版本检查：`AppVersion`（semver 比较）+ `UpdateChecker`（节流 → 拉清单 → 比版本）+ `HttpUpdateSource` / `GitHubReleaseSource` |
-| `format/` | `KitDateFormat`（纯 Dart，不依赖 intl） |
+| `format/` | `KitDateFormat`（纯 Dart，不依赖 intl）+ `SafeNumber` / `MarkdownPlainText` / `LocalizedSort` / `KitLog`（从 iOS 版沉淀的鲁棒性工具） |
+| `action/` | `ActionResult`（写操作的一句话结果 + 撤销令牌）+ `UndoRegistry`（撤销登记表：令牌只能用一次、有时间窗） |
+| `brief/` | `BriefEntry` / `TodayBrief`：今日摘要的数据口径（只收今天的、正在进行 / 接下来 / 还剩几件） |
+| `capture/` | `RawCapture` / `CaptureIntent` / `CaptureParser` / `CaptureResolver`：捕获管线（一次输入 → 一个意图，本地优先、模型兜底） |
+| `deeplink/` | `AppDeepLink`：深链生成 / 解析唯一出处，拒绝路径穿越 |
+| `notification/` | `AppNotification` / `NotificationStore` + `ReminderSchedule`（每日提醒计划；平台调度归 app 层） |
 
 **为什么 update 拆这么细**：版本号来自网络，一条脏数据不能把 app 打崩 —— `AppVersion.parseOrNull`
 解析不出来就返 null；`UpdateChecker` 把所有异常兜成 `FailedResult`；失败也记检查时间，
@@ -157,17 +168,41 @@ Host/Origin 默认只放 localhost；`MCP_ENABLED=false` 可整体关闭。
 | 目录 | 内容 |
 |---|---|
 | `theme/` | token 化主题：`ThemeTokens`（颜色 + 扩展色 + 排版 + 圆角 + 标签色板）+ 5 套预设（Mono / Swiss / Notion / EInk / macOS） |
-| `components/` | 通用组件：按钮 / 卡片 / 弹窗 / 搜索 / 日历 / 骨架 / 空态 / 头像 / 菜单 / 筛选条 / 撤销历史 / 回顶 / 版本弹窗…… |
+| `components/` | 通用组件：按钮 / 卡片 / 弹窗 / 搜索 / 日历 / 骨架 / 空态 / 头像 / 菜单 / 筛选条 / 撤销历史 / 回顶 / 版本弹窗…… + 全局撤销提示（`ActionToastCenter` / `showUndoableActionToast`，Overlay 浮层、队列、去重） |
+| `onboarding/` | `FeatureIntroSheet` / `FeatureIntroItem`：iOS 系统应用风格欢迎页 sheet（可选居中 App 图标 + 左对齐大标题 + 图标组/粗体标题/灰色说明列表 + 胶囊「继续」，可下滑关闭，推荐）；`OnboardingFlow` / `OnboardingPage`：全屏分页引导（跳过 / 圆点 / 继续 / 开始，仅在必须读几页时用）。均主题 token + 双语 + 减动效 |
 | `agent/` | `ChatMessage` / `ChatMessageList`（气泡 + **过程折叠**）/ `ToolApprovalCard` |
 | `state/` | `UiState`（`UiIdle` / `UiLoading` / `UiSuccess` / `UiError`）+ `uiStateOf` |
-| `shell/` | `KitAppShell`（系统栏 / 键盘 / 底栏 / 中英切换 / 5 套风格，一次写对） |
+| `shell/` | `KitAppShell`（系统栏 / 键盘 / 底栏 / 简英繁日四种语言切换 / 5 套风格，一次写对） |
 | `templates/` | `ListScreen` / `FormScreen` 两个页面骨架 |
-| `i18n/` | `KitStrings`（中英双语，类继承；不加 ARB 代码生成步骤） |
+| `i18n/` | `KitStrings`（简中/繁中/英/日四种语言，类继承；不加 ARB 代码生成步骤） |
+| `format/`（UI 层） | `date_display.dart`（日期显示）+ `brief_text.dart`（今日摘要那句话的**唯一出处**） |
 | `membership/` | 付费墙 / 升级页（消费 `membership` 包的 `PlanOption`） |
 
 **主题是 token 驱动的**：只有一套组件，靠 `KitTheme.of(context)` 取当前 tokens
 （颜色 / 扩展色 / 排版 / 圆角 / 标签色板）。加一种风格 = 加一套 tokens，
 不用再写一遍组件。
+
+## 产品外壳契约
+
+底座除了通用零件，还提供一层**产品机制** —— 从 iOS 版 Trace 的产品经验里剥出来的、
+每个 agent app 都会撞上的那几件事。判断一个东西该不该进这一层的标准：
+
+1. **所有 app 都要吗**（业务词汇不进底座：`CaptureIntent.kind` 由 app 定）；
+2. **与业务无关吗**（底座给口径和机制，不给「提醒 / 清单 / 笔记」这种模型）；
+3. **能剥成纯 Dart 或通用组件吗**（平台能力仍归 app 层，底座只留接缝）。
+
+> 这一层的完整规范 —— 判据、**iOS Trace 能力的迁移进度表**、哪些不该进底座的反例 ——
+> 见 [`docs/PRODUCT-SHELL.md`](docs/PRODUCT-SHELL.md)。
+
+| 机制 | 数据层 | UI 层 | app 负责 |
+|---|---|---|---|
+| 写操作有结果、有退路 | `ActionResult` / `UndoRegistry` | `showUndoableResult` | 数据层返回 `ActionResult`，破坏性操作登记撤销 |
+| 今日摘要是一份答案 | `BriefEntry` / `TodayBrief` | `todayBriefText` / `TodayBriefCard` | 把自己的条目映射成 `BriefEntry` |
+| 捕获只有一条路 | `RawCapture` / `CaptureIntent` / `CaptureResolver` | —— | 解析规则与业务 `kind` |
+| 信任阶梯 | `AIConsentGate`（在 kit-agent） | —— | 哪些输入允许上云 |
+
+**「各入口共用同一句」是这一层的核心纪律**：通知、小组件、锁屏实时活动、聊天首屏
+都调 `todayBriefText`，谁都不自己拼一遍 —— 否则几天后它们就各说各话。
 
 ## 多端
 

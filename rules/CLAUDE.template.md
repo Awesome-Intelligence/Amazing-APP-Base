@@ -4,6 +4,9 @@ Dart + Flutter 多平台应用。底座结构：`kit`（UI + 数据层）+ `kit-
 `kit-membership`（可选付费框架）+ `apps/<name>/`（你的 app 壳）。
 
 > 抄之前先读 `rules/KIT-NOTES.md`（边界）和 `README.md`（门禁）。
+> 配套：[`docs/GETTING-STARTED.md`](../docs/GETTING-STARTED.md)（阅读路径）·
+> [`docs/DEMO.md`](../docs/DEMO.md)（demo 走查）·
+> [`docs/PRODUCT-SHELL.md`](../docs/PRODUCT-SHELL.md)（底座给机制不给业务）。
 
 ## 技术栈
 
@@ -56,6 +59,8 @@ app = 前端 + skill + agent runtime，**全在设备上**，只有模型调用�
 | `execute` 里**不许**有 `if` / `for` / `while` / `try` | 分支属于业务，该下沉到 data 层 |
 | tool 类里**不许**有 Widget 代码 | tool 跑在 agent loop 里，没有 UI 上下文 |
 | 动作函数返回**一句结果文案**（纯文本） | tool 直接透传；UI 拿同一句去显示 |
+| 写操作返回 **`ActionResult`**（文案 + 可选撤销令牌） | 人和模型读同一句 `.text`；破坏性操作登记一条撤销，用户能撤回 |
+| 撤销闭包住在**数据层**（`UndoRegistry`），UI 用 `showUndoableResult` 接 | 闭包挂在 widget 上会随页面销毁一起没了 |
 | 同一份数据的**文本格式只有一处** | 用户看到的和模型看到的不能是两个格式 |
 | 危险动作（删 / 外发 / 覆盖）必须过 `ToolApprover` | 工具一多最容易漏挂闸门 |
 | tool 名英文 snake_case，description 写清每个参数 | 模型靠这两个挑工具；**入参字段名是对模型的公开契约**，改字段名 ≈ 改 prompt |
@@ -65,12 +70,12 @@ app = 前端 + skill + agent runtime，**全在设备上**，只有模型调用�
 ```dart
 // ✅ data 层：校验、分支、结果文案都在这儿
 class TodoStore {
-  Future<String> add(String title) async {
+  Future<ActionResult> add(String title) async {
     final t = title.trim();
-    if (t.isEmpty) return '没添加：待办内容是空的';
+    if (t.isEmpty) return const ActionResult.text('没添加：待办内容是空的');
     final todo = Todo(id: 't${++_seq}', title: t);
     await _store.save(todo);
-    return '已添加：${todo.title}';
+    return ActionResult.text('已添加：${todo.title}');
   }
 }
 
@@ -88,7 +93,7 @@ class AddTodoTool extends SkillTool {
 
   @override
   Future<ToolOutput> execute(Map<String, Object?> args) async =>
-      ToolOutput.text(await store.add(args['title'] as String));
+      ToolOutput.text((await store.add(args['title'] as String)).text);
 }
 ```
 
@@ -192,6 +197,7 @@ await skill.runSamples({...})  // 黄金样例：不调模型、不花钱、不�
 | 包结构 | 同功能的数据 + 页面放同一目录（见 `apps/demo/lib/`） |
 | 常量 | 无魔法值，提成 `const` |
 | 日志 | 底座的纯 Dart 层用 `print` 会被 lint 抓；要日志就注入回调，别硬编码 |
+| 单文件行数 | 不超过 800 行（含空行注释），`ci.sh verify` 强制；存量例外走 `scripts/checks/file-size-baseline*.tsv`，只减不增 —— 见 `rules/FILE-SIZE.md` |
 | 最低版本 | 按 Flutter 默认（Android minSdk 21+，`flutter.minSdkVersion`） |
 
 ### `UiState<T>`

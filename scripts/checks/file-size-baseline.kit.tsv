@@ -1,0 +1,3 @@
+﻿# kit 底座扩展的存量例外（fork 基线，不改底座的 file-size-baseline.tsv）
+# 格式：相对路径<TAB>当前行数<TAB>保留理由
+kit/lib/src/i18n/kit_strings.dart	1177	四种语言的文案数据表，按语义分组在同一个类族里；rules/FILE-SIZE.md 规定文案表不拆表、走基线

@@ -3,6 +3,27 @@
 **Flutter 底座** —— agent 应用的最小完整形态：**UI + skill + agent 循环 + 跨端契约**，
 一套 Dart 代码跑 Android / iOS / Desktop / Web。
 
+> 微信小程序端是**另一套纯 JS 客户端**（它没有 Dart VM，跑不了 agent），
+> 与 Flutter 端共享的是**契约**而不是代码 —— 见「跨端契约」一节。
+
+---
+
+## 文档地图
+
+第一次来别从头读 —— 按你的角色选：
+
+| 我想… | 先读 |
+|---|---|
+| 搞懂这东西能做出什么产品 | [`docs/DEMO.md`](docs/DEMO.md) —— demo 走查，每个页签演示了底座的哪块机制 |
+| 开始 fork 写自己的 app | [`docs/GETTING-STARTED.md`](docs/GETTING-STARTED.md) —— 按角色的阅读路径 + 30 分钟时间表 |
+| 判断某个能力该不该进底座 | [`docs/PRODUCT-SHELL.md`](docs/PRODUCT-SHELL.md) —— 三条准入判据 + 迁移进度表 + 反例 |
+| 配环境 / 排查构建报错 | [`docs/ENVIRONMENT.md`](docs/ENVIRONMENT.md) —— 各端前置条件矩阵 + 症状对照根因 |
+| 知道当初为什么这么选 | [`docs/adr/`](docs/adr/) —— 18 篇架构决策记录 |
+| 改底座 | [`rules/KIT-NOTES.md`](rules/KIT-NOTES.md) —— 边界与取舍 |
+| 给 AI agent 派活 | [`CLAUDE.md`](CLAUDE.md) —— 根入口 |
+
+完整索引见 [`docs/README.md`](docs/README.md)。
+
 ---
 
 ## 一句话架构
@@ -41,7 +62,9 @@ Flutter Skill APP/
 ├── backend/                   agent 网关（TypeScript，可选；同时是 MCP Server）
 ├── scripts/ci.sh              所有门禁的唯一出处（CI 与本地同一份）
 ├── scripts/verify_*.py        契约对齐 / 分层检查 / 网关协议检查
+├── docs/                      ← 文档地图：上手路径 / demo 走查 / 环境 / ADR
 ├── FLUTTER_MIGRATION.md       未迁组件清单（哪些组件故意没做、为什么）
+├── CLAUDE.md                  ← AI agent 的根入口（先读哪几份 + 不许做什么）
 └── .github/workflows/ci.yml   只声明「在什么环境跑哪道门禁」
 ```
 
@@ -63,6 +86,10 @@ bash scripts/ci.sh all
 ```
 
 flutter 不在 PATH 时，脚本支持 `FLUTTER_BIN=/path/to/flutter`。
+
+> **第一次摸底建议先跑第 4 步**（`chat-demo --fake`）：不联网、不花钱、不需要 API key，
+> 能先把「前端 + skill + agent」这条链路跑通。
+> 环境装不上 / 构建报错，查 [`docs/ENVIRONMENT.md`](docs/ENVIRONMENT.md)。
 
 ## 模型 / Provider
 
@@ -218,7 +245,67 @@ cp -r apps/demo apps/myapp
 
 token 驱动：`ThemeTokens`（颜色 + 扩展色 + 排版 + 圆角 + 标签色板）5 套预设
 （Mono / Swiss / Notion / EInk / macOS），**一套组件**靠 `KitTheme.of(context)` 取当前 tokens。
-`KitAppShell` 一步给齐：5 套风格 + 跟随系统深浅 + 中英切换。
+`KitAppShell` 一步给齐：5 套风格 + 跟随系统深浅 + 简体/繁体/英/日四种语言切换。
+
+## 首次启动引导（onboarding）
+
+两种形态，按场景选（这是 Apple HIG 的思路：理想情况用户用着就懂，引导是补救）：
+
+- **半屏 sheet**（`FeatureIntroSheet`，**推荐**）：主界面照常显示，从底部弹一张欢迎页——
+  可选居中的 App 图标 + 左对齐大标题 + 几条「图标组 / 粗体标题 / 灰色说明」+ 底部胶囊「继续」。
+  仿 iOS 提醒事项 / 密码 App 首次打开那张，点按钮或下滑都能关。适合首次启动的轻量介绍、
+  版本更新后的 What's New。图标位传 `appIcon` 就有（密码 App 那种），不传就是提醒事项那种。
+- **全屏分页**（`OnboardingFlow`）：全屏几页 + 跳过 + 圆点 +「继续 / 开始使用」。
+  只在用户必须认真读几页、或还没进过主界面时用。
+
+底座只给**流程与样式**，介绍什么内容由 app 决定。
+
+```dart
+// 半屏 sheet（demo 的用法，见 apps/demo/lib/onboarding_gate.dart）
+OnboardingGate(
+  store: store.onboarding,   // 真机用 StorageBackedOnboardingStore + 文件 backend
+  appIcon: myAppIcon,        // 可选：标题上方的 App 图标；不传就没有这一行
+  title: '欢迎使用待办助手',
+  items: [
+    FeatureIntroItem(
+      icons: [Icons.checklist_rounded, Icons.edit_note_rounded], // 1 个单图标，2 个并排，4 个 2x2
+      title: '快速创建待办',
+      description: '说一句话、问问助手，都能记成待办。',
+      tintColor: Color(0xFF34C759), // 图标颜色由 app 给，底座不硬编码
+    ),
+    // ... 一般 3–5 条，多了要滚
+  ],
+  version: appVersion,       // 换版本 = 大版本更新后再介绍一次
+  child: HomeShell(...),     // 主界面从第一帧就在，sheet 叠在它上面
+)
+```
+
+- **分层**：完成状态在 `kit.dart`（纯 Dart，`OnboardingStore`）；两种 UI 都在 `kit_ui.dart`。
+- **按版本记**：`OnboardingState.completedVersion`；传空版本则「看过一次永久完成」。
+- **关闭即看过**：点按钮 / 下滑 / 点遮罩都关闭 sheet，future 完成后统一写盘。
+- **重新查看**：设置页再调一次 `FeatureIntroSheet.show(...)` 即可，不改完成标记。
+- **跨端**：状态 store 可替换（Web 用内存、移动端用文件），UI 只有一套，跟随主题/四种语言/减动效。
+
+## 产品外壳契约（底座给机制，不给业务）
+
+底座不只是「一组通用零件」。这一层是**产品机制**：从 iOS 版 Trace 的产品经验里
+剥出来的、每个 agent app 都会遇到的那几件事。底座给机制，业务自己填内容。
+
+> 这一层的完整规范 —— **三条准入判据、iOS Trace 能力的迁移进度表、哪些不该进底座的反例** ——
+> 见 [`docs/PRODUCT-SHELL.md`](docs/PRODUCT-SHELL.md)。
+
+| 机制 | 底座给什么 | app 放什么 |
+|---|---|---|
+| **写操作一律有结果、有退路** | `ActionResult`（一句话结果 + 撤销令牌）、`UndoRegistry`（撤销登记表）、`showUndoableResult`（提示条接撤销） | 数据层返回 `ActionResult`；破坏性写操作登记一条撤销 |
+| **今日摘要是「一份」答案** | `BriefEntry` / `TodayBrief`（口径）、`todayBriefText`（那句话的唯一出处）、`TodayBriefCard` | 把自己的条目映射成 `BriefEntry` |
+| **捕获只有一条路** | `RawCapture` / `CaptureIntent` / `CaptureParser` / `CaptureResolver`（本地优先、模型兜底） | 解析规则与业务 `kind` |
+| **信任阶梯** | `AIConsentGate`（上云前必须过）、`FakeAgentRuntime`（离线可用） | 哪些输入允许上云 |
+
+三条边界：
+
+- **底座不规定业务类型**：`CaptureIntent.kind` 由 app 定，底座不写「提醒 / 清单 / 笔记」这种词；
+- **平台能力仍归 app 层**：语音采集、OCR、Widget、锁屏实时活动、定位，底座只留契约接缝；
+- **各入口共用同一句**：通知、小组件、锁屏、聊天首屏都调 `todayBriefText`，谁都不自己拼一遍。
 
 ## 特性
 
@@ -232,6 +319,14 @@ token 驱动：`ThemeTokens`（颜色 + 扩展色 + 排版 + 圆角 + 标签色�
 | 门禁 | analyze / test / contract / verify / base-guard |
 
 `backend/`（TypeScript 网关）与小程序端（JS）两端直接复用。
+
+**鲁棒性工具**（从 iOS 版沉淀过来）：`kit/` 的 `SafeNumber`（NaN / 越界防护）、
+`MarkdownPlainText`（去壳再截断）、`LocalizedSort`（自然序 / 假名五十音 /
+可注入汉字比较器）、`KitLog`、`AppDeepLink`、`ReminderSchedule`；`kit_io.dart`
+的 `ZipArchive` + `MarkdownBackupService`（ZIP 备份 / 恢复前先备份）；
+`kit-agent` 的 `AIOutputCleaner` + `AIConsentGate`；`kit_ui.dart` 的
+`showUndoableActionToast`（全局撤销提示，浮在 sheet 之上）。demo 里删除待办的
+「撤销」和设置页的「每日提醒」就是实际用法。
 
 **哪些组件没做、为什么** 见 [`FLUTTER_MIGRATION.md`](FLUTTER_MIGRATION.md)。
 

@@ -199,7 +199,7 @@
 
 > **未迁到 Flutter**：ScaleIconButton（带缩放动效的图标按钮）
 >
-> 旧实现备份在仓库外 `kmp-legacy-backup/`，本仓库不维护。
+> 旧实现备份在仓库外，本仓库不维护。
 > 真的要这个组件，从备份里挑实现搬进 `kit/lib/src/ui/components/`。
 > 清单见 [`FLUTTER_MIGRATION.md`](../FLUTTER_MIGRATION.md)。
 
@@ -250,7 +250,7 @@
 
 > **未迁到 Flutter**：RecordCard（记录卡）
 >
-> 旧实现备份在仓库外 `kmp-legacy-backup/`，本仓库不维护。
+> 旧实现备份在仓库外，本仓库不维护。
 > 真的要这个组件，从备份里挑实现搬进 `kit/lib/src/ui/components/`。
 > 清单见 [`FLUTTER_MIGRATION.md`](../FLUTTER_MIGRATION.md)。
 
@@ -369,7 +369,7 @@
 
 > **未迁到 Flutter**：FloatingToolbar（悬浮工具栏）+ ToolbarIconButton
 >
-> 旧实现备份在仓库外 `kmp-legacy-backup/`，本仓库不维护。
+> 旧实现备份在仓库外，本仓库不维护。
 > 真的要这个组件，从备份里挑实现搬进 `kit/lib/src/ui/components/`。
 > 清单见 [`FLUTTER_MIGRATION.md`](../FLUTTER_MIGRATION.md)。
 

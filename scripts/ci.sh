@@ -169,8 +169,15 @@ cmd_verify() {
   if "$py" scripts/verify_contract.py; then ok "契约动作名与各端一致"; else bad "契约动作名与各端一致"; fi
   if "$py" scripts/verify_layers.py;     then ok "底座没有反依赖 app";   else bad "底座没有反依赖 app"; fi
   if "$py" scripts/verify_gateway.py;    then ok "网关协议两边对得上";   else bad "网关协议两边对得上"; fi
-  if bash scripts/checks/no-hardcoded-secrets.sh; then ok "没找到硬编码的 API key"; else bad "没找到硬编码的 API key"; fi
-  if bash scripts/checks/submodules.sh; then ok "子模块都已初始化"; else bad "子模块都已初始化"; fi
+
+  # scripts/checks/ 下每个 .sh 都是一道门禁：退出码非 0 = 失败。
+  # 自动发现，不用为每加一道门禁就改 ci.sh（CONTRIBUTING.md / checks/README.md 承诺的就是这个）。
+  local chk label
+  for chk in scripts/checks/*.sh; do
+    [ -f "$chk" ] || continue
+    label="$(basename "$chk" .sh)"
+    if bash "$chk"; then ok "$label"; else bad "$label"; fi
+  done
 }
 
 cmd_backend() {

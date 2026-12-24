@@ -1,0 +1,5 @@
+﻿# 单文件行数基线 —— 存量例外台账（只减不增）
+# 格式：相对路径<TAB>当前行数<TAB>保留理由
+# 基线内的文件行数变大 = 失败；拆分达标后请删掉对应行。
+# fork 请另建 file-size-baseline.<app名>.tsv，别改这个文件（它是底座，pull 上游会冲突）。
+kit/test/ui/list_basics_test.dart	842	UI 基础设施黄金样例，按 group 组织；拆文件要连带搬共享 pumpShell，收益不抵成本

@@ -5,7 +5,49 @@
 
 ## [未发布]
 
+### 新增
+- **底座新增「产品外壳契约」（2026-12-22）** —— 把 iOS 版 Trace 的产品经验剥成**通用机制**
+  进底座（底座给机制，不给业务）：
+  - `kit` 纯 Dart：`ActionResult`（写操作的一句话结果 + 撤销令牌）与 `UndoRegistry`
+    （撤销登记表：闭包活得比那一屏 UI 长、令牌只能用一次、过期就撤不成）；
+  - `kit` 纯 Dart：`BriefEntry` / `TodayBrief` —— 今日摘要的**数据口径**
+    （只收今天的、正在进行 / 接下来 / 还剩几件）；`kit_ui`：`todayBriefText`
+    （那句话的唯一出处）+ `TodayBriefCard`（摘要卡）；
+  - `kit` 纯 Dart：`RawCapture` / `CaptureIntent` / `CaptureParser` / `CaptureResolver`
+    —— 捕获管线：一次输入 → 一个意图，**本地优先、模型兜底**（`kind` 由 app 定义，
+    底座不规定业务类型）；
+  - `kit_ui`：`showUndoableResult` —— 把结果提示和撤销退路接起来；
+  - demo 实证：`TodoStore` 的写操作改返回 `ActionResult`；删除给撤销退路，
+    **agent 删掉的东西也能撤**；待办面板头部换成今日摘要那一句；
+    组件目录页加了摘要卡。
+- **吸收 iOS 版 Trace 的工程能力（2026-12-22）**：
+  - `kit` 纯 Dart 层新增 `SafeNumber`（NaN / 越界防护、epoch 毫秒上下界）、
+    `MarkdownPlainText`（先去 Markdown 标记再截断）、`LocalizedSort`（自然数字序 +
+    假名五十音 + 可注入汉字比较器）、`KitLog`（分类日志 + `redact` 摘要）、
+    `AppDeepLink`（生成 / 解析同源，拒绝路径穿越）、`ReminderSchedule`（多时间点、
+    去重、撤销删除、稳定通知 ID）。
+  - `kit_io.dart` 新增 `ZipArchive`（store / deflate + CRC32 + 路径穿越防护 +
+    防 Zip Bomb）与 `MarkdownBackupService`（导出 ZIP、恢复前整目录备份）。
+  - `kit-agent` 新增 `AIOutputCleaner`（剥围栏 / 特殊 token / 重复段落 / 字段回抄），
+    `ChatLog` 在整轮结束时自动清洗（流式阶段不动）；新增 `AIConsentGate`
+    （并发共用弹窗、超时只放行不落同意标记、可撤销）。
+  - `kit_ui` 新增 `ActionToastCenter` / `showUndoableActionToast`：Overlay 浮层、
+    队列、去重、带撤销动作不被顶掉，sheet / dialog 之上仍可见。新增文案走
+    `kit_strings_extra.dart` 扩展，不改 `kit_strings.dart` 基线文件。
+  - demo 删除待办给出「撤销」退路；设置页新增「每日提醒」，app 层用
+    `ReminderService` 接 `zonedSchedule` 实现每日重复（平台能力归 app 层）。
+- **界面语言扩到四种**（2026-12-18）：`AppLanguage` 新增 `traditionalChinese`（zh-Hant）
+  与 `japanese`（ja）。`KitStrings` 增加对应文案类——繁中继承简体、只覆盖用词差异，
+  日文全量实现；`KitDateFormat` 支持日文「日月火水木金土」。跟随系统改用
+  `AppLanguage.fromLocale()` 读 scriptCode / countryCode 区分繁简，避免繁体落回简体。
+  小程序端同步增加 `zh-Hant.js` / `ja.js`。
+
 ### 变更（破坏性）
+- **demo 的 `TodoStore` 写操作返回 `ActionResult`**（2026-12-22）：`add` / `remove`
+  从返回 `String` 改成返回 `ActionResult`（文案 + 撤销令牌）——
+  工具、动作表、UI 统一读 `result.text`，破坏性写操作统一走 `UndoRegistry`。
+  连带 UI 文案变化：删除提示从「已删除「买牛奶」」改成「已删除」——
+  和契约钉住的那句、模型看到的那句一致（同一份数据的文本格式只有一处）。
 - **`SkillDefinition.model` 从 `String` 改为 `String?`**（2026-12-05）：默认值不再是
   硬编码的 `claude-sonnet-4-5`，改由 provider 决定（Anthropic / Bedrock 默认
   `claude-opus-5-5`，OpenAI / Gemini / 兼容端点必须显式给 `model`）。新增可选
@@ -34,7 +76,7 @@
   `new_app.py` 删除。新增 `verify_contract.py` / `verify_layers.py` / `checks/no-hardcoded-secrets.sh`。
 - **平台覆盖扩到四端**：Android / iOS / Desktop / **Web**。
 
-### 新增
+### 新增（续）
 - **多模型 provider 接入**（2026-12-05）：端上 `kit-agent` 新增 `ModelProvider` 与
   `createModelClient`，支持 Anthropic / Bedrock / OpenAI Chat Completions /
   OpenAI Responses / Gemini / 任意 OpenAI 兼容端点；skill 可用 `provider` / `model`
@@ -135,3 +177,43 @@
   重写（`M3Motion` 时长 / 曲线令牌、`motionDuration`、`CollapsibleSection`、
   `AnimatedContentSwitch`、`KitTheme.reducedMotionOf`）；`skills/README.md` 里指向旧目录树的
   动效令牌路径改正；`scripts/_template.py` 里没人用的 `escape_kotlin` 删除。
+
+### 文档
+- **新增 `docs/` 文档体系**（2026-12-24）：把散在各处的说明性文档收成一份地图。
+  - `docs/README.md` —— 文档地图（按「教程 / 怎么用 / 参考 / 为什么」四类分）。
+  - `docs/GETTING-STARTED.md` —— **按角色的阅读路径** + 30 分钟上手时间表 + 最容易踩的坑。
+    仓库文档齐全但**没有入口**，新来的不知道从哪读起，这篇补上这个缺口。
+  - `docs/DEMO.md` —— demo 走查：四个页签各演示底座的哪块机制、三条主线怎么跑通
+    （低摩擦捕获 / 写操作有退路 / 多入口一致）、demo 刻意没做什么。
+  - `docs/PRODUCT-SHELL.md` —— **产品外壳契约的正式规范**：三条准入判据、iOS Trace 能力的
+    **迁移进度表**（已落地 / 待做 / 刻意不做）、三条纪律、**反例**（哪些不该进底座）、
+    把一个新能力剥进底座的操作流程。此前这套判据只散在 `rules/KIT-NOTES.md` 〇.o 和
+    CHANGELOG 的一段散文里。
+  - `docs/ENVIRONMENT.md` —— 各端前置条件矩阵 + **症状 → 根因对照表**
+    （iOS 三个坑、子模块空目录、workspace 解析、代理等）。
+  - `docs/RELEASING.md` —— 版本号规则、封版六步、破坏性变更怎么写、下游怎么对齐。
+  - `docs/adr/` —— 18 篇架构决策记录（背景 / 决策 / 后果 / **备选方案与为什么不选**）。
+    把「为什么不那样做」从 `rules/KIT-NOTES.md` 的散文里拆出来，变成可检索的决策记录。
+- **新增根目录 `CLAUDE.md`** —— AI agent 的入口：先读哪几份、哪些是硬约束（会被门禁拦）、
+  哪些是设计纪律（评审拦）、常见任务怎么做。此前给 AI 的规范只有
+  `rules/CLAUDE.template.md`（那是给新 app 抄的模板），agent 进来不会自动加载任何东西。
+- **`README.md` 加「文档地图」一节**，并在快速开始、产品外壳契约两处加了指路；
+  开头补一句「微信小程序端是另一套纯 JS 客户端」，免得让人以为小程序也是 Dart 产物。
+- **`CONTRIBUTING.md` 加「写文档」一节**：什么改动该写在哪篇；并明确
+  **`docs/` 和 `CLAUDE.md` 不在底座保护范围内**（下游可自由改、可加自己的文档），
+  而 `README.md` / `ARCHITECTURE.md` 是底座路径。
+- **`CHANGELOG.md` 修一处结构错**：未发布段里第二个 `### 新增` 改成 `### 新增（续）`。
+- **清掉 KMP 时代的残留描述与垃圾**（2026-12-24）：仓库已是纯 Flutter/Dart，
+  旧实现的痕迹只剩几处文字和几个文件，顺手清干净。
+  - `SECURITY.md` 的漏洞上报链接指向一个已不存在的旧仓库名（`KMP-Skill-APP`），
+    改成当前的 `Amazing-APP-Base` —— 那个链接点进去是 404。
+  - `FLUTTER_MIGRATION.md` / `rules/COMPONENT_SPEC.md` 里指向 Windows 盘符的
+    旧备份路径（`E:/...kmp-legacy-backup/`）改成「仓库外的旧实现备份」；
+    `docs/adr/ADR-0012` 里「KMP 时代那套 expect/actual」改成「旧实现那套」。
+  - `apps/demo/android/gradle.properties` 的注释还写着旧 Windows 路径，
+    改成当前路径说明（路径含空格这个前提没变，绕行方案照旧）。
+  - 根 `pubspec.yaml` 的包名 `android_kit_workspace`（KMP 时代的旧名）
+    改成 `amazing_app_base_workspace`。
+  - 删掉根目录残留的临时文件 `询问自动睡眠定时功能.miora` 与空目录 `apps/demo/build 2`。
+  - `apps/demo/pubspec.yaml` 补上 `timezone` 依赖声明（`reminder_service.dart`
+    直接 import 它，之前只靠传递依赖，静态分析会报 `depend_on_referenced_packages`）。
