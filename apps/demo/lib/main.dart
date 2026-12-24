@@ -3,13 +3,23 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kit/kit.dart'
-    show AppSettings, MemoryStorageBackend, SettingsStore, StorageBackend;
+    show
+        AppSettings,
+        NotificationStore,
+        SettingsStore,
+        StorageBackend,
+        StorageBackedOnboardingStore;
+import 'package:kit_membership/membership.dart'
+    show MembershipManager, MembershipStore, UsageTracker;
 
 import 'app_router.dart';
-import 'theme/ios26_app_shell.dart';
+import 'demo_membership.dart';
 import 'demo_store.dart';
-import 'platform/chat_log_storage_factory.dart';
+import 'platform/app_storage.dart';
+import 'platform/app_storage_factory.dart';
 import 'platform/push_service.dart';
+import 'theme/ios26_app_shell.dart';
+import 'todo/todo_store.dart';
 
 /// 当前版本号。
 ///
@@ -20,13 +30,14 @@ const String demoAppVersion = '1.2.0';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  StorageBackend? chatStorage;
+  AppStorage storage;
   try {
-    chatStorage = await createChatHistoryStorage();
+    storage = await createAppStorage();
   } catch (_) {
-    // 拿不到私有目录也别拦住启动：退化成内存，重启丢历史而已。
+    // 拿不到私有目录也别拦住启动：整体退化成内存，重启丢数据而已。
+    storage = AppStorage.memory();
   }
-  runApp(DemoApp(chatStorage: chatStorage));
+  runApp(DemoApp(storage: storage));
 }
 
 /// demo 根：持有设置和路由，交给 `KitAppShell` 定主题/文案/语言。
@@ -37,17 +48,19 @@ Future<void> main() async {
 /// 路由也在这里创建（`GoRouter` 是长生命周期的，不能每次 build 都新建），
 /// 四个页签各一个分支，见 `app_router.dart`。
 ///
-/// 存储用内存后端：这是演示。真实 app 换成平台后端即可 ——
-/// 移动端/桌面用 `FileStorageBackend`，Web 用 localStorage 实现，
-/// 都是同一个 [SettingsStore]，本文件只改一行。
+/// 存储由 [AppStorage] 统一注入：移动端 / 桌面是文件实现（重启保留），
+/// Web 退化成内存实现（见 `platform/app_storage_factory*.dart`）。
 class DemoApp extends StatefulWidget {
-  const DemoApp({super.key, this.store, this.chatStorage});
+  const DemoApp({super.key, this.store, this.storage, this.chatStorage});
 
   /// 塞一个自己的 [DemoStore] 进来（测试断言设置变化时用）。
   final DemoStore? store;
 
-  /// 聊天记录落盘后端。`main` 按平台注入（文件 / Web 内存）；
-  /// 测试可传共享实例模拟「杀掉 app 重开」。null 时聊天记录只在内存。
+  /// 整套持久化存储。null 时用内存实现（测试 / 降级）。
+  final AppStorage? storage;
+
+  /// 聊天记录落盘后端。默认取 [storage] 里的那一份；
+  /// 测试可传共享实例模拟「杀掉 app 重开」。
   final StorageBackend? chatStorage;
 
   @override
@@ -55,13 +68,27 @@ class DemoApp extends StatefulWidget {
 }
 
 class _DemoAppState extends State<DemoApp> {
-  final SettingsStore _settingsStore = SettingsStore(MemoryStorageBackend());
-  late final DemoStore _store = widget.store ?? DemoStore();
+  late final AppStorage _storage = widget.storage ?? AppStorage.memory();
+  late final SettingsStore _settingsStore = SettingsStore(_storage.settings);
+  late final StorageBackend _chatStorage =
+      widget.chatStorage ?? _storage.chatHistory;
+  late final DemoStore _store = widget.store ?? _buildStore();
   late final GoRouter _router = createDemoRouter(
     _store,
     appVersion: demoAppVersion,
-    chatStorage: widget.chatStorage,
+    chatStorage: _chatStorage,
   );
+
+  DemoStore _buildStore() => DemoStore(
+        onboarding: StorageBackedOnboardingStore(_storage.onboarding),
+        notifications: NotificationStore(_storage.notifications),
+        todos: TodoStore(_storage.todos),
+        membershipManager: MembershipManager(
+          catalog: demoPlanCatalog,
+          store: MembershipStore(_storage.membership),
+          usage: UsageTracker(_storage.membershipUsage),
+        ),
+      );
 
   /// 上次落盘的值 —— 只有设置变了才写盘（收到一条通知不用写）。
   AppSettings _persisted = const AppSettings();
@@ -80,12 +107,14 @@ class _DemoAppState extends State<DemoApp> {
     super.initState();
     _store.addListener(_onStoreChanged);
     _restore();
+    unawaited(_store.reloadNotifications());
     unawaited(_push.start());
   }
 
   @override
   void dispose() {
     _store.removeListener(_onStoreChanged);
+    if (widget.store == null) _store.dispose();
     _push.dispose();
     _router.dispose();
     super.dispose();

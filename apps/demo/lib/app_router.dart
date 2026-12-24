@@ -66,6 +66,8 @@ GoRouter createDemoRouter(
                   onOpenSettings: () => openSettings(context),
                   notifications: store.notifications,
                   onNotificationsChanged: store.reloadNotifications,
+                  todos: store.todos,
+                  membership: store.membership,
                   chatStorage: chatStorage,
                 ),
               ),

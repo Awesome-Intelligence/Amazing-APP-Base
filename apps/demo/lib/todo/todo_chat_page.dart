@@ -8,31 +8,9 @@ import 'package:kit/kit_ui.dart' as ui;
 import 'package:kit_membership/membership.dart' hide StorageBackend;
 
 import '../demo_billing.dart';
+import '../demo_membership.dart';
 import 'todo_skill.dart';
 import 'todo_store.dart';
-
-/// demo 的档位表：免费档每天 3 次 AI；高级 / 专业档解锁更多次数与权益。
-///
-/// 档位表写在代码里而不是从服务器下发 —— 下发的话额度上限能被随便改。
-final _catalog = PlanCatalog([
-  const Plan(
-    id: 'free',
-    tier: 0,
-    limits: {'ai': QuotaLimit(3, QuotaPeriod.daily)},
-  ),
-  const Plan(
-    id: 'premium',
-    tier: 1,
-    entitlements: {'export'},
-    limits: {'ai': QuotaLimit(100, QuotaPeriod.daily)},
-  ),
-  const Plan(
-    id: 'pro',
-    tier: 2,
-    entitlements: {'export', 'themes'},
-    limits: {'ai': QuotaLimit(300, QuotaPeriod.daily)},
-  ),
-]);
 
 /// 业务页面：待办列表 + 对话。
 ///
@@ -48,6 +26,8 @@ class TodoChatPage extends StatefulWidget {
     required this.onOpenSettings,
     required this.notifications,
     required this.onNotificationsChanged,
+    required this.todos,
+    required this.membership,
     this.chatStorage,
   });
 
@@ -61,6 +41,12 @@ class TodoChatPage extends StatefulWidget {
   /// 写了通知之后通知外壳 —— 外壳要拿它刷底栏角标。
   final VoidCallback onNotificationsChanged;
 
+  /// 待办数据与业务动作（和 agent 工具共用；由外壳持有以便落盘）。
+  final TodoStore todos;
+
+  /// 会员 / 额度管理器（由外壳持有，启动时 refresh 从磁盘恢复）。
+  final MembershipManager membership;
+
   /// 聊天记录落盘后端（由根注入：真机文件 / Web 内存）。
   /// null 时只留在内存里（测试与不关心持久化的场景）。
   final StorageBackend? chatStorage;
@@ -70,9 +56,8 @@ class TodoChatPage extends StatefulWidget {
 }
 
 class _TodoChatPageState extends State<TodoChatPage> {
-  // 待办走 kit 的数据层（内存实现，可换 FileEntityStore）。
-  final store = TodoStore(MemoryEntityStore(const JsonCodec()));
-  late final MembershipManager membership;
+  TodoStore get store => widget.todos;
+  MembershipManager get membership => widget.membership;
 
   /// 假商店。真机上是 Play Billing / StoreKit 的实现。
   final billing = DemoBilling();
@@ -92,15 +77,10 @@ class _TodoChatPageState extends State<TodoChatPage> {
   @override
   void initState() {
     super.initState();
-    membership = MembershipManager(
-      catalog: _catalog,
-      store: MembershipStore(MemoryStorageBackend()),
-      usage: UsageTracker(MemoryStorageBackend()),
-    );
     _membershipSub = membership.membership.listen((_) {
       if (mounted) setState(() {});
     });
-    _loadRemaining();
+    unawaited(_initMembership());
     _reloadTodos();
 
     skill = todoSkill(store);
@@ -137,6 +117,11 @@ class _TodoChatPageState extends State<TodoChatPage> {
         _ => '免费版',
       };
 
+  Future<void> _initMembership() async {
+    await membership.refresh();
+    await _loadRemaining();
+  }
+
   Future<void> _loadRemaining() async {
     final r = await membership.remaining('ai');
     if (mounted) setState(() => _remaining = r);
@@ -154,7 +139,7 @@ class _TodoChatPageState extends State<TodoChatPage> {
   /// 档位列表从**商店**取（`planOptions`），不是从 catalog 直接拼 ——
   /// 只有商店里真的买得到的档位才会出现，价格文案也用商店给的。
   Future<void> _openUpgrade() async {
-    final options = await billing.planOptions(_catalog);
+    final options = await billing.planOptions(demoPlanCatalog);
     if (!mounted) return;
     if (options.isEmpty) {
       _toast('商店里没有可购买的档位');
@@ -310,7 +295,6 @@ class _TodoChatPageState extends State<TodoChatPage> {
     if (history != null) unawaited(history.dispose());
     inputC.dispose();
     log.dispose();
-    membership.dispose();
     super.dispose();
   }
 
