@@ -252,3 +252,29 @@ sheet 的排版照 iOS 提醒事项首次打开那张**逐像素对过**：左�
 还没做的（刻意）：多模态进 agent 契约（README 已划出本轮范围）、平台能力
 （语音 / OCR / Widget / 锁屏 / 定位）、统一的条目流数据模型 —— 后者一旦定下
 `kind` 枚举就越界了，现在只给「条目 → `BriefEntry`」的映射口。
+
+## 〇.p 同名 / 近名机制消歧 —— 「不是什么」一列
+
+改代码前先确认自己拿的是哪一个：下面这些名字长得像，住的层和职责完全不同。
+本表只做文档消歧，**不改任何代码路径**。
+
+| 名字 | 住在哪 | 是什么 | 不是什么 |
+|---|---|---|---|
+| `format/`（`KitDateFormat` / `SafeNumber` / `MarkdownPlainText` / `LocalizedSort` / `KitLog`） | `kit/lib/src/format/`（纯 Dart） | 不依赖 `BuildContext` 的纯函数工具：日期格式化、安全数值、去 Markdown、排序、日志 | **不是** Flutter 展示层；这里不能 import `flutter/...` / `package:material_ui` |
+| `ui/format/`（`date_display.dart` / `brief_text.dart`） | `kit/lib/src/ui/format/`（Flutter） | 从 `BuildContext` 取当前语言 / 主题后拼给人看的文案：相对时间、日期、今日摘要那一句 | **不是**纯 Dart 工具；不能从纯 Dart 层引用，也不该塞进 `format/` |
+| `StorageBackend`（kit） | `kit/lib/src/storage/storage_backend.dart` | 单文件读写的接口（设置 / 引导 / 聊天记录一个文件一份） | **不是**多实体存储；整份覆盖，数据多了用 `EntityStore` |
+| `StorageBackend`（kit-membership） | `kit-membership/lib/src/storage.dart` | membership 包自己声明的同形接口（包零依赖，不能依赖 kit） | **不是** kit 的 `StorageBackend` 类型；demo 里用 `MembershipStorageAdapter` 转发 |
+| `EntityStore` / `MemoryEntityStore` / `FileEntityStore` | `kit/lib/src/storage/`（文件版在 `kit_io.dart`） | 按 `subdir + id` 存多个实体（待办 / 通知） | **不是**单文件 `StorageBackend`；不要拿它存一份设置 |
+| `AppNotification` / `NotificationStore` / `AppNotificationList` | `kit/lib/src/notification/notification.dart` + `kit_ui` | **站内消息**的数据模型 / 仓库 / 列表组件（消息中心、底栏角标） | **不是**系统通知，也不负责推送传输；别和 Flutter 的 `Notification`（widget 树冒泡）混用 |
+| `ReminderSchedule` | `kit/lib/src/notification/reminder_schedule.dart`（纯 Dart） | 每日提醒**计划**：时间点、去重、撤销、序列化 | **不是**系统调度；不碰 `flutter_local_notifications` |
+| `ReminderService` | `apps/demo/lib/platform/reminder_service.dart`（app 层） | 把 `ReminderSchedule` 翻译成系统每日重复通知（平台能力归 app） | **不是**计划数据层；不负责增删时间点 |
+| `PushService` | `apps/demo/lib/platform/push_service.dart`（app 层） | ntfy / FCM 拉取 → 落 `NotificationStore` + 弹系统通知 | **不是**站内消息数据层，也不是提醒计划；没配 `--dart-define` 时是哑的 |
+| `UndoRegistry` / `ActionResult` | `kit/lib/src/action/`（纯 Dart） | **业务写操作**的撤销登记与「一句结果 + 撤销令牌」 | **不是**文本编辑器撤销；闭包在数据层存活，不挂 widget |
+| `UndoHistory` | `kit/lib/src/ui/components/undo_history.dart`（Flutter） | **文本编辑器**的撤销 / 重做栈（文本 + 光标快照） | **不是**业务写操作撤销；和 `UndoRegistry` 互不相干 |
+| `ActionContract` / `runActionSamples` | `kit/lib/src/contract/action_contract.dart` | 跨端共享的黄金样例契约（文案 / 动作名对齐） | **不是** `ActionResult`；它钉契约，不承载一次写操作 |
+| `AIConsentGate` | `kit-agent/lib/src/ai_consent_gate.dart`（纯 Dart） | 首次把数据发给 AI 前的**同意状态机**（超时、并发、撤销） | **不是**启动引导，也不是 UI；`presentationStream` 只通知外层该弹什么 |
+| `OnboardingGate` / `OnboardingFlow` / `FeatureIntroSheet` / `OnboardingStore` | demo 闸门 + `kit_ui` / `kit` | 首次启动**功能介绍**的闸门、全屏分页、半屏 sheet 与完成状态 | **不是** AI 同意，也不阻断主界面（半屏 sheet 保留 child） |
+| `UpdateGate` | `apps/demo/lib/platform/update_gate.dart`（app 层） | 冷启动检查更新并弹 `UpdateDialog` | **不是**同意门 / 引导闸门；没配更新源就完全不检查 |
+| `KitAppShell` vs `Ios26AppShell` | `kit/lib/src/ui/shell/` vs `apps/demo/lib/theme/` | 前者是底座通用外壳（token 驱动）；后者是 demo 自带的 iOS26 明暗双 token 外壳 | **不是**底座新增主题；demo 专有实现，fork 可删 |
+| `SettingsStore` vs `SettingsScreen` | `kit/lib/src/settings/` vs `kit/lib/src/ui/settings/` | 前者纯 Dart 持久化；后者只做展示和回调 | **不是**同一个职责；`SettingsScreen` 自己不读盘 |
+| `CaptureIntent` / `CaptureResolver` | `kit/lib/src/capture/`（纯 Dart） | 「一次输入 → 一个意图」的**捕获管线**（本地优先、模型兜底） | **不是** agent 的工具调用；demo 的「一句话变待办」走 `SkillTool`，没接这条管线 |
