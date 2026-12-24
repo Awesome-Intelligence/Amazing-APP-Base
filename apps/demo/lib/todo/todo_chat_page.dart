@@ -7,6 +7,7 @@ import 'package:kit/kit.dart' hide MemoryStorageBackend;
 import 'package:kit/kit_ui.dart' as ui;
 import 'package:kit_membership/membership.dart' hide StorageBackend;
 
+import '../ai/ai_consent.dart';
 import '../demo_billing.dart';
 import '../demo_membership.dart';
 import 'todo_skill.dart';
@@ -28,6 +29,8 @@ class TodoChatPage extends StatefulWidget {
     required this.onNotificationsChanged,
     required this.todos,
     required this.membership,
+    required this.aiConsent,
+    this.agentRuntime,
     this.chatStorage,
   });
 
@@ -46,6 +49,12 @@ class TodoChatPage extends StatefulWidget {
 
   /// 会员 / 额度管理器（由外壳持有，启动时 refresh 从磁盘恢复）。
   final MembershipManager membership;
+
+  /// AI 同意门（首次使用 AI 前弹窗；选择落盘）。
+  final AiConsentController aiConsent;
+
+  /// 测试注入的假运行时；null 时按 `--dart-define` 创建真实运行时。
+  final AgentRuntime? agentRuntime;
 
   /// 聊天记录落盘后端（由根注入：真机文件 / Web 内存）。
   /// null 时只留在内存里（测试与不关心持久化的场景）。
@@ -70,6 +79,8 @@ class _TodoChatPageState extends State<TodoChatPage> {
   List<Todo> _todos = const [];
   late final StreamSubscription<Membership> _membershipSub;
   late final StreamSubscription<List<ChatMessage>> _logSub;
+  late final StreamSubscription<bool> _consentSub;
+  bool _consentDialogOpen = false;
 
   /// 聊天记录持久化（只在注入了 [TodoChatPage.chatStorage] 时启用）。
   ChatLogPersistence? _history;
@@ -84,14 +95,18 @@ class _TodoChatPageState extends State<TodoChatPage> {
     _reloadTodos();
 
     skill = todoSkill(store);
-    final runtime = createAgentRuntime(
-      AgentMode.local,
-      apiKey: const String.fromEnvironment(
-        'ANTHROPIC_API_KEY',
-        defaultValue: '',
-      ),
-    );
+    final runtime = widget.agentRuntime ??
+        createAgentRuntime(
+          AgentMode.local,
+          apiKey: const String.fromEnvironment(
+            'ANTHROPIC_API_KEY',
+            defaultValue: '',
+          ),
+        );
     session = runtime.session(skill, approver: _UiApprover(this));
+    _consentSub = widget.aiConsent.gate.presentationStream.listen((presented) {
+      if (presented && mounted) unawaited(_presentConsentDialog());
+    });
     // 关键：每次消息变化都重建 —— 少了这一句，流式增量不会刷到屏幕上（只有结尾一次性出现）。
     _logSub = log.stream.listen((_) {
       if (mounted) setState(() {});
@@ -201,9 +216,46 @@ class _TodoChatPageState extends State<TodoChatPage> {
     if (wantsUpgrade && mounted) await _openUpgrade();
   }
 
+  /// 首次使用 AI 前的同意弹窗：说明内容会发给 AI 服务。
+  Future<void> _presentConsentDialog() async {
+    if (_consentDialogOpen) return;
+    _consentDialogOpen = true;
+    final agreed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (c) => AlertDialog(
+        title: const Text('使用 AI 前请确认'),
+        content: const Text(
+          '你在对话里输入的内容和相关待办标题会发送给 AI 服务，用于生成回复和执行工具。'
+          '拒绝后仅 AI 对话不可用，本地待办、撤销与提醒照常使用。',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('拒绝'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('同意'),
+          ),
+        ],
+      ),
+    );
+    _consentDialogOpen = false;
+    widget.aiConsent.gate.resolve(agreed ?? false);
+  }
+
   Future<void> _send() async {
     final text = inputC.text.trim();
     if (text.isEmpty || _busy) return;
+
+    // 同意门：首次用 AI 前明示并征得同意；拒绝就不往下走（不扣额度、不调模型）。
+    final agreed = await widget.aiConsent.ensureConsent();
+    if (!agreed) {
+      log.system('需要同意后才能使用 AI 功能');
+      if (mounted) setState(() {});
+      return;
+    }
 
     // 额度闸门：免费档每天 3 次，超了拦住（不改计数）。
     final access = await membership.consume('ai');
@@ -291,6 +343,7 @@ class _TodoChatPageState extends State<TodoChatPage> {
   void dispose() {
     _membershipSub.cancel();
     _logSub.cancel();
+    _consentSub.cancel();
     final history = _history;
     if (history != null) unawaited(history.dispose());
     inputC.dispose();

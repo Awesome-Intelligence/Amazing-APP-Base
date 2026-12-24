@@ -13,6 +13,7 @@ import 'notifications/notification_page.dart';
 import 'onboarding/onboarding_gate.dart';
 import 'reminder/reminder_page.dart';
 import 'platform/reminder_service.dart';
+import 'package:kit_agent/kit_agent.dart' show AgentRuntime;
 import 'route_transition.dart';
 import 'templates/templates_page.dart';
 import 'todo/todo_chat_page.dart';
@@ -34,6 +35,7 @@ GoRouter createDemoRouter(
   required String appVersion,
   ReminderSchedule? reminderSchedule,
   StorageBackend? chatStorage,
+  AgentRuntime? agentRuntime,
 }) {
   final schedule = reminderSchedule ?? ReminderSchedule();
   final reminderService = ReminderService(schedule: schedule);
@@ -71,6 +73,8 @@ GoRouter createDemoRouter(
                   onNotificationsChanged: store.reloadNotifications,
                   todos: store.todos,
                   membership: store.membership,
+                  aiConsent: store.aiConsent,
+                  agentRuntime: agentRuntime,
                   chatStorage: chatStorage,
                 ),
               ),

@@ -123,6 +123,7 @@ void main() {
           FileStorageBackend(p('membership-usage.json')),
         ),
         chatHistory: FileStorageBackend(p('chat-history.json')),
+        aiConsent: FileStorageBackend(p('ai-consent.json')),
       );
     }
 

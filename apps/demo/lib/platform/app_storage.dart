@@ -19,6 +19,7 @@ class AppStorage {
     required this.membership,
     required this.membershipUsage,
     required this.chatHistory,
+    required this.aiConsent,
   });
 
   /// 待办实体（子目录 `todos/`）。
@@ -42,6 +43,9 @@ class AppStorage {
   /// 聊天记录（单文件）。
   final kit.StorageBackend chatHistory;
 
+  /// AI 同意记录（单文件，`AIConsentGate` 读写）。
+  final kit.StorageBackend aiConsent;
+
   /// 内存实现：测试 / Web / 拿不到私有目录时的降级。
   factory AppStorage.memory() => AppStorage(
         todos: kit.MemoryEntityStore(const kit.JsonCodec()),
@@ -51,6 +55,7 @@ class AppStorage {
         membership: mship.MemoryStorageBackend(),
         membershipUsage: mship.MemoryStorageBackend(),
         chatHistory: kit.MemoryStorageBackend(),
+        aiConsent: kit.MemoryStorageBackend(),
       );
 }
 

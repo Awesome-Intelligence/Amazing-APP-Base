@@ -27,5 +27,6 @@ Future<AppStorage> createAppStorage() async {
       FileStorageBackend(path('membership-usage.json')),
     ),
     chatHistory: FileStorageBackend(path('chat-history.json')),
+    aiConsent: FileStorageBackend(path('ai-consent.json')),
   );
 }

@@ -9,9 +9,11 @@ import 'package:kit/kit.dart'
         SettingsStore,
         StorageBackend,
         StorageBackedOnboardingStore;
+import 'package:kit_agent/kit_agent.dart' show AgentRuntime;
 import 'package:kit_membership/membership.dart'
     show MembershipManager, MembershipStore, UsageTracker;
 
+import 'ai/ai_consent.dart';
 import 'app_router.dart';
 import 'demo_membership.dart';
 import 'demo_store.dart';
@@ -51,7 +53,13 @@ Future<void> main() async {
 /// 存储由 [AppStorage] 统一注入：移动端 / 桌面是文件实现（重启保留），
 /// Web 退化成内存实现（见 `platform/app_storage_factory*.dart`）。
 class DemoApp extends StatefulWidget {
-  const DemoApp({super.key, this.store, this.storage, this.chatStorage});
+  const DemoApp({
+    super.key,
+    this.store,
+    this.storage,
+    this.chatStorage,
+    this.agentRuntime,
+  });
 
   /// 塞一个自己的 [DemoStore] 进来（测试断言设置变化时用）。
   final DemoStore? store;
@@ -62,6 +70,9 @@ class DemoApp extends StatefulWidget {
   /// 聊天记录落盘后端。默认取 [storage] 里的那一份；
   /// 测试可传共享实例模拟「杀掉 app 重开」。
   final StorageBackend? chatStorage;
+
+  /// 测试注入的假 agent 运行时（不联网）；null 时按 `--dart-define` 建真运行时。
+  final AgentRuntime? agentRuntime;
 
   @override
   State<DemoApp> createState() => _DemoAppState();
@@ -77,6 +88,7 @@ class _DemoAppState extends State<DemoApp> {
     _store,
     appVersion: demoAppVersion,
     chatStorage: _chatStorage,
+    agentRuntime: widget.agentRuntime,
   );
 
   DemoStore _buildStore() => DemoStore(
@@ -88,6 +100,7 @@ class _DemoAppState extends State<DemoApp> {
           store: MembershipStore(_storage.membership),
           usage: UsageTracker(_storage.membershipUsage),
         ),
+        aiConsent: AiConsentController(_storage.aiConsent),
       );
 
   /// 上次落盘的值 —— 只有设置变了才写盘（收到一条通知不用写）。

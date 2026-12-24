@@ -1,3 +1,4 @@
+import 'package:demo/ai/ai_consent.dart';
 import 'package:demo/demo_store.dart';
 import 'package:demo/main.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,7 @@ import 'package:kit/kit.dart'
         MemoryOnboardingStore,
         OnboardingStoreActions,
         StorageBackend;
+import 'package:kit_agent/kit_agent.dart' show AgentRuntime;
 
 /// 起一个完整的 demo app（带路由），返回它的 store。
 ///
@@ -17,12 +19,22 @@ Future<DemoStore> pumpDemoApp(
   WidgetTester tester, {
   AppSettings settings = const AppSettings(language: AppLanguage.chinese),
   StorageBackend? chatStorage,
+  DemoStore? store,
+  AiConsentController? aiConsent,
+  AgentRuntime? agentRuntime,
 }) async {
   // 引导是启动闸门，会盖住业务页；测试要测的是页面本身，先标成「已看过」。
   final onboarding = MemoryOnboardingStore();
   await onboarding.complete(demoAppVersion);
-  final store = DemoStore(initialSettings: settings, onboarding: onboarding);
-  await tester.pumpWidget(DemoApp(store: store, chatStorage: chatStorage));
+  final s = store ??
+      DemoStore(
+        initialSettings: settings,
+        onboarding: onboarding,
+        aiConsent: aiConsent,
+      );
+  await tester.pumpWidget(
+    DemoApp(store: s, chatStorage: chatStorage, agentRuntime: agentRuntime),
+  );
   await tester.pumpAndSettle();
-  return store;
+  return s;
 }

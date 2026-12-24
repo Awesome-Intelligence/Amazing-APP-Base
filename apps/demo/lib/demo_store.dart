@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:kit/kit.dart';
 import 'package:kit_membership/membership.dart' as mship;
 
+import 'ai/ai_consent.dart';
 import 'demo_membership.dart';
 import 'todo/todo_store.dart';
 
@@ -16,6 +17,7 @@ class DemoStore extends ChangeNotifier {
     NotificationStore? notifications,
     TodoStore? todos,
     mship.MembershipManager? membershipManager,
+    AiConsentController? aiConsent,
   })  : _settings = initialSettings,
         onboarding = onboarding ?? MemoryOnboardingStore(),
         notifications = notifications ??
@@ -30,7 +32,9 @@ class DemoStore extends ChangeNotifier {
               usage: mship.UsageTracker(
                 mship.MemoryStorageBackend(),
               ),
-            );
+            ),
+        aiConsent =
+            aiConsent ?? AiConsentController(MemoryStorageBackend());
 
   AppSettings _settings;
 
@@ -55,6 +59,9 @@ class DemoStore extends ChangeNotifier {
 
   /// 会员 / 额度状态（启动时由页面 `refresh()` 从磁盘恢复）。
   final mship.MembershipManager membership;
+
+  /// AI 同意门（首次使用 AI 前弹窗，选择落盘）。
+  final AiConsentController aiConsent;
 
   List<AppNotification> _items = const [];
   int _unread = 0;
@@ -88,6 +95,7 @@ class DemoStore extends ChangeNotifier {
   @override
   void dispose() {
     membership.dispose();
+    aiConsent.dispose();
     super.dispose();
   }
 }
