@@ -34,8 +34,12 @@
 /// - 头像：`UserAvatar` / `AvatarStack` / `ExpandedAvatarRow` / `ContactItem`
 /// - 网格：`adaptiveGridColumns` / `adaptiveGridDelegate` / `gridSpacingFor`
 /// - 动效：`CollapsibleSection` / `AnimatedContentSwitch` / `M3Motion` / `motionDuration`
+/// - 首次引导：`OnboardingFlow` / `OnboardingPage`（全屏分页 + 跳过 + 圆点）；
+///   `FeatureIntroSheet` / `FeatureIntroItem`（iOS 系统应用风格欢迎页：图标组 + 功能列表 + 胶囊继续）
 /// - 弹窗：`ConfirmDialog` / `SelectDialog` / `DeleteConfirmDialog` /
 ///   `InputDialog` / `LoadingDialog`
+/// - 今日摘要：`TodayBriefCard`（所有入口共用 `todayBriefText` 这一句）
+/// - 写操作结果：`showUndoableResult`（文案与模型看到的是同一句）
 /// - agent：`ChatMessage` / `ChatMessageList` / `ChatStepsFold` / `ChatStepRow` /
 ///   `ToolApprovalCard`
 /// - 会员：`MembershipPaywall` / `QuotaPaywall` / `QuotaReason` / `UpgradeSheet`
@@ -68,6 +72,7 @@ export 'src/theme/typography_tokens.dart';
 
 // 文案
 export 'src/i18n/kit_strings.dart';
+export 'src/i18n/kit_strings_extra.dart';
 
 // 外壳
 export 'src/ui/shell/kit_app_shell.dart';
@@ -77,6 +82,10 @@ export 'src/ui/shell/kit_app_shell.dart';
 export 'src/ui/state/ui_state.dart';
 
 // 组件
+// 首次引导（页面内容由 app 给，底座只管流程与样式）。
+export 'src/ui/onboarding/onboarding_flow.dart';
+export 'src/ui/onboarding/feature_intro_sheet.dart';
+
 export 'src/ui/components/active_filters_bar.dart';
 export 'src/ui/components/adaptive_grid.dart';
 export 'src/ui/components/avatar.dart';
@@ -89,6 +98,7 @@ export 'src/ui/components/dialogs.dart';
 export 'src/ui/components/dropdowns.dart';
 export 'src/ui/components/empty_state.dart';
 export 'src/ui/components/feedback.dart';
+export 'src/ui/components/action_toast.dart';
 export 'src/ui/components/header.dart';
 export 'src/ui/components/list_items.dart';
 export 'src/ui/components/menu.dart';
@@ -103,6 +113,7 @@ export 'src/ui/components/stats.dart';
 export 'src/ui/components/status_mark.dart';
 export 'src/ui/components/tag_text.dart';
 export 'src/ui/components/text_fields.dart';
+export 'src/ui/components/today_brief_card.dart';
 export 'src/ui/components/toggle_row.dart';
 export 'src/ui/components/scroll_to_top.dart';
 export 'src/ui/components/undo_history.dart';
@@ -114,6 +125,8 @@ export 'src/ui/agent/tool_approval_card.dart';
 
 // 日期显示
 export 'src/ui/format/date_display.dart';
+// 今日摘要那句话（各入口共用）。
+export 'src/ui/format/brief_text.dart';
 
 // 会员
 export 'src/ui/membership/paywall.dart';

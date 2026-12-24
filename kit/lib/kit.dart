@@ -11,8 +11,11 @@
 /// - 字段取值：`Fields` extension
 /// - 内存实现：`MemoryEntityStore` / `MemoryStorageBackend`
 /// - 设置：`AppSettings` / `SettingsStore` / `AppLanguage` / `ThemeStyle` / `AppearanceMode`
+/// - 首次引导：`OnboardingState` / `OnboardingStore` / `MemoryOnboardingStore` /
+///   `StorageBackedOnboardingStore`
 /// - 跨端契约：`ActionContract` / `runActionSamples`
 /// - 日期格式化：`KitDateFormat`（纯 Dart，不依赖 intl）
+/// - 安全数值 / 文本：`SafeNumber` / `MarkdownPlainText` / `LocalizedSort` / `KitLog`
 /// - 通知：`AppNotification` / `NotificationStore`
 /// - 版本检查：`AppVersion` / `UpdateChecker` / `UpdateManifest` /
 ///   `HttpUpdateSource` / `GitHubReleaseSource` / `MemoryUpdateStateStore`
@@ -33,12 +36,30 @@ export 'src/settings/app_language.dart';
 export 'src/settings/theme_enums.dart';
 export 'src/settings/app_settings.dart';
 
+// 首次引导完成状态（纯 Dart，落盘实现由 app 注入 StorageBackend）。
+export 'src/onboarding/onboarding_state.dart';
+
 export 'src/contract/action_contract.dart';
 
+// 产品外壳契约（底座给的是机制，不是业务）：
+// - 写操作结果 + 撤销退路：`ActionResult` / `UndoRegistry`
+// - 今日摘要（各入口共用同一句）：`BriefEntry` / `TodayBrief`
+// - 捕获管线（一次输入 → 意图）：`RawCapture` / `CaptureIntent` / `CaptureParser` / `CaptureResolver`
+export 'src/action/action_result.dart';
+export 'src/action/undo_registry.dart';
+export 'src/brief/today_brief.dart';
+export 'src/capture/capture_intent.dart';
+
 export 'src/format/kit_date_format.dart';
+export 'src/format/safe_number.dart';
+export 'src/format/markdown_plain_text.dart';
+export 'src/format/localized_sort.dart';
+export 'src/format/kit_log.dart';
+export 'src/deeplink/app_deep_link.dart';
 
 // 通知（站内消息）。只有数据层：推送渠道是平台能力，归 app 层。
 export 'src/notification/notification.dart';
+export 'src/notification/reminder_schedule.dart';
 // ntfy 推送客户端（纯 HTTP，不碰平台 API）。
 export 'src/notification/ntfy_client.dart';
 

@@ -10,4 +10,6 @@
 library;
 
 export 'src/storage/file_entity_store.dart';
+export 'src/storage/zip_archive.dart';
+export 'src/storage/markdown_backup_service.dart';
 export 'src/update/file_update_state_store.dart';

@@ -11,6 +11,8 @@ export 'src/model_provider.dart';
 export 'src/skill_definition.dart';
 export 'src/agent_runtime.dart';
 export 'src/chat_log.dart';
+export 'src/ai_output_cleaner.dart';
+export 'src/ai_consent_gate.dart';
 export 'src/skill_contract.dart';
 export 'src/skill_samples.dart';
 export 'src/fake_agent_runtime.dart';

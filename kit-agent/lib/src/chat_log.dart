@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'agent_event.dart';
+import 'ai_output_cleaner.dart';
 
 /// 工具调用步骤的状态。
 enum ChatStepStatus { pending, running, done, failed }
@@ -43,6 +44,13 @@ final class ErrorChatMessage extends ChatMessage {
 
 /// 事件 → 消息的映射。app 只 `log.user(...)` / `log.onEvent(...)`，不自己写状态机。
 class ChatLog {
+  /// 是否在整轮完成时对助手气泡做一次输出清洗（剥围栏、特殊标记、重复段落）。
+  ///
+  /// 只在 [AgentEventResult] 到达时清洗，流式增量阶段不动，避免打字机效果跳动。
+  ChatLog({this.cleanOutput = true});
+
+  final bool cleanOutput;
+
   final List<ChatMessage> _messages = [];
   final StreamController<List<ChatMessage>> _controller =
       StreamController<List<ChatMessage>>.broadcast();
@@ -77,7 +85,11 @@ class ChatLog {
         s?.error = event.message;
       case AgentEventResult():
         // 完整回复已通过增量块累计，这里只确保气泡存在；不要再追加一遍。
-        _currentAssistant();
+        // 顺带在结束时做一次输出清洗（流式阶段不洗，免得打字机跳动）。
+        final assistant = _currentAssistant();
+        if (cleanOutput) {
+          assistant.text = AIOutputCleaner.clean(assistant.text);
+        }
       case AgentEventError():
         _messages.add(ErrorChatMessage(event.message));
     }
