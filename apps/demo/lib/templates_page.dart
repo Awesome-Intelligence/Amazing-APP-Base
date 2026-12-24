@@ -9,10 +9,7 @@ import 'route_transition.dart';
 /// 这里看的是**页面结构**：搜索怎么接管页头、筛选怎么切、空态有几种、
 /// 网格/日历怎么换。所有业务列表页都照这个结构抄。
 class TemplatesPage extends StatefulWidget {
-  const TemplatesPage({
-    super.key,
-    required this.onOpenSettings,
-  });
+  const TemplatesPage({super.key, required this.onOpenSettings});
 
   /// 打开设置页。由外壳提供（设置页是路由，设置状态在 MaterialApp 之上）。
   final VoidCallback onOpenSettings;
@@ -72,51 +69,63 @@ class _TemplatesPageState extends State<TemplatesPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: KitListScreen<KitListItem>(
-        title: '模板屏',
-        isSearchActive: _searchActive,
-        onSearchClick: () => setState(() => _searchActive = true),
-        onSearchActiveChange: (v) => setState(() => _searchActive = v),
-        searchQuery: _query,
-        onSearchQueryChange: (v) => setState(() => _query = v),
-        selectedFilterIndex: _filter,
-        onFilterSelected: (i) => setState(() => _filter = i),
-        filterOptions: _filters,
-        items: _visible,
-        itemKey: (item) => item.id,
-        // 画廊格子里放不下「头像 + 两行字 + 徽标」的列表卡（100px 宽直接溢出），
-        // 所以按视图换一套卡片 —— 真实页面也是这么做的。
-        itemContent: (context, item) => _mode == ListViewMode.gallery
-            ? _ContactTile(item: item, onTap: () => _openForm(editing: item))
-            : KitListItemCard(item: item, onTap: () => _openForm(editing: item)),
-        emptyState: EmptyStates.contacts(),
-        noResultsState: EmptyStates.noSearchResults(_query),
-        viewMode: _mode,
-        action2: _viewModeButton(),
-        menu: PopupMenuButton<String>(
-          icon: const Icon(Icons.settings_outlined),
-          tooltip: '设置',
-          onSelected: (value) {
-            if (value == 'settings') {
-              widget.onOpenSettings();
-            } else {
-              setState(() {
-                _mode = ListViewMode.values.firstWhere((m) => m.name == value);
-              });
-            }
-          },
-          itemBuilder: (_) => [
-            for (final m in ListViewMode.values)
-              CheckedPopupMenuItem(
-                value: m.name,
-                checked: _mode == m,
-                child: Text(_modeName(m)),
-              ),
-            const PopupMenuDivider(),
-            const PopupMenuItem(value: 'settings', child: Text('设置')),
-          ],
+      // 底部留一截空：右下角的「+」是悬浮在内容上的，不留白会压住最后一张卡片。
+      body: Padding(
+        padding: const EdgeInsets.only(bottom: 80),
+        child: KitListScreen<KitListItem>(
+          title: '模板屏',
+          isSearchActive: _searchActive,
+          onSearchClick: () => setState(() => _searchActive = true),
+          onSearchActiveChange: (v) => setState(() => _searchActive = v),
+          searchQuery: _query,
+          onSearchQueryChange: (v) => setState(() => _query = v),
+          selectedFilterIndex: _filter,
+          onFilterSelected: (i) => setState(() => _filter = i),
+          filterOptions: _filters,
+          items: _visible,
+          itemKey: (item) => item.id,
+          // 画廊格子里放不下「头像 + 两行字 + 徽标」的列表卡（100px 宽直接溢出），
+          // 所以按视图换一套卡片 —— 真实页面也是这么做的。
+          itemContent: (context, item) => _mode == ListViewMode.gallery
+              ? _ContactTile(
+                  item: item,
+                  onTap: () => _openForm(editing: item),
+                )
+              : KitListItemCard(
+                  item: item,
+                  onTap: () => _openForm(editing: item),
+                ),
+          emptyState: EmptyStates.contacts(),
+          noResultsState: EmptyStates.noSearchResults(_query),
+          viewMode: _mode,
+          action2: _viewModeButton(),
+          menu: PopupMenuButton<String>(
+            icon: const Icon(Icons.settings_outlined),
+            tooltip: '设置',
+            onSelected: (value) {
+              if (value == 'settings') {
+                widget.onOpenSettings();
+              } else {
+                setState(() {
+                  _mode = ListViewMode.values.firstWhere(
+                    (m) => m.name == value,
+                  );
+                });
+              }
+            },
+            itemBuilder: (_) => [
+              for (final m in ListViewMode.values)
+                CheckedPopupMenuItem(
+                  value: m.name,
+                  checked: _mode == m,
+                  child: Text(_modeName(m)),
+                ),
+              const PopupMenuDivider(),
+              const PopupMenuItem(value: 'settings', child: Text('设置')),
+            ],
+          ),
+          calendarContent: _calendar(),
         ),
-        calendarContent: _calendar(),
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openForm(),
@@ -130,7 +139,11 @@ class _TemplatesPageState extends State<TemplatesPage> {
   Widget _viewModeButton() {
     final next = switch (_mode) {
       ListViewMode.list => (ListViewMode.gallery, Icons.grid_view, '切网格'),
-      ListViewMode.gallery => (ListViewMode.calendar, Icons.calendar_month, '切日历'),
+      ListViewMode.gallery => (
+        ListViewMode.calendar,
+        Icons.calendar_month,
+        '切日历',
+      ),
       ListViewMode.calendar => (ListViewMode.list, Icons.view_list, '切列表'),
     };
     return IconButton(
@@ -141,20 +154,20 @@ class _TemplatesPageState extends State<TemplatesPage> {
   }
 
   Widget _calendar() => SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: AppCalendar(
-            selectedDate: DateTime(2026, 11, 15),
-            onDateSelected: (_) {},
-          ),
-        ),
-      );
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: AppCalendar(
+        selectedDate: DateTime(2026, 11, 15),
+        onDateSelected: (_) {},
+      ),
+    ),
+  );
 
   String _modeName(ListViewMode m) => switch (m) {
-        ListViewMode.list => '列表',
-        ListViewMode.gallery => '网格',
-        ListViewMode.calendar => '日历',
-      };
+    ListViewMode.list => '列表',
+    ListViewMode.gallery => '网格',
+    ListViewMode.calendar => '日历',
+  };
 }
 
 /// 画廊用的方块卡片：一个大首字母 + 名字，宽度只有 100–160 也不溢出。
@@ -168,8 +181,9 @@ class _ContactTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final scheme = tokens.colorScheme;
-    final initial =
-        item.name.runes.isEmpty ? '?' : String.fromCharCode(item.name.runes.first);
+    final initial = item.name.runes.isEmpty
+        ? '?'
+        : String.fromCharCode(item.name.runes.first);
 
     return SmallCard(
       onTap: onTap,
@@ -242,7 +256,8 @@ class _ContactFormPageState extends State<_ContactFormPage> {
         onSaveClick: () {
           Navigator.of(context).pop(
             KitListItem(
-              id: widget.initial?.id ??
+              id:
+                  widget.initial?.id ??
                   DateTime.now().microsecondsSinceEpoch.toString(),
               name: _name.trim(),
               category: _category,
@@ -256,7 +271,10 @@ class _ContactFormPageState extends State<_ContactFormPage> {
               title: '基本信息',
               children: [
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                   child: SimpleTextField(
                     label: '姓名',
                     value: _name,
@@ -266,7 +284,10 @@ class _ContactFormPageState extends State<_ContactFormPage> {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                   child: SelectDropdown<String>(
                     label: '分类',
                     options: [

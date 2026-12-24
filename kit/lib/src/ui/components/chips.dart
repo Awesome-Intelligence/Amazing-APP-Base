@@ -301,14 +301,25 @@ class SelectableTag extends StatelessWidget {
 /// 静态徽章（不可点）。圆角走 shapes.small，padding 8/4，labelMedium，
 /// primaryContainer 底。
 class AppBadge extends StatelessWidget {
-  const AppBadge({super.key, required this.text});
+  const AppBadge({
+    super.key,
+    required this.text,
+    this.onTap,
+    this.tooltip,
+  });
 
   final String text;
+
+  /// 给了就能点（例：额度徽章点进升级面板）。空 = 纯展示。
+  final VoidCallback? onTap;
+
+  /// 读屏/长按提示；给了 [onTap] 就该给。
+  final String? tooltip;
 
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
-    return Container(
+    final content = Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: tokens.colorScheme.primaryContainer,
@@ -321,6 +332,20 @@ class AppBadge extends StatelessWidget {
         ),
       ),
     );
+
+    if (onTap == null) return content;
+
+    final button = Material(
+      color: Colors.transparent,
+      borderRadius: tokens.shapes.small,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: tokens.shapes.small,
+        child: content,
+      ),
+    );
+    return tooltip == null ? button : Tooltip(message: tooltip!, child: button);
   }
 }
 

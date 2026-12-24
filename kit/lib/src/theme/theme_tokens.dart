@@ -1,6 +1,6 @@
 import 'dart:ui' show Color;
 
-import 'package:material_ui/material_ui.dart' show ColorScheme, TextTheme;
+import 'package:material_ui/material_ui.dart' show ColorScheme, TextStyle, TextTheme;
 
 import '../settings/theme_enums.dart' show ThemeStyle;
 import 'color_schemes.dart';
@@ -28,17 +28,21 @@ import 'typography_tokens.dart';
 /// 四个轴：颜色 / 扩展语义色 / 排版 / 形状。三个开关：明暗、主题风格、圆角。
 /// [tagColors] 留空时按 [themeStyle] 取底座色板（品牌色板自己传）。
 class ThemeTokens {
-  const ThemeTokens({
-    required this.colorScheme,
+  ThemeTokens({
+    required ColorScheme colorScheme,
     required this.extras,
     required this.extendedColors,
-    required this.textTheme,
+    required TextTheme textTheme,
     required this.shapes,
     required this.isDark,
     this.themeStyle = ThemeStyle.mono,
     this.cornerStyle = CornerStyle.rounded,
     this.tagColors = const <String, Color>{},
-  });
+  })  : colorScheme = colorScheme,
+        // 排版只管字号/行高/字距，颜色由色板定 —— 这里把没写颜色的样式
+        // 补成 onSurface。少了这一步，Text 会拿到「没有颜色」的样式，
+        // 引擎按白色画，浅色主题下整页文字就成了隐形字。
+        textTheme = _colorizeTextTheme(textTheme, colorScheme.onSurface);
 
   /// Material 3 的颜色槽位。
   final ColorScheme colorScheme;
@@ -49,7 +53,7 @@ class ThemeTokens {
   /// M3 之外的语义色（success / warning / aiAccent / star…）。
   final ExtendedColors extendedColors;
 
-  /// 字号 / 行高 / 字距。
+  /// 字号 / 行高 / 字距 + 默认文字色（没写颜色的样式按 `onSurface` 补）。
   final TextTheme textTheme;
 
   /// 圆角桶。
@@ -73,6 +77,34 @@ class ThemeTokens {
     final palette = tagColors.isEmpty ? tagColorsFor(themeStyle, isDark) : tagColors;
     return palette[name.toLowerCase()] ?? palette['neutral'] ?? colorScheme.onSurfaceVariant;
   }
+}
+
+/// 把排版里「没写颜色」的样式补成 [color]。
+///
+/// 排版轴按设计只管字号/行高/字距，颜色归色板管；但 `TextStyle.color` 为空时
+/// 引擎按白色画 —— 浅色主题下就是一片隐形字。这里只补空着的颜色，
+/// app 自己指定过颜色的样式原样保留。
+TextTheme _colorizeTextTheme(TextTheme theme, Color color) => TextTheme(
+      displayLarge: _withColor(theme.displayLarge, color),
+      displayMedium: _withColor(theme.displayMedium, color),
+      displaySmall: _withColor(theme.displaySmall, color),
+      headlineLarge: _withColor(theme.headlineLarge, color),
+      headlineMedium: _withColor(theme.headlineMedium, color),
+      headlineSmall: _withColor(theme.headlineSmall, color),
+      titleLarge: _withColor(theme.titleLarge, color),
+      titleMedium: _withColor(theme.titleMedium, color),
+      titleSmall: _withColor(theme.titleSmall, color),
+      bodyLarge: _withColor(theme.bodyLarge, color),
+      bodyMedium: _withColor(theme.bodyMedium, color),
+      bodySmall: _withColor(theme.bodySmall, color),
+      labelLarge: _withColor(theme.labelLarge, color),
+      labelMedium: _withColor(theme.labelMedium, color),
+      labelSmall: _withColor(theme.labelSmall, color),
+    );
+
+TextStyle? _withColor(TextStyle? style, Color color) {
+  if (style == null) return null;
+  return style.color != null ? style : style.copyWith(color: color);
 }
 
 /// 造一套自定义主题的便捷入口 —— 只传颜色也能跑，其余轴走合理默认值。

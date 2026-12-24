@@ -137,7 +137,11 @@ class SmallSecondaryButton extends StatelessWidget {
   }
 }
 
-/// 图标按钮 —— 40×40，无背景，图标 24，色 onSurfaceVariant。
+/// 实心图标按钮 —— 40×40 的圆形色块，主色底 + onPrimary 图标。
+///
+/// 名字叫 Filled 就是有底色：之前这按钮只有个光图标（白底上等于没画），
+/// 发送按钮这种主操作更需要一个能被一眼看到的圆点。
+/// 要「无背景」的装饰图标，直接用 `IconButton`。
 class FilledIconButton extends StatelessWidget {
   const FilledIconButton({
     super.key,
@@ -157,18 +161,29 @@ class FilledIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
-    return SizedBox(
-      width: 40,
-      height: 40,
-      child: IconButton(
-        onPressed: enabled ? onPressed : null,
-        tooltip: tooltip,
-        iconSize: 24,
-        padding: EdgeInsets.zero,
-        color: tokens.colorScheme.onSurfaceVariant,
-        icon: Icon(icon),
+    final background = enabled
+        ? tokens.colorScheme.primary
+        : tokens.colorScheme.onSurface.withValues(alpha: 0.12);
+    final foreground = enabled
+        ? tokens.colorScheme.onPrimary
+        : tokens.colorScheme.onSurface.withValues(alpha: 0.38);
+
+    final button = Material(
+      color: background,
+      shape: const CircleBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: enabled ? onPressed : null,
+        customBorder: const CircleBorder(),
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: Icon(icon, size: 22, color: foreground),
+        ),
       ),
     );
+
+    return tooltip == null ? button : Tooltip(message: tooltip!, child: button);
   }
 }
 

@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:kit/kit.dart' show AppLanguage;
+import 'package:kit/kit.dart' show AppLanguage, BriefEntry, TodayBrief;
 import 'package:kit/kit_ui.dart';
+
+/// 目录页用的「现在」—— 摘要卡要有一个相对时间才好看出「正在进行 / 接下来」。
+final _now = DateTime.now();
 
 /// 目录页展示用的档位 —— 真实数据来自 `BillingProvider.planOptions(catalog)`，
 /// 价格文案由商店给；这里写死只是为了目录页不用起支付通道。
@@ -120,6 +123,7 @@ class _GalleryPageState extends State<GalleryPage> {
                 _Section(
                   title: '卡片',
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       AppCard(
                         child: Column(
@@ -512,6 +516,29 @@ class _GalleryPageState extends State<GalleryPage> {
                         color: tokens.colorScheme.onSurfaceVariant,
                       ),
                     ],
+                  ),
+                ),
+                _Section(
+                  title: '今日摘要',
+                  child: TodayBriefCard(
+                    brief: TodayBrief.from(
+                      [
+                        BriefEntry(
+                          id: 'b1',
+                          title: '跑步',
+                          startsAt: _now.subtract(const Duration(minutes: 40)),
+                          endsAt: _now.add(const Duration(minutes: 20)),
+                        ),
+                        BriefEntry(
+                          id: 'b2',
+                          title: '开会',
+                          startsAt: _now.add(const Duration(hours: 2)),
+                        ),
+                        const BriefEntry(id: 'b3', title: '写周报'),
+                      ],
+                      now: _now,
+                    ),
+                    onEntryTap: (entry) => _toast('打开 ${entry.title}'),
                   ),
                 ),
                 _Section(

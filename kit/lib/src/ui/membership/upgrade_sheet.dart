@@ -28,6 +28,7 @@ class UpgradeSheet extends StatelessWidget {
     required this.currentPlanId,
     required this.onPurchase,
     required this.onRestore,
+    this.note,
   });
 
   /// 要展示的档位。一般来自 `BillingProvider.planOptions(catalog)` ——
@@ -37,6 +38,10 @@ class UpgradeSheet extends StatelessWidget {
   /// 当前生效的档位 id；等于某个 option 时那个档位显示「当前方案」并禁用按钮。
   final String? currentPlanId;
 
+  /// 档位列表上方的一行说明（例：「当前：免费版 · 今天还剩 3 次」）。
+  /// 不给就不显示这一行。
+  final String? note;
+
   /// 点了某个档位的购买按钮，参数是 `plan.id`。
   final ValueChanged<String> onPurchase;
 
@@ -45,6 +50,7 @@ class UpgradeSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = KitStringsScope.of(context);
+    final tokens = KitTheme.of(context);
 
     return SafeArea(
       top: false,
@@ -62,6 +68,15 @@ class UpgradeSheet extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (note != null) ...[
+                    Text(
+                      note!,
+                      style: tokens.textTheme.bodyMedium?.copyWith(
+                        color: tokens.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   for (var i = 0; i < options.length; i++) ...[
                     _PlanCard(
                       option: options[i],
@@ -90,10 +105,15 @@ class UpgradeSheet extends StatelessWidget {
     required String? currentPlanId,
     required ValueChanged<String> onPurchase,
     required VoidCallback onRestore,
+    String? note,
   }) {
     final tokens = KitTheme.of(context);
     return showModalBottomSheet<void>(
       context: context,
+      // 弹在**根导航器**上：页面在页签分支里（分支各有一个 Navigator），
+      // 弹在分支里的话，面板会被底部页签栏压住 —— 「恢复购买」那行正好在最底下，
+      // 用户点不到，测试也只能点到页签上。
+      useRootNavigator: true,
       // 不给 isScrollControlled，默认最高只到屏幕一半，两三个档位就放不下。
       isScrollControlled: true,
       useSafeArea: true,
@@ -111,6 +131,7 @@ class UpgradeSheet extends StatelessWidget {
         currentPlanId: currentPlanId,
         onPurchase: onPurchase,
         onRestore: onRestore,
+        note: note,
       ),
     );
   }

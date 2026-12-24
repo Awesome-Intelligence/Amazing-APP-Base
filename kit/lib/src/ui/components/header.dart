@@ -2,10 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme/kit_theme.dart';
 
-/// 页头 —— 完全对齐 M3 TopAppBar 规范。
+/// 页头 —— 对齐 M3 TopAppBar 规范。
 ///
 /// 布局：`[leading1][leading2] [标题] [action1][action2][menu]`，
-/// 64 高、标题绝对居中、没有多余空行。
+/// 64 高、标题居中（被左右按钮挤开时自动收字）、没有多余空行。
 ///
 /// 状态栏内边距在组件内部处理（`SafeArea` 只吃顶部）：内容往下避开状态栏，
 /// 底色仍然铺到屏幕最顶端 —— app 开了 edge-to-edge 也不会被状态栏盖住。
@@ -56,11 +56,12 @@ class Header extends StatelessWidget {
         bottom: false,
         child: SizedBox(
           height: 64,
-          child: Stack(
-            alignment: Alignment.center,
+          child: CustomMultiChildLayout(
+            delegate: _HeaderLayoutDelegate(),
             children: [
-              Align(
-                alignment: Alignment.centerLeft,
+              // 左侧组
+              LayoutId(
+                id: _HeaderSlot.leading,
                 child: Padding(
                   padding: const EdgeInsets.only(left: 4),
                   child: Row(
@@ -72,10 +73,9 @@ class Header extends StatelessWidget {
                   ),
                 ),
               ),
-              // 标题行用 maxLines/ellipsis 自己收字，所以这里不用 Expanded ——
-              // 左右两组按钮压在 Stack 上层，标题超宽会先被截断再被盖住。
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 96),
+              // 标题（居中，但会被左右两组挤开 —— 绝不叠在按钮上）
+              LayoutId(
+                id: _HeaderSlot.title,
                 child: InkWell(
                   onTap: onTitleClick,
                   borderRadius: tokens.shapes.small,
@@ -98,8 +98,9 @@ class Header extends StatelessWidget {
                   ),
                 ),
               ),
-              Align(
-                alignment: Alignment.centerRight,
+              // 右侧组
+              LayoutId(
+                id: _HeaderSlot.trailing,
                 child: Padding(
                   padding: const EdgeInsets.only(right: 4),
                   child: Row(
@@ -119,6 +120,57 @@ class Header extends StatelessWidget {
     );
   }
 }
+
+/// 页头排版：标题居中，但左右两组按钮各占各的位置，标题被挤开而不是被盖住。
+///
+/// 之前用 Stack 叠放，标题只预留固定的左右留白（96）—— 右侧按钮一多
+/// （比如「额度徽章 + 升级 + 设置」）就压到标题上，标题只剩半个字。
+/// 这里改成一次布局：先量左右两组，标题在剩下的空当里居中，
+/// 空当不够就收字（ellipsis）。
+class _HeaderLayoutDelegate extends MultiChildLayoutDelegate {
+  @override
+  void performLayout(Size size) {
+    final leading = layoutChild(
+      _HeaderSlot.leading,
+      BoxConstraints.loose(size),
+    );
+    final trailing = layoutChild(
+      _HeaderSlot.trailing,
+      BoxConstraints.loose(size),
+    );
+
+    final left = leading.width;
+    final right = size.width - trailing.width;
+    final free = (right - left).clamp(0.0, size.width);
+
+    final title = layoutChild(
+      _HeaderSlot.title,
+      BoxConstraints(
+        maxWidth: free,
+        minHeight: size.height,
+        maxHeight: size.height,
+      ),
+    );
+
+    // 先按屏幕居中，再夹回左右两组之间。
+    var x = (size.width - title.width) / 2;
+    if (x < left) x = left;
+    if (x + title.width > right) x = right - title.width;
+
+    positionChild(_HeaderSlot.leading, Offset(0, (size.height - leading.height) / 2));
+    positionChild(_HeaderSlot.title, Offset(x, (size.height - title.height) / 2));
+    positionChild(
+      _HeaderSlot.trailing,
+      Offset(size.width - trailing.width, (size.height - trailing.height) / 2),
+    );
+  }
+
+  @override
+  bool shouldRelayout(covariant _HeaderLayoutDelegate oldDelegate) => false;
+}
+
+/// 页头三个位置的 id。
+enum _HeaderSlot { leading, title, trailing }
 
 String _truncate(String title, int? maxChars) {
   if (maxChars == null || maxChars <= 0) return title;

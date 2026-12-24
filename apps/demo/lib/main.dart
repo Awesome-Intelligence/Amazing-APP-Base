@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kit/kit.dart' show AppSettings, MemoryStorageBackend, SettingsStore;
-import 'package:kit/kit_ui.dart' show KitAppShell;
 
 import 'app_router.dart';
+import 'theme/ios26_app_shell.dart';
 import 'demo_store.dart';
 import 'push_service.dart';
 
@@ -99,7 +99,7 @@ class _DemoAppState extends State<DemoApp> {
 
   @override
   Widget build(BuildContext context) {
-    return KitAppShell(
+    return Ios26AppShell(
       title: '待办助手',
       settings: _store.settings,
       routerConfig: _router,
