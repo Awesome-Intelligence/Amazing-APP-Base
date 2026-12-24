@@ -24,3 +24,7 @@
 	path = skills/ponytail
 	url = https://github.com/DietrichGebert/ponytail.git
 	branch = main
+[submodule "skills/ip-as-logo-skill"]
+	path = skills/ip-as-logo-skill
+	url = https://github.com/s1dashu/ip-as-logo-skill.git
+	branch = main

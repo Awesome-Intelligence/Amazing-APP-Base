@@ -11,6 +11,7 @@
 | `app-store-compliance/` | [mjmirza/app-store-compliance](https://github.com/mjmirza/app-store-compliance)（ORA 2.3） | **submodule** |
 | `modern-web-guidance/` | [GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance)（Google Chrome 等，Apache-2.0） | **submodule** |
 | `ponytail/` | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail)（MIT） | **submodule** |
+| `ip-as-logo-skill/` | [s1dashu/ip-as-logo-skill](https://github.com/s1dashu/ip-as-logo-skill)（MIT） | **submodule** |
 
 都是**上游仓库的镜像**，用 git submodule 挂进来 —— 上游更新了由 Dependabot 自动开 PR，
 本仓库也不会被 1400+ 个 SVG 参考库撑大。
@@ -143,6 +144,23 @@ Claude Code / Codex / Gemini / Copilot 等 13 种 agent 的插件适配和 hooks
 `lite/full/ultra/off` 模式切换靠上游 hooks 注入，**要 node 在非交互 shell 的 PATH 里**；
 不装 hooks 时 skill 和 `AGENTS.md` 依然可用。完整适配表见上游 `INSTALL.md`。
 
+## ip-as-logo-skill（IP 吉祥物头像）
+
+[s1dashu/ip-as-logo-skill](https://github.com/s1dashu/ip-as-logo-skill)，MIT。
+生成极简、圆润、可缩小到 32×32 仍可辨认的 IP 角色图：先给 3 个设计方向，确认后一次性出
+6 张独立方图并原样交付（不筛图、不自动重试）；默认 4–7 个大几何形状、两个角色主色 +
+一个纯背景色、角色从左下角探出占画面 85–95%。
+
+**单 skill 仓库**：`SKILL.md` 在根目录，装的时候拷整包到 `.claude/skills/ip-as-logo/`
+（WorkBuddy 用 `.workbuddy/skills/ip-as-logo/`；目录名按 frontmatter 不按仓库名），
+`assets/` 一并带上。上游也提供 `npx skills@latest add s1dashu/ip-as-logo-skill`，
+本仓库镜像是为了离线可读和跟随上游更新。
+
+**用之前先确认图像模型**：优先 GPT Image 2，也支持 Seedance 5.0 Pro / Nano Banana Pro
+（Gemini Image Pro）/ Nano Banana 2（Gemini Image Flash）。没有可用模型时 skill 会要求
+启用或提供 key，**不会降级成 SVG**；换其他模型需用户明确同意。和
+`logo-design-skill` 的区别：那个是 brief→SVG 的矢量 logo 流程，这个是直接出位图吉祥物。
+
 ---
 
 ## 关于「M3 规范要求」
@@ -180,6 +198,7 @@ M3 动效要求的实际出处在本仓库自己这边：
 - 准备提审 / 被拒审要修 / 查隐私清单与内购合规 → `app-store-compliance`（先跑 guard，再走人工清单；`CLEAR` 不等于审核通过）
 - 手写 HTML / CSS / 浏览器端 JS（Web 入口、落地页、动画、表单、无障碍） → `modern-web-guidance`（先检索指南再写；Flutter widget 不适用）
 - 写 / 改代码前想压掉过度设计，或审查现有 diff 里有没有多余抽象、wrapper、依赖 → `ponytail`（`ponytail-review` / `ponytail-audit`；别拿它砍校验、错误处理和安全措施）
+- 要 IP 吉祥物 / 团队头像（位图角色，3 方向 → 6 张） → `ip-as-logo-skill`（需顶级图像模型；矢量 logo 走 `logo-design-skill`）
 
 没有现成 skill 再自己实现 —— 别重复造轮子。
 
