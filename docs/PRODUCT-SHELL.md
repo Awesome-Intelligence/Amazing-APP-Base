@@ -68,7 +68,7 @@ iOS 版 Trace 的能力正在被**逐条**剥进底座。这张表是这件事�
 | 16 | 多模态进 agent 契约 | —— | ❌ 刻意不做 | `AgentEvent` / `ToolOutput` 仍是 text-only，本轮范围外 |
 | 17 | 平台能力（语音 / OCR / Widget / 锁屏实时活动 / 定位） | —— | ❌ 归 app 层 | 底座只留契约接缝，见 `rules/KIT-NOTES.md` 〇.k |
 | 18 | 统一的条目流数据模型 | —— | ❌ 刻意不做 | 一旦定下 `kind` 枚举就越界了。现在只给「条目 → `BriefEntry`」的映射口 |
-| 19 | 多轮历史持久化 | —— | ⏳ 待做 | `ChatLog` 现在是内存态，app 退出即失忆 |
+| 19 | 多轮历史持久化 | `ChatLog.completedMessages` / `ChatLogPersistence` / `ChatLogCodec`（`kit-agent`） | ✅ 已落地 | 只落盘已完成消息，默认最近 200 条；存储用同形 `read`/`write` 回调注入 kit 的 `StorageBackend`；坏数据 / 版本不兼容丢弃降级；demo 已接文件落盘 |
 | 20 | 服务端 skill 下发 | —— | ⏳ 待做 | `SkillDefinition` 随 app 打包；要热更新再加拉配置接口 |
 
 > 状态含义：✅ 已落地 · ⏳ 待做 · ❌ 刻意不做 / 归 app 层（**不是遗漏，是判断**）。

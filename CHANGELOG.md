@@ -6,6 +6,19 @@
 ## [未发布]
 
 ### 新增
+- **聊天记录持久化（2026-12-24）**：
+  - `kit-agent` 新增 `ChatLogPersistence` / `ChatLogCodec`（纯 Dart）：把已完成消息序列化成带版本的
+    JSON 落盘并在启动时恢复；存储用与 `kit` 的 `StorageBackend` 同形的 `read` / `write` 回调注入
+    （移动端 / 桌面接 `FileStorageBackend`，Web 接内存实现，下游只改 app 侧一行）。
+  - `ChatLog` 新增 `completedMessages` / `completedStream` / `restore()`：流式中间态不进已完成视图、
+    不落盘；整轮 `AgentEventResult` 或被中断前的半截助手气泡不算完成；System / Error 是终态消息，
+    一并持久化（操作结果与失败原因重启后仍在）。
+  - 历史默认只保留最近 200 条（写入与恢复都截断）；JSON 损坏、版本不兼容或单条消息结构不对时
+    优雅降级（丢弃 / 跳过，不抛异常），读写异常也不影响启动与对话。
+  - demo 已接：`apps/demo/lib/platform/chat_log_storage_factory.dart` 条件导出（移动端 / 桌面
+    `FileStorageBackend` → `chat-history.json`，Web 退化为内存），`main.dart` 注入 `DemoApp` →
+    `TodoChatPage`，启动恢复历史、消息变化自动落盘，杀掉 app 重开聊天记录仍在。
+    待办 / 通知 / 会员仍是内存实现（不在本次范围）。
 - **底座新增「产品外壳契约」（2026-12-22）** —— 把 iOS 版 Trace 的产品经验剥成**通用机制**
   进底座（底座给机制，不给业务）：
   - `kit` 纯 Dart：`ActionResult`（写操作的一句话结果 + 撤销令牌）与 `UndoRegistry`

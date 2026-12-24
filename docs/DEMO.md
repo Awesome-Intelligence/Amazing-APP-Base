@@ -46,7 +46,7 @@ demo 里的当前版本号是常量 `demoAppVersion = '1.2.0'`（`apps/demo/lib/
 
 | 页面 | 演示了底座的哪块机制 | 代码位置 |
 |---|---|---|
-| 待办（页签 1） | agent 事件流 + 打字机、危险工具审批闸门、会员额度闸门、写操作撤销、今日摘要一句话 | `apps/demo/lib/todo/todo_chat_page.dart` |
+| 待办（页签 1） | agent 事件流 + 打字机、危险工具审批闸门、会员额度闸门、写操作撤销、今日摘要一句话、聊天记录持久化 | `apps/demo/lib/todo/todo_chat_page.dart` |
 | 通知（页签 2） | 站内消息数据层（`NotificationStore`）、未读数驱动底栏角标、点开即已读 | `apps/demo/lib/notifications/notification_page.dart` |
 | 组件（页签 3） | kit 已迁移组件的全量清单 —— 切风格/深浅/语言后一眼看出谁没跟上主题 | `apps/demo/lib/gallery/gallery_page.dart` |
 | 模板（页签 4） | 页面结构范式：`KitListScreen`（搜索接管页头、筛选、三种视图、双空态）+ `KitFormScreen` | `apps/demo/lib/templates/templates_page.dart` |
@@ -71,7 +71,7 @@ demo 里的当前版本号是常量 `demoAppVersion = '1.2.0'`（`apps/demo/lib/
 
 三层结构：页头（标题「待办助手」+ 档位徽标「免费版 · 剩 N 次」+ 「升级/档位」按钮 + 设置图标）→ 待办面板（列表 + 今日摘要一行 + 「删最后一个」）→ 对话区（`ChatMessageList`）+ 输入条（`ComposerField`）。
 
-演示的五件事：
+演示的六件事：
 
 | 演示什么 | 怎么体现 | 底座机制 |
 |---|---|---|
@@ -80,8 +80,39 @@ demo 里的当前版本号是常量 `demoAppVersion = '1.2.0'`（`apps/demo/lib/
 | 人和 agent 共用一份数据 | agent 加的待办立刻出现在面板列表里 | 同一个 `TodoStore` + `EntityStore` |
 | AI 有额度 | 免费档每天 3 次，超了弹额度付费墙 | `MembershipManager.consume('ai')` + `QuotaPaywall` |
 | 写操作有退路 | 删除后底部出现「撤销」提示条 | `ActionResult` + `UndoRegistry` + `showUndoableResult` |
+| 聊天记录重启还在 | 聊过 / 操作过的消息落盘，杀掉 app 重开仍在 | `ChatLogPersistence` + `ChatLogCodec`（`kit-agent`）+ kit 的 `StorageBackend` |
 
 面板上「添加待办」「删最后一个」和 agent 的 `add_todo` / `delete_todo` 工具，**调的是同一个函数**（详见主线 B）。
+
+#### 聊天记录持久化（已接）
+
+机制在 `kit-agent`（纯 Dart），落盘后端由 app 注入 —— 和 kit 的 `StorageBackend` 同形：
+
+| 层 | 给什么 | 负责什么 |
+|---|---|---|
+| `ChatLog` | `completedMessages` / `completedStream` / `restore()` | 把「已完成消息」和流式中间态分开：打字机增量阶段不触发落盘，整轮结束（`AgentEventResult`）或终态消息（用户 / 系统 / 错误）才推 completed 流 |
+| `ChatLogCodec` | `encode` / `decode` | 消息 ↔ JSON（带 `version`）；默认只留最近 200 条；JSON 坏了 / 版本对不上返回空列表、坏条目跳过，不抛异常 |
+| `ChatLogPersistence` | `attach()` / `save()` / `dispose()` | 启动时读盘恢复，之后监听 completed 流自动串行写盘；读写异常都静默降级，不让 app 崩 |
+
+**System / Error 也会落盘**：它们是终态消息而不是流式中间态 —— System 记着操作结果（已添加 / 已删除 / 购买结果），Error 记着这一轮为什么没回复；丢掉它们重启后的历史会和用户当时看到的不一致。流式途中被打断的半截助手气泡不落盘。
+
+demo 怎么接的：
+
+- `apps/demo/lib/platform/chat_log_storage_factory.dart` 用条件导出分平台：移动端 / 桌面用 `FileStorageBackend`（`getApplicationSupportDirectory()/chat-history.json`），Web 退化成 `MemoryStorageBackend`（`dart:io` 不会进 Web 构建）。
+- `main.dart` 启动时解析出后端，注入 `DemoApp` → 路由 → `TodoChatPage`；页面 `initState` 调 `attach()` 恢复历史，`dispose` 收尾。待办 / 通知 / 会员仍是内存实现，不共用聊天记录这份 backend（单文件后端整份覆盖，必须各用各的文件）。
+
+下游 fork 的使用方式（一行都不用改 `ChatLog` 的事件处理）：
+
+```dart
+final backend = FileStorageBackend('$dir/chat-history.json');
+final history = ChatLogPersistence(
+  log: log,
+  read: backend.read,
+  write: backend.write,
+);
+await history.attach(); // 启动时：恢复历史 + 开始自动落盘
+// dispose 时：await history.dispose();
+```
 
 ### 页签 2 · 通知
 
@@ -271,7 +302,7 @@ agent 的 delete_todo ──┘        │
 | 能力 | 底座里有 | demo 里为什么看不到 | 接上要做什么 |
 |---|---|---|---|
 | 网关模式（agent 跑在后端） | `AgentMode.gateway` + `GatewayAgentRuntime` | demo 只用 `AgentMode.local`（本机 loop，工具跑在用户设备上） | 改 `createAgentRuntime` 的 mode，传 `baseUrl` / `gatewayToken`；UI 一行不改 |
-| 数据落盘 | `FileEntityStore` / `FileStorageBackend` / `StorageBackedOnboardingStore` | demo 全用内存实现（`MemoryEntityStore` / `MemoryStorageBackend` / `MemoryOnboardingStore`）→ **重启 app 数据就没了，引导也会再弹** | 换掉 `apps/demo/lib/main.dart` 里的一行 backend |
+| 数据落盘（待办 / 通知 / 引导 / 会员） | `FileEntityStore` / `FileStorageBackend` / `StorageBackedOnboardingStore` | 这几块 demo 仍用内存实现（`MemoryEntityStore` / `MemoryStorageBackend` / `MemoryOnboardingStore`）→ **重启后待办、通知、引导状态都会丢**（**聊天记录已经接上文件落盘**，见上文「聊天记录持久化（已接）」） | 待办 / 通知 / 引导换掉 `apps/demo/lib/main.dart` 里对应的 backend；会员还涉及 `MembershipStore` / `UsageTracker` 的 backend |
 | ntfy / FCM 推送 | kit 的 `NtfyClient` + 数据层；app 层的 `PushService` | 没配 `--dart-define` 时整条路是哑的（代码在，但不跑） | 配 `--dart-define`；FCM 还要真实 Firebase 项目 |
 | 检查更新 | `UpdateChecker` / `HttpUpdateSource` / `GitHubReleaseSource` / `UpdateDialog` | 不配 `UPDATE_MANIFEST_URL` / `UPDATE_GITHUB_REPO` 就完全不检查 | 配 `--dart-define`（清单源才支持强制更新） |
 | 真实支付 | `BillingProvider` 接口 | `DemoBilling` 是假商店：价格写死、恒 `verified = true` | 接 Play Billing / StoreKit，实现 `BillingProvider` |
@@ -305,6 +336,8 @@ agent 的 delete_todo ──┘        │
 | `apps/demo/lib/onboarding/onboarding_gate.dart` · `onboarding/demo_onboarding.dart` | 首次启动引导闸门与内容 |
 | `apps/demo/lib/reminder/reminder_page.dart` · `platform/reminder_service.dart` | 每日提醒（底座计划 + app 层系统调度） |
 | `apps/demo/lib/platform/update_gate.dart` | 启动时检查更新 |
+| `apps/demo/lib/platform/chat_log_storage_factory.dart`（+ `_io` / `_web`） | 聊天记录落盘后端：移动端 / 桌面 `FileStorageBackend`，Web 内存 |
+| `kit-agent/lib/src/chat_log_persistence.dart` | 聊天消息序列化（`ChatLogCodec`）+ 落盘恢复（`ChatLogPersistence`） |
 | `apps/demo/lib/platform/push_service.dart` | ntfy / FCM → 站内消息 + 系统通知 |
 | `apps/demo/lib/demo_billing.dart` | 假商店 |
 | `apps/demo/lib/theme/ios26_theme.dart` · `ios26_app_shell.dart` | demo 自带的 iOS26 主题与外壳（挂在 `macOS` 风格位上） |
@@ -324,6 +357,7 @@ agent 的 delete_todo ──┘        │
 | `test/reminder_page_test.dart` | 删掉提醒时间点能撤销 |
 | `test/membership_flow_test.dart` | 升级 → 买 → 档位和额度真的变 |
 | `test/update_gate_test.dart` | 检查更新的交互（不联网） |
+| `test/chat_history_persistence_test.dart` | 杀掉 app 重开后聊天记录恢复、`FileStorageBackend` 文件恢复链路 |
 | `test/ios26_theme_test.dart` | 明暗两套 token 独立 |
 | `test/support.dart` | 起一个完整 demo app 的公共脚手架 |
 

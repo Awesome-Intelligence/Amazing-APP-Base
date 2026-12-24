@@ -79,6 +79,7 @@ Dart 没有 source set，用**分入口导出**做编译期隔离：
 | `tool_approval.dart` | `Allow` / `AllowAlways`（本任务免确认）/ `Deny`（理由回给模型）+ `AllowAllApprover` |
 | `agent_event.dart` | `Text`（**流式增量块**）/ `ToolUse` / `ToolDone` / `ToolFailed` / `Result` / `Error` |
 | `chat_log.dart` | 事件 → 消息列表（UI 只认消息，不认事件） |
+| `chat_log_persistence.dart` | 聊天消息序列化（`ChatLogCodec`）+ 落盘恢复（`ChatLogPersistence`）：只存完成态、200 条上限、坏数据降级 |
 | `fake_agent_runtime.dart` | 假运行时：不联网、不花钱、不需要 key |
 | `engine/dart_agent_runtime.dart` | 本机实现（`dart_agent_core`） |
 | `engine/gateway_agent_runtime.dart` | 后端实现（HTTP + SSE） |
