@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../settings/theme_enums.dart';
+import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import 'cards.dart';
 import 'tag_text.dart';
@@ -65,15 +67,23 @@ class AppListItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final scheme = tokens.colorScheme;
+    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
 
     final leading = _buildLeading(context);
-    final trailing = trailingContent ??
+    final trailing =
+        trailingContent ??
         (trailingText == null
             ? null
             : Text(
                 trailingText!,
-                style: tokens.textTheme.labelLarge
-                    ?.copyWith(color: scheme.onSurfaceVariant),
+                style:
+                    (ios26
+                            ? tokens.textTheme.bodyLarge
+                            : tokens.textTheme.labelLarge)
+                        ?.copyWith(
+                          fontWeight: ios26 ? FontWeight.w400 : null,
+                          color: scheme.onSurfaceVariant,
+                        ),
               ));
 
     Widget body = Row(
@@ -81,7 +91,7 @@ class AppListItem extends StatelessWidget {
       children: [
         if (leading != null) ...[
           leading,
-          const SizedBox(width: 16),
+          SizedBox(width: themedSpace(context, 16)),
         ],
         Expanded(
           child: Column(
@@ -104,45 +114,52 @@ class AppListItem extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    SizedBox(width: themedSpace(context, 8)),
                   ],
                   Expanded(
                     child: Text(
                       headlineText,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: tokens.textTheme.titleSmall,
+                      style: ios26
+                          ? tokens.textTheme.bodyLarge?.copyWith(
+                              fontWeight: FontWeight.w400,
+                            )
+                          : tokens.textTheme.titleSmall,
                     ),
                   ),
                 ],
               ),
               if (supportingText != null) ...[
-                const SizedBox(height: 2),
+                SizedBox(height: themedSpace(context, 2)),
                 Text(
                   supportingText!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: tokens.textTheme.bodySmall
-                      ?.copyWith(color: scheme.onSurfaceVariant),
+                  style: tokens.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ],
               if (progress != null) ...[
-                const SizedBox(height: 8),
+                SizedBox(height: themedSpace(context, 8)),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(2),
                   child: LinearProgressIndicator(
                     value: progress!.clamp(0.0, 1.0).toDouble(),
-                    minHeight: 4,
+                    minHeight: ios26 ? 5 : 4,
                     color: scheme.primary,
-                    backgroundColor: tokens.extras.surfaceVariant,
+                    backgroundColor: ios26
+                        ? const Color(0x1A787880)
+                        : tokens.extras.surfaceVariant,
                   ),
                 ),
               ],
               if (tags.isNotEmpty) ...[
-                const SizedBox(height: 6),
+                SizedBox(height: themedSpace(context, 6)),
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
+                  spacing: themedSpace(context, 8),
+                  runSpacing: themedSpace(context, 4),
                   children: [
                     for (final tag in tags.take(3))
                       TagText(
@@ -157,7 +174,7 @@ class AppListItem extends StatelessWidget {
           ),
         ),
         if (trailing != null) ...[
-          const SizedBox(width: 12),
+          SizedBox(width: themedSpace(context, 12)),
           trailing,
         ],
       ],
@@ -167,7 +184,10 @@ class AppListItem extends StatelessWidget {
     body = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 48),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: themedInsets(
+          context,
+          const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        ),
         child: body,
       ),
     );
@@ -200,19 +220,23 @@ class AppListItem extends StatelessWidget {
     if (leadingBadge != null || leadingBadgeLabel != null) {
       final color = leadingBadgeColor ?? scheme.primary;
       final label = leadingBadgeLabel ?? leadingBadge?.toString() ?? '';
+      final isIos26 = KitTheme.of(context).themeStyle == ThemeStyle.ios26;
       return Semantics(
         label: label,
         child: Container(
           width: 40,
           height: 40,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          decoration: BoxDecoration(
+            color: isIos26 ? color.withValues(alpha: 0.14) : color,
+            shape: BoxShape.circle,
+          ),
           alignment: Alignment.center,
           child: Text(
             label,
-            style: KitTheme.of(context)
-                .textTheme
-                .titleSmall
-                ?.copyWith(color: scheme.surface),
+            style: KitTheme.of(context).textTheme.titleSmall?.copyWith(
+              color: isIos26 ? color : scheme.surface,
+              fontWeight: isIos26 ? FontWeight.w600 : null,
+            ),
           ),
         ),
       );
@@ -236,9 +260,40 @@ class AddListItem extends StatelessWidget {
     final tokens = KitTheme.of(context);
     final scheme = tokens.colorScheme;
 
+    if (tokens.themeStyle == ThemeStyle.ios26) {
+      // iOS 26 添加行是普通列表行（不是嵌在白卡里的小卡片）：单色蓝 + 与灰字，无蓝圆底。
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              Icon(
+                themedIcon(context, Icons.add),
+                size: 20,
+                color: scheme.primary,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  text,
+                  style: tokens.textTheme.bodyLarge?.copyWith(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w400,
+                    color: scheme.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return AppCard(
       onTap: onTap,
-      padding: const EdgeInsets.all(12),
+      padding: themedInsets(context, const EdgeInsets.all(12)),
       child: Row(
         children: [
           Container(
@@ -246,17 +301,25 @@ class AddListItem extends StatelessWidget {
             height: 40,
             decoration: BoxDecoration(
               // 深色下 10%、浅色下 5%：同一个视觉强度，深色背景需要更多不透明度。
-              color: scheme.primary.withValues(alpha: tokens.isDark ? 0.10 : 0.05),
+              color: scheme.primary.withValues(
+                alpha: tokens.isDark ? 0.10 : 0.05,
+              ),
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
-            child: Icon(Icons.add, size: 20, color: scheme.primary),
+            child: Icon(
+              themedIcon(context, Icons.add),
+              size: 20,
+              color: scheme.primary,
+            ),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: themedSpace(context, 12)),
           Expanded(
             child: Text(
               text,
-              style: tokens.textTheme.bodyLarge?.copyWith(color: scheme.primary),
+              style: tokens.textTheme.bodyLarge?.copyWith(
+                color: scheme.primary,
+              ),
             ),
           ),
         ],

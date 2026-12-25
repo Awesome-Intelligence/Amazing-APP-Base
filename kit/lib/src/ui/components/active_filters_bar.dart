@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
+import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 
 /// 筛选类型。
@@ -82,12 +83,18 @@ class ActiveFiltersBar extends StatelessWidget {
           Expanded(
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: themedInsets(
+                context,
+                const EdgeInsets.symmetric(horizontal: 16),
+              ),
               child: Row(
                 children: [
                   for (final filter in filters)
                     Padding(
-                      padding: const EdgeInsets.only(right: 8),
+                      padding: themedInsets(
+                        context,
+                        const EdgeInsets.only(right: 8),
+                      ),
                       child: _FilterChip(
                         filter: filter,
                         onRemove: () => onRemoveFilter(filter),
@@ -98,12 +105,15 @@ class ActiveFiltersBar extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.only(right: 8),
+            padding: themedInsets(context, const EdgeInsets.only(right: 8)),
             child: TextButton(
               onPressed: onClearAll,
               style: TextButton.styleFrom(
                 foregroundColor: tokens.colorScheme.primary,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
+                padding: themedInsets(
+                  context,
+                  const EdgeInsets.symmetric(horizontal: 8),
+                ),
                 minimumSize: const Size(0, 40),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 textStyle: tokens.textTheme.labelMedium,
@@ -132,7 +142,8 @@ class _FilterChip extends StatelessWidget {
     final tokens = KitTheme.of(context);
     final strings = KitStringsScope.of(context);
     final scheme = tokens.colorScheme;
-    final dotColor = filter.color ??
+    final dotColor =
+        filter.color ??
         (filter.type == FilterType.tag ? scheme.tertiary : null);
 
     return InputChip(
@@ -145,7 +156,11 @@ class _FilterChip extends StatelessWidget {
       labelStyle: tokens.textTheme.labelMedium?.copyWith(
         color: scheme.onSecondaryContainer,
       ),
-      deleteIcon: Icon(Icons.close, size: 16, color: scheme.onSecondaryContainer),
+      deleteIcon: Icon(
+        themedIcon(context, Icons.close),
+        size: 16,
+        color: scheme.onSecondaryContainer,
+      ),
       deleteButtonTooltipMessage: strings.removeFilter(filter.label),
       label: Row(
         mainAxisSize: MainAxisSize.min,
@@ -154,9 +169,12 @@ class _FilterChip extends StatelessWidget {
             Container(
               width: 8,
               height: 8,
-              decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                color: dotColor,
+                shape: BoxShape.circle,
+              ),
             ),
-            const SizedBox(width: 6),
+            SizedBox(width: themedSpace(context, 6)),
           ],
           Text(filter.label),
         ],

@@ -23,8 +23,9 @@ dependencies:
     path: ../kit-agent
   # 版本检查要发 HTTP。用 http 而不是 dart:io：IOClient / BrowserClient 覆盖全平台
   http: ^1.2.0
-  # Flutter 3.47 起 material.dart 拆到官方独立包 material_ui
+  # Flutter 3.47 起 material.dart / cupertino.dart 拆到官方独立包 material_ui / cupertino_ui
   material_ui: ^1.11.0
+  cupertino_ui: ^1.1.7
   # Google Play 真支付实现（kit 的 Flutter 层）。kit-membership 保持纯 Dart
   # 零依赖，插件只挂在底座 Flutter 层，由 apps 按需接线。
   in_app_purchase: ^3.2.0
@@ -34,6 +35,22 @@ dependencies:
   # App Store 真支付实现（S3）：AppStorePurchaseParam / AppStorePurchaseDetails
   # 等 StoreKit 专属类型同样由实现包提供。
   in_app_purchase_storekit: ^0.4.17
+
+flutter:
+  # iOS 26 主题专用打包字体（其他主题不引用，不影响各自排版）：
+  # - KitSfPro：SF Pro 可变子集（wght 100-900 + opsz 17-96 视觉字号轴，Latin 字形，
+  #   中文自动走 fontFamilyFallback 的苹方/系统 CJK 字体），共约 328 KB。
+  # - KitSfSymbols：由系统 CoreGlyphs 矢量轮廓生成的 SF Symbols 图标字体（约 14 KB）。
+  # 许可说明见 assets/fonts/LICENSE-SF.txt；重新生成跑 scripts/sf_assets/ 下的脚本。
+  fonts:
+    - family: KitSfPro
+      fonts:
+        - asset: assets/fonts/KitSfPro.ttf
+        - asset: assets/fonts/KitSfPro-Italic.ttf
+          style: italic
+    - family: KitSfSymbols
+      fonts:
+        - asset: assets/fonts/KitSfSymbols.ttf
 
 dev_dependencies:
   flutter_test:

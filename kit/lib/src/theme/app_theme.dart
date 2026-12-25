@@ -1,28 +1,365 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoPageTransitionsBuilder;
 import 'package:material_ui/material_ui.dart';
 
 import '../settings/theme_enums.dart' show ThemeStyle;
+import '../ui/components/liquid_glass.dart';
+import 'ios26_colors.dart';
 import 'kit_theme.dart';
 import 'theme_tokens.dart';
+
+/// iOS 26 导航转场：直接继承 Cupertino 原生转场（左 1/3 视差、右缘阴影、系统减速曲线），
+/// 并保留 Flutter 对 `CupertinoPageTransitionsBuilder` 的**屏幕左缘右滑返回手势**支持。
+class Ios26PageTransitionsBuilder extends CupertinoPageTransitionsBuilder {
+  const Ios26PageTransitionsBuilder();
+}
+
+/// iOS 滑块圆钮：28×28 白圆 + 双层柔和投影（原生 UISlider thumb 观感）。
+class _Ios26SliderThumbShape extends SliderComponentShape {
+  const _Ios26SliderThumbShape();
+
+  @override
+  Size getPreferredSize(bool isEnabled, bool isDiscrete) => const Size(34, 28);
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset center, {
+    required Animation<double> activationAnimation,
+    required Animation<double> enableAnimation,
+    required bool isDiscrete,
+    required TextPainter labelPainter,
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required TextDirection textDirection,
+    required double value,
+    required double textScaleFactor,
+    required Size sizeWithOverflow,
+  }) {
+    final canvas = context.canvas;
+    // iOS 26 滑块圆钮：椭圆液态玻璃白片（宽于高）+ 柔和投影 + 细亮边。
+    final rrect = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: center, width: 34, height: 28),
+      const Radius.circular(14),
+    );
+    canvas.drawRRect(
+      rrect.shift(const Offset(0, 2.5)),
+      Paint()
+        ..color = Colors.black.withValues(alpha: 0.16)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.5),
+    );
+    canvas.drawRRect(
+      rrect,
+      Paint()..color = sliderTheme.thumbColor ?? Colors.white,
+    );
+    canvas.drawRRect(
+      rrect.deflate(0.5),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = Colors.black.withValues(alpha: 0.05),
+    );
+  }
+}
 
 /// 把 [ThemeTokens] 落成 Material 的 [ThemeData]。
 ///
 /// 关键点：页面底色取 [ColorSchemeExtras.background] 而不是 `colorScheme.surface` ——
-/// 这两项**分开取值**（Notion 浅色底 `#f7f6f3`，卡片白 `#ffffff`），
+/// 这两项**分开取值**（部分主题浅色底与卡片白不同），
 /// 统一成 surface 会让整页发白发平。
 ThemeData kitThemeData(ThemeTokens tokens) {
+  final scheme = tokens.colorScheme;
+  final ios26 = tokens.themeStyle == ThemeStyle.ios26;
   final base = ThemeData(
     useMaterial3: true,
-    colorScheme: tokens.colorScheme,
-    scaffoldBackgroundColor: tokens.extras.background,
+    colorScheme: scheme,
+    // iOS 26 下 Scaffold 透明，让 KitAppShell / KitApp 垫的壁纸背景透上来。
+    scaffoldBackgroundColor: ios26
+        ? Colors.transparent
+        : tokens.extras.background,
   );
   return base.copyWith(
     textTheme: tokens.textTheme,
     canvasColor: tokens.extras.background,
+    cardColor: scheme.surface,
     // 分屏/对话框底：M3 用 surfaceContainerHigh
     dialogTheme: DialogThemeData(
-      backgroundColor: tokens.colorScheme.surfaceContainerHigh,
+      backgroundColor: ios26
+          ? scheme.surface.withValues(alpha: 0.88)
+          : scheme.surfaceContainerHigh,
+      // iOS 26 弹窗不压深色幕布，浅雾遮罩让背后界面依然通透可见（HIG alert-ios 背景为浅灰雾感）。
+      barrierColor: ios26 ? Colors.black.withValues(alpha: 0.14) : null,
+      surfaceTintColor: Colors.transparent,
+      elevation: ios26 ? 0 : null,
+      titleTextStyle: ios26 ? tokens.textTheme.headlineSmall : null,
+      contentTextStyle: ios26 ? tokens.textTheme.bodyMedium : null,
       shape: RoundedRectangleBorder(borderRadius: tokens.shapes.extraLarge),
     ),
+    // iOS 26 专属：Material 原生控件也全部换成 iOS 观感（无安卓水波纹、绿开关、
+    // 胶囊按钮/底部弹层、0.5pt 分隔线、Cupertino 风格右滑视差转场）。
+    splashFactory: ios26 ? NoSplash.splashFactory : base.splashFactory,
+    splashColor: ios26 ? Colors.transparent : base.splashColor,
+    highlightColor: ios26
+        ? scheme.primary.withValues(alpha: 0.08)
+        : base.highlightColor,
+    pageTransitionsTheme: ios26
+        ? const PageTransitionsTheme(
+            builders: <TargetPlatform, PageTransitionsBuilder>{
+              TargetPlatform.android: Ios26PageTransitionsBuilder(),
+              TargetPlatform.iOS: Ios26PageTransitionsBuilder(),
+              TargetPlatform.macOS: Ios26PageTransitionsBuilder(),
+              TargetPlatform.windows: Ios26PageTransitionsBuilder(),
+              TargetPlatform.linux: Ios26PageTransitionsBuilder(),
+              TargetPlatform.fuchsia: Ios26PageTransitionsBuilder(),
+            },
+          )
+        : base.pageTransitionsTheme,
+    appBarTheme: ios26
+        ? AppBarTheme(
+            backgroundColor: Colors.transparent,
+            foregroundColor: scheme.onSurface,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            centerTitle: true,
+            titleTextStyle: tokens.textTheme.headlineSmall,
+            iconTheme: IconThemeData(color: scheme.onSurface, size: 22),
+            actionsIconTheme: IconThemeData(color: scheme.onSurface, size: 22),
+          )
+        : base.appBarTheme,
+    switchTheme: ios26
+        ? SwitchThemeData(
+            trackColor: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.selected)
+                  ? (tokens.isDark
+                        ? Ios26Colors.greenDark
+                        : Ios26Colors.greenLight)
+                  : (tokens.isDark
+                        ? Ios26Colors.fillDark
+                        : const Color(0x29787680)),
+            ),
+            thumbColor: const WidgetStatePropertyAll(Colors.white),
+            trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+            trackOutlineWidth: const WidgetStatePropertyAll(0),
+          )
+        : base.switchTheme,
+    sliderTheme: ios26
+        ? base.sliderTheme.copyWith(
+            activeTrackColor: scheme.primary,
+            inactiveTrackColor: tokens.isDark
+                ? Ios26Colors.fillDark
+                : Ios26Colors.fillLight,
+            thumbColor: Colors.white,
+            overlayColor: Colors.transparent,
+            trackHeight: 10,
+            trackShape: const RoundedRectSliderTrackShape(),
+            thumbShape: const _Ios26SliderThumbShape(),
+          )
+        : base.sliderTheme,
+    checkboxTheme: ios26
+        ? CheckboxThemeData(
+            shape: const CircleBorder(),
+            side: BorderSide(
+              color: tokens.isDark
+                  ? Ios26Colors.gray2Dark
+                  : Ios26Colors.gray2Light,
+              width: 2,
+            ),
+            fillColor: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.selected)
+                  ? scheme.primary
+                  : Colors.transparent,
+            ),
+            checkColor: const WidgetStatePropertyAll(Colors.white),
+          )
+        : base.checkboxTheme,
+    menuButtonTheme: ios26
+        ? MenuButtonThemeData(
+            style: ButtonStyle(
+              minimumSize: const WidgetStatePropertyAll(Size(180, 44)),
+              padding: const WidgetStatePropertyAll(
+                EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              ),
+              textStyle: WidgetStatePropertyAll(tokens.textTheme.bodyLarge),
+              foregroundColor: WidgetStatePropertyAll(scheme.onSurface),
+              shape: WidgetStatePropertyAll(
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+          )
+        : base.menuButtonTheme,
+    progressIndicatorTheme: ios26
+        ? ProgressIndicatorThemeData(
+            color: scheme.primary,
+            linearTrackColor: scheme.primary.withValues(alpha: 0.16),
+            circularTrackColor: scheme.primary.withValues(alpha: 0.16),
+            strokeWidth: 4,
+            borderRadius: BorderRadius.circular(2),
+          )
+        : base.progressIndicatorTheme,
+    chipTheme: ios26
+        ? base.chipTheme.copyWith(
+            shape: const StadiumBorder(),
+            side: BorderSide.none,
+            backgroundColor: tokens.extras.surfaceVariant,
+            selectedColor: scheme.primary,
+            labelStyle: tokens.textTheme.bodySmall,
+          )
+        : base.chipTheme,
+    dividerTheme: ios26
+        ? DividerThemeData(
+            color: scheme.outlineVariant,
+            thickness: 0.5,
+            space: 1,
+            indent: 16,
+          )
+        : base.dividerTheme,
+    listTileTheme: ios26
+        ? ListTileThemeData(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 2,
+            ),
+            minVerticalPadding: 11,
+            titleTextStyle: tokens.textTheme.bodyLarge,
+            subtitleTextStyle: tokens.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+            textColor: scheme.onSurface,
+            iconColor: scheme.onSurface,
+            shape: RoundedRectangleBorder(borderRadius: tokens.shapes.medium),
+          )
+        : base.listTileTheme,
+    textButtonTheme: ios26
+        ? TextButtonThemeData(
+            style: TextButton.styleFrom(
+              foregroundColor: scheme.primary,
+              shape: const StadiumBorder(),
+              textStyle: tokens.textTheme.labelLarge,
+            ),
+          )
+        : base.textButtonTheme,
+    outlinedButtonTheme: ios26
+        ? OutlinedButtonThemeData(
+            style: OutlinedButton.styleFrom(
+              backgroundColor: tokens.extras.surfaceVariant,
+              foregroundColor: scheme.onSurface,
+              side: BorderSide.none,
+              shape: const StadiumBorder(),
+              minimumSize: const Size(64, 44),
+              textStyle: tokens.textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          )
+        : base.outlinedButtonTheme,
+    iconButtonTheme: ios26
+        ? IconButtonThemeData(
+            style: IconButton.styleFrom(foregroundColor: scheme.onSurface),
+          )
+        : base.iconButtonTheme,
+    filledButtonTheme: ios26
+        ? FilledButtonThemeData(
+            style: FilledButton.styleFrom(
+              shape: const StadiumBorder(),
+              elevation: 0,
+              minimumSize: const Size(64, 50),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+              textStyle: tokens.textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          )
+        : base.filledButtonTheme,
+    elevatedButtonTheme: ios26
+        ? ElevatedButtonThemeData(
+            style: ElevatedButton.styleFrom(
+              shape: const StadiumBorder(),
+              elevation: 0,
+            ),
+          )
+        : base.elevatedButtonTheme,
+    floatingActionButtonTheme: ios26
+        ? FloatingActionButtonThemeData(
+            backgroundColor: scheme.primary,
+            foregroundColor: scheme.onPrimary,
+            elevation: 0,
+            focusElevation: 0,
+            hoverElevation: 0,
+            highlightElevation: 0,
+            disabledElevation: 0,
+            shape: const CircleBorder(),
+          )
+        : base.floatingActionButtonTheme,
+    bottomSheetTheme: ios26
+        ? BottomSheetThemeData(
+            backgroundColor: scheme.surface.withValues(alpha: 0.92),
+            modalBackgroundColor: scheme.surface.withValues(alpha: 0.92),
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            modalElevation: 0,
+            showDragHandle: true,
+            dragHandleColor: scheme.onSurfaceVariant.withValues(alpha: 0.4),
+            dragHandleSize: const Size(36, 5),
+            clipBehavior: Clip.antiAlias,
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            ),
+          )
+        : base.bottomSheetTheme,
+    snackBarTheme: ios26
+        ? SnackBarThemeData(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor:
+                (tokens.isDark
+                        ? const Color(0xFF2C2C2E)
+                        : const Color(0xFF1C1C1E))
+                    .withValues(alpha: 0.90),
+            contentTextStyle: tokens.textTheme.bodyMedium?.copyWith(
+              color: Colors.white,
+            ),
+            actionTextColor: Ios26Colors.blueDark,
+            shape: const StadiumBorder(),
+            elevation: 8,
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 12,
+            ),
+          )
+        : base.snackBarTheme,
+    popupMenuTheme: ios26
+        ? PopupMenuThemeData(
+            color: scheme.surface.withValues(alpha: 0.96),
+            surfaceTintColor: Colors.transparent,
+            elevation: 6,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22),
+            ),
+          )
+        : base.popupMenuTheme,
+    tabBarTheme: ios26
+        ? base.tabBarTheme.copyWith(
+            indicator: BoxDecoration(
+              color: scheme.surface,
+              borderRadius: BorderRadius.circular(999),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.10),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            indicatorSize: TabBarIndicatorSize.tab,
+            dividerHeight: 0,
+            labelColor: scheme.onSurface,
+            unselectedLabelColor: scheme.onSurfaceVariant,
+            labelStyle: tokens.textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+            unselectedLabelStyle: tokens.textTheme.bodyMedium,
+          )
+        : base.tabBarTheme,
   );
 }
 
@@ -37,15 +374,16 @@ ThemeData kitThemeData(ThemeTokens tokens) {
 class AppTheme extends StatelessWidget {
   const AppTheme({
     super.key,
-    this.style = ThemeStyle.mono,
+    this.style,
     this.darkTheme,
     this.tokens,
     this.reducedMotion = false,
     required this.child,
   });
 
-  /// 主题风格。传了 [tokens] 时忽略本字段。
-  final ThemeStyle style;
+  /// 预设风格。传了 [tokens] 时忽略本字段；留空（`null`）且不传 [tokens]
+  /// 时使用不套预设特判的中性 M3 tokens（圆角圆角化、动效与位移放行）。
+  final ThemeStyle? style;
 
   /// 强制深浅色；null = 跟随系统。
   final bool? darkTheme;
@@ -65,12 +403,23 @@ class AppTheme extends StatelessWidget {
   static bool systemDark(BuildContext context) {
     final mq = MediaQuery.maybeOf(context);
     if (mq != null) return mq.platformBrightness == Brightness.dark;
-    return WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
+    return WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+        Brightness.dark;
   }
 
   @override
   Widget build(BuildContext context) {
-    final resolved = tokens ?? tokensFor(style, darkTheme ?? systemDark(context));
+    final dark = darkTheme ?? systemDark(context);
+    final resolved =
+        tokens ??
+        (style != null
+            ? tokensFor(style!, dark)
+            : themeTokens(
+                colorScheme: dark
+                    ? const ColorScheme.dark()
+                    : const ColorScheme.light(),
+                isDark: dark,
+              ));
     return KitTheme(
       tokens: resolved,
       reducedMotion: reducedMotion,
@@ -92,7 +441,7 @@ class KitApp extends StatelessWidget {
     this.home,
     this.routerConfig,
     this.title = '',
-    this.style = ThemeStyle.mono,
+    this.style,
     this.darkTheme,
     this.tokens,
     this.reducedMotion = false,
@@ -111,8 +460,8 @@ class KitApp extends StatelessWidget {
 
   final String title;
 
-  /// 主题风格（品牌主题请改用 [tokens]）。
-  final ThemeStyle style;
+  /// 预设风格（品牌主题请改用 [tokens]）；留空走中性 M3 基准，不套预设特判。
+  final ThemeStyle? style;
 
   /// 强制深浅色；null = 跟随系统。
   final bool? darkTheme;
@@ -136,6 +485,13 @@ class KitApp extends StatelessWidget {
       child: Builder(
         builder: (context) {
           final resolved = KitTheme.of(context);
+          Widget wrapIosBackdrop(BuildContext context, Widget? child) {
+            final c = child ?? const SizedBox.shrink();
+            return resolved.themeStyle == ThemeStyle.ios26
+                ? LiquidGlassBackdrop(child: c)
+                : c;
+          }
+
           final router = routerConfig;
           if (router != null) {
             return MaterialApp.router(
@@ -143,6 +499,9 @@ class KitApp extends StatelessWidget {
               debugShowCheckedModeBanner: debugShowCheckedModeBanner,
               theme: kitThemeData(resolved),
               themeMode: themeMode,
+              builder: resolved.themeStyle == ThemeStyle.ios26
+                  ? wrapIosBackdrop
+                  : null,
               routerConfig: router,
             );
           }
@@ -151,6 +510,9 @@ class KitApp extends StatelessWidget {
             debugShowCheckedModeBanner: debugShowCheckedModeBanner,
             theme: kitThemeData(resolved),
             themeMode: themeMode,
+            builder: resolved.themeStyle == ThemeStyle.ios26
+                ? wrapIosBackdrop
+                : null,
             home: home,
           );
         },

@@ -48,15 +48,17 @@ demo 里的当前版本号是常量 `demoAppVersion = '1.2.0'`（`apps/demo/lib/
 
 | 页面 | 演示了底座的哪块机制 | 代码位置 |
 |---|---|---|
-| 待办（页签 1） | agent 事件流 + 打字机、危险工具审批闸门、会员额度闸门、写操作撤销、今日摘要一句话、聊天记录持久化、单条待办提醒 | `apps/demo/lib/todo/todo_chat_page.dart` |
-| 通知（页签 2） | 站内消息数据层（`NotificationStore`，已落盘）、未读数驱动底栏角标、点开即已读、全部已读 / 清空、通知权限引导卡 | `apps/demo/lib/notifications/notification_page.dart` |
-| 组件（页签 3） | kit 已迁移组件的全量清单 —— 切风格/深浅/语言后一眼看出谁没跟上主题 | `apps/demo/lib/gallery/gallery_page.dart` |
-| 模板（页签 4） | 页面结构范式：`KitListScreen`（搜索接管页头、筛选、三种视图、双空态）+ `KitFormScreen` | `apps/demo/lib/templates/templates_page.dart` |
+| 示例（页签 1） | 组件拼在一起是什么产品：一个真能点的业务页（统计卡、预算进度、筛选、列表、增删、提示条） | `apps/demo/lib/showcase/showcase_page.dart` |
+| 对话（页签 2） | agent 事件流 + 打字机、危险工具审批闸门、会员额度闸门、写操作撤销、今日摘要一句话、聊天记录持久化、单条待办提醒 | `apps/demo/lib/todo/todo_chat_page.dart` |
+| 目录（页签 4） | 组件与模板的索引页：点进去是组件目录 / 模板屏 | `apps/demo/lib/catalog/catalog_page.dart` |
+| 组件目录（目录页进去） | kit 已迁移组件的全量清单 —— 切风格/深浅/语言后一眼看出谁没跟上主题 | `apps/demo/lib/gallery/gallery_page.dart` |
+| 模板屏（目录页进去） | 页面结构范式：`KitListScreen`（搜索接管页头、筛选、三种视图、双空态）+ `KitFormScreen` | `apps/demo/lib/templates/templates_page.dart` |
+| 通知（**暂时下线**，无底栏入口） | 站内消息数据层（`NotificationStore`，已落盘）、未读数驱动底栏角标、点开即已读、全部已读 / 清空、通知权限引导卡 | `apps/demo/lib/notifications/notification_page.dart` |
 | 设置（浮在页签之上） | 通用设置（外观/动效/语言）+ app 自定义分区（`extraSections`） | `apps/demo/lib/app_router.dart` 的 `/settings` |
 | 每日提醒 | 提醒计划纯 Dart（时间点/去重/撤销/序列化）+ 单条待办提醒 + app 层系统调度（权限 / 动作按钮 / 重启恢复） | `apps/demo/lib/reminder/reminder_page.dart`、`apps/demo/lib/platform/notification_service.dart`、`reminder_service.dart` |
 | 首次启动引导 | 半屏 `FeatureIntroSheet` 闸门，主界面照常可见 | `apps/demo/lib/onboarding/onboarding_gate.dart`、`apps/demo/lib/onboarding/demo_onboarding.dart` |
 
-底栏四个页签由 `StatefulShellRoute.indexedStack` 驱动（`apps/demo/lib/app_router.dart`）：**一个分支一个独立 Navigator**，切页签不重建页面、栈和滚动位置都留着，深链直接落到对应页签，web 上 URL 跟着页签走。设置页不在任何分支里 —— 它挂在根导航器上（`parentNavigatorKey: _rootNavigatorKey`），返回时回到原来的页签。通知 payload 统一走 `apps/demo/lib/deep_link_routes.dart` 的深链路由表（`AppDeepLink` 生成 / 解析）。
+底栏三个页签（示例 / 对话 / 目录）由 `StatefulShellRoute.indexedStack` 驱动（`apps/demo/lib/app_router.dart`）：**一个分支一个独立 Navigator**，切页签不重建页面、栈和滚动位置都留着，深链直接落到对应页签，web 上 URL 跟着页签走。分支 2（`/blank`）是**预留的空位**，底栏不显示它 —— 加新模块时只改底栏一项，路由不用动。组件目录、模板屏和通知页不占分支，挂在根导航器上（`parentNavigatorKey: _rootNavigatorKey`），从目录页推上去、也可以被深链直接打开。设置页同理，浮在页签之上。通知 payload 统一走 `apps/demo/lib/deep_link_routes.dart` 的深链路由表（`AppDeepLink` 生成 / 解析）。
 
 ---
 
@@ -64,12 +66,31 @@ demo 里的当前版本号是常量 `demoAppVersion = '1.2.0'`（`apps/demo/lib/
 
 | 页签 | 标签 | 页面类 | 一句话 | 底座机制 |
 |---|---|---|---|---|
-| 1 | 待办 | `TodoChatPage` | 待办面板 + 对话区 + 输入框 | agent skill、工具审批、额度闸门、撤销、摘要 |
-| 2 | 通知 | `NotificationPage` | 站内消息列表 + 全部已读 / 清空 + 通知权限引导 | `NotificationStore` + `AppNotificationList` + 角标 + 权限卡 |
-| 3 | 组件 | `GalleryPage` | kit 组件的可视化清单（按 20 个分组铺开） | `kit_ui` 的组件 + 主题 token 联动 |
-| 4 | 模板 | `TemplatesPage` | 列表页 + 表单页的页面结构范式 | `KitListScreen` / `KitFormScreen` |
+| 1 | 示例 | `ShowcasePage` | 装成记账 app 的首页：统计卡 + 预算进度 + 筛选 + 流水 + 记一笔 | `kit_ui` 的卡片 / 统计卡 / 进度条 / 筛选 chip / 列表行 / 弹窗 / 提示条 |
+| 2 | 对话 | `TodoChatPage` | 待办面板 + 对话区 + 输入框 | agent skill、工具审批、额度闸门、撤销、摘要 |
+| 3 | —（预留，底栏不显示） | `BlankPage` | 空位，给以后的新模块 | — |
+| 4 | 目录 | `CatalogPage` | 组件与模板的索引，点进去分别是组件目录 / 模板屏 | `AppCard` + 图标 + 路由推进 |
 
-### 页签 1 · 待办
+底栏只显示页签 1 / 2 / 4 —— 页签 3 是空位。组件目录（`GalleryPage`）和模板屏（`TemplatesPage`）不再是页签，是从目录页推上去的整屏；通知页（`NotificationPage`）暂时下线，**底栏和目录页都没有入口**，只能靠深链 `/notifications` 进。
+
+### 页签 1 · 示例
+
+组件目录讲「单个组件长什么样」，模板屏讲「页面结构长什么样」，这一页讲第三件事：**组件拼在一起是什么产品**。它装成一个记账 app 的首页（`ShowcasePage`），页面上每个元素都来自底座的 `kit_ui`，业务数据是页面自己的假数据 —— 下游 fork 照这个骨架换成自己的业务即可。
+
+| 演示什么 | 怎么体现 | 底座机制 |
+|---|---|---|
+| 统计卡 | 三个数字一排：支出 / 收入 / 笔数 | `StatsCard` + `StatItemData` |
+| 进度条 + 超支态 | 预算用了多少，超过了就换成 error 色并给一句提醒 | `LinearProgressBar` |
+| 筛选真的筛 | 顶部分类 chip，点一下列表真的少几条 | `KitFilterChipRowIndexed` |
+| 列表行 | 标题 + 备注 + 分类标签 + 金额 | `AppListItem` + `TagText` |
+| 卡片容器 | 概览卡 / 预算卡 | `AppCard` + `CardTitle` |
+| 真的能新增 | 右下角「记一笔」→ 输金额 → 进列表 + 成功提示条 | `InputDialog` + `showAppNotice` |
+| 真的能看详情 | 点一条流水 → 提示条给出备注 | `showAppNotice` |
+| 空态 | 筛选到没有数据的那一档，出「未找到结果」 | `EmptyStates.noSearchResults` |
+
+金额按「分」存（浮点数记账会掉精度，真实项目都这么存）。
+
+### 页签 2 · 对话：待办 + AI 对话
 
 三层结构：页头（标题「待办助手」+ 档位徽标「免费版 · 剩 N 次」+ 「升级/档位」按钮 + 设置图标）→ 待办面板（列表 + 单条提醒 / 完成 / 删除 + 今日摘要一行 + 「删最后一个」）→ 对话区（`ChatMessageList`）+ 输入条（`ComposerField`）。
 
@@ -118,7 +139,9 @@ await history.attach(); // 启动时：恢复历史 + 开始自动落盘
 // dispose 时：await history.dispose();
 ```
 
-### 页签 2 · 通知
+### 通知页（暂时下线）
+
+**当前没有入口** —— 底栏和目录页都不露出它，只能靠深链 `/notifications` 进（深链路由表里仍然保留这条路径）。代码和测试都在，等产品上决定要不要恢复入口。
 
 消息中心 + 通知权限入口。数据在 `DemoStore.notifications`（底座的 `NotificationStore`，移动端 / 桌面用 `FileEntityStore` 落盘），底栏角标和这页列表读的是同一份未读数。
 
@@ -144,7 +167,7 @@ await history.attach(); // 启动时：恢复历史 + 开始自动落盘
 | 调度与落盘 | 每日时间点存 `reminders.json`（`ReminderScheduleStore`，带版本，坏数据 / 版本不符回默认计划）；单条待办的 `remindAt` 存在待办实体字段里；启动时先恢复计划再重排，过期 / 已完成的待办不排 | `reminder_service.dart`、`reminder_schedule_store.dart`、`todo_store.dart` |
 | 待办变更同步 | 新建 / 改期 / 完成 / 删除 / 撤销都会发 `TodoStore.changes`，`NotificationService` 自动重排并取消对应旧通知；重排只取消自己的 ID 区间（每日 `1000+分钟`、待办 `10000+稳定哈希`、稍后提醒 `3000`），不动别的通知 | `notification_service.dart`、`todo_store.dart` |
 | 通知动作 | 「完成」→ 待办 `TodoStore.complete`（与列表按钮同一个函数，可撤销）；「稍后提醒」→ 待办改期到 10 分钟后并重排；每日提醒「完成」→ 记一条站内消息；每日提醒「稍后提醒」→ 排一条 10 分钟后的单次通知；冷启动点击 / 动作同样处理 | `notification_service.dart`、`local_notification_gateway.dart` |
-| 深链跳转 | 每日提醒 payload `trace://todo`；待办提醒 `trace://todo/<id>`（落到待办页）；推送系统通知 `trace://notifications`；点击经 `openDemoDeepLink` → 路由表解析，未知 / 损坏 / 穿越回首页；动作按钮不触发导航 | `deep_link_routes.dart`、`main.dart` |
+| 深链跳转 | 每日提醒 payload `trace://showcase`（首页）；待办提醒 `trace://todo/<id>`（落到待办页）；推送系统通知 `trace://notifications`；点击经 `openDemoDeepLink` → 路由表解析，未知 / 损坏 / 穿越回首页；动作按钮不触发导航 | `deep_link_routes.dart`、`main.dart` |
 | 时区 / DST | 按 IANA 时区用日历字段推进下一次触发（跨夏令时不偏一小时）；Android / iOS / macOS 原生 MethodChannel `demo/timezone` 提供时区标识；其它平台按偏移 / 缩写兜底匹配 | `reminder_service.dart` + `MainActivity.kt` / `AppDelegate.swift` / `MainFlutterWindow.swift` |
 | Android 精确闹钟 | 有权限用 `exactAllowWhileIdle`；`canScheduleExactNotifications` 不可用时降级为 `inexactAllowWhileIdle` | `local_notification_gateway.dart`、`reminder_service.dart` |
 
@@ -164,18 +187,18 @@ await history.attach(); // 启动时：恢复历史 + 开始自动落盘
 - **权限状态区分**：iOS / macOS / Android 的查询接口只能判断「开 / 关」，分不清「还没问过」和「已拒绝」——重启后先显示「未开启」，用户点一次请求仍被拒才切到「已被关闭」并给系统设置入口。
 - **验证范围**：系统通知真的弹出、权限弹框、动作按钮点击、锁屏定时这些真机行为**没有在 CI / 当前环境实机验证**，只到代码 + 单元 / widget 测试层（Fake gateway 覆盖了调度、恢复、动作、跳转逻辑）。
 
-### 页签 3 · 组件
+### 目录页 · 组件目录
 
-不是一个「示例页」，是**主题联动的检查表**：单元测试只能证明「点得动」，证明不了「五套风格下都好看」。所有组件摆在同一个滚动流里，切主题 / 切深浅 / 切语言之后一眼就能看出哪块写死了圆角、哪块用了硬编码颜色。
+不是一个「示例页」，是**主题联动的检查表**：单元测试只能证明「点得动」，证明不了「三套预设风格下都好看」。所有组件摆在同一个滚动流里，切主题 / 切深浅 / 切语言之后一眼就能看出哪块写死了圆角、哪块用了硬编码颜色。
 
 分组：按钮、卡片、标签与选择、输入、列表行、日历、骨架屏、空状态、反馈与进度、菜单与下拉、头像、统计卡、今日摘要、底部导航 + 分页指示器、弹窗、会员、对话、工具审批、语言。
 
 两个值得注意的点：
 
 - 标签颜色传的是**色名**（`'sage'`）不是 `Color` —— 组件自己按主题取色，这样换风格时标签跟着变。
-- 「会员」「对话」「工具审批」三组是**静态样例**，用于一眼看清付费墙、审批卡、工具步骤折叠长什么样；真正跑起来的会员流程在页签 1 的页头。
+- 「会员」「对话」「工具审批」三组是**静态样例**，用于一眼看清付费墙、审批卡、工具步骤折叠长什么样；真正跑起来的会员流程在「对话」页的页头。
 
-### 页签 4 · 模板
+### 目录页 · 模板屏
 
 看的是**页面结构**，不是单个组件：搜索怎么接管页头、筛选怎么切、空态有几种、网格/日历怎么换。所有业务列表页照这个结构抄。
 
@@ -196,9 +219,9 @@ await history.attach(); // 启动时：恢复历史 + 开始自动落盘
 ### 主线 A · 低摩擦捕获：说一句话变待办
 
 **怎么操作**
-1. 切到「待办」页签，在底部输入框说一句「记一下：周五交周报」，发送。
+1. 切到「对话」页签，在底部输入框说一句「记一下：周五交周报」，发送。
 2. agent 收到后调 `add_todo` 工具 → 待办面板列表多一条 → 面板头部那行今日摘要跟着变。
-3. 这一轮结束后，助手回复落成一条**站内通知**（「通知」页签多一条，底栏角标 +1）。
+3. 这一轮结束后，助手回复落成一条**站内通知**（「对话」页签角标 +1；通知页本身暂时没有底栏入口）。
 
 **演示了底座的哪块机制**
 
@@ -265,8 +288,8 @@ agent 的 delete_todo ──┘        │
 ### 主线 C · 多入口一致：今日摘要在各入口是同一句
 
 **怎么操作**
-1. 待办页签 → 面板头部那行小字，就是今日摘要（正在做什么 / 接下来是什么 / 还剩几件）。
-2. 切到「组件」页签 → 「今日摘要」分组 → `TodayBriefCard` 卡片顶部是同一句话。
+1. 「对话」页签 → 面板头部那行小字，就是今日摘要（正在做什么 / 接下来是什么 / 还剩几件）。
+2. 「目录」页 → 「组件目录」→「今日摘要」分组 → `TodayBriefCard` 卡片顶部是同一句话。
 
 **演示了底座的哪块机制**
 
@@ -311,7 +334,7 @@ agent 的 delete_todo ──┘        │
 
 | 分区 | 项 | 说明 | 代码位置 |
 |---|---|---|---|
-| 外观 | 主题风格 | 5 套：`mono` / `swiss` / `notion` / `eInk` / `macOS` | kit 的 `SettingsScreen` |
+| 外观 | 主题风格 | 3 套：`swiss` / `eInk` / `ios26` | kit 的 `SettingsScreen` |
 | 外观 | 深浅模式 | 跟随系统 / 强制浅色 / 强制深色 | 同上 |
 | 外观 | 减少动效 | 关掉后所有转场时长归零（`motionDuration`） | 同上 |
 | 语言 | 界面语言 | 跟随系统 / 简体中文 / 繁体中文 / 英文 / 日文，**实时切换**（不用重启） | 同上 |
@@ -324,8 +347,8 @@ agent 的 delete_todo ──┘        │
 
 | 你想找的 | 它在哪 | 为什么不在设置页 |
 |---|---|---|
-| 会员 / 订阅 | 待办页签页头的「升级」（免费档）或「档位」（已付费）按钮 → 先 `queryPaywallState` 查付费墙四态，再开 `UpgradeSheet` 或给提示 | 升级入口贴着「花钱」的地方（页头显示着「剩 N 次」），比塞进设置更深 |
-| 付费墙 | 额度用尽时自动弹 `QuotaPaywall`；组件页签也有静态样例 | 付费墙只回答「为什么被挡住」，档位对比属于升级面板 —— 两段分开是刻意的 |
+| 会员 / 订阅 | 「对话」页页头的「升级」（免费档）或「档位」（已付费）按钮 → 先 `queryPaywallState` 查付费墙四态，再开 `UpgradeSheet` 或给提示 | 升级入口贴着「花钱」的地方（页头显示着「剩 N 次」），比塞进设置更深 |
+| 付费墙 | 额度用尽时自动弹 `QuotaPaywall`；组件目录也有静态样例 | 付费墙只回答「为什么被挡住」，档位对比属于升级面板 —— 两段分开是刻意的 |
 | 检查更新 | 启动时自动检查（`UpdateGate`），不是设置页里的按钮 | 更新检查不该打扰正在用 app 的人；没配 `--dart-define` 就完全不检查 |
 
 会员这块 demo 演示的是完整链路：`MembershipManager`（真 `MembershipManager` + `MembershipStore` + `UsageTracker`）+ 档位表 `demoPlanCatalog` + 商品目录 `demoProductCatalog`（高级 / 专业各月付、年付，外加专业终身；当前演示平台 `demoStorePlatform = googlePlay`）+ 假商店 `DemoBilling`（商品 id 与目录里的 Play 商店 id 对齐、价格文案来自商店、买完要验签、恢复购买是独立入口）。档位表写在代码里而不是服务器下发 —— 下发的话额度上限能被随便改。
@@ -368,17 +391,19 @@ agent 的 delete_todo ──┘        │
 | 文件 | 内容 |
 |---|---|
 | `apps/demo/lib/main.dart` | 根：设置状态 + 路由 + `PushService` + `NotificationService`（启动恢复提醒计划），交给 `Ios26AppShell` 定主题/语言 |
-| `apps/demo/lib/app_router.dart` | 四个页签的分支 + 设置页 + 提醒页的路由 |
+| `apps/demo/lib/app_router.dart` | 页签的分支 + 组件目录 / 模板屏 / 通知 / 设置 / 提醒页的路由 |
 | `apps/demo/lib/home_shell.dart` | 底栏 + 返回键三段语义 |
 | `apps/demo/lib/demo_store.dart` | 全局状态（设置 + 站内消息 + 待办 + 会员 + AI 同意 + 未读数） |
 | `apps/demo/lib/todo/todo_store.dart` | 业务数据与业务动作（`add` / `complete` / `reschedule` / `remove` / `summary` + `changes` 变化流） |
 | `apps/demo/lib/todo/todo_skill.dart` | agent 的 skill 定义与三个工具 |
 | `apps/demo/lib/todo/todo_actions.dart` | 契约动作表（Flutter 端实现） |
-| `apps/demo/lib/todo/todo_chat_page.dart` | 页签 1：待办 + 对话 + 单条提醒 / 完成 |
-| `apps/demo/lib/notifications/notification_page.dart` · `notification_permission_card.dart` | 页签 2：消息中心 + 通知权限引导卡 |
+| `apps/demo/lib/showcase/showcase_page.dart` | 页签 1：示例页（记账 app 首页） |
+| `apps/demo/lib/catalog/catalog_page.dart` | 页签 4：组件与模板的索引页 |
+| `apps/demo/lib/todo/todo_chat_page.dart` | 页签 2：待办 + 对话 + 单条提醒 / 完成 |
+| `apps/demo/lib/notifications/notification_page.dart` · `notification_permission_card.dart` | 消息中心 + 通知权限引导卡（暂时下线，无底栏入口） |
 | `apps/demo/lib/deep_link_routes.dart` | 深链路由表白名单 + `AppDeepLink` payload 生成 / 解析 + 通知点击入口 |
-| `apps/demo/lib/gallery/gallery_page.dart` | 页签 3：组件目录 |
-| `apps/demo/lib/templates/templates_page.dart` | 页签 4：列表/表单模板 |
+| `apps/demo/lib/gallery/gallery_page.dart` | 组件目录（从目录页进去） |
+| `apps/demo/lib/templates/templates_page.dart` | 模板屏（从目录页进去） |
 | `apps/demo/lib/onboarding/onboarding_gate.dart` · `onboarding/demo_onboarding.dart` | 首次启动引导闸门与内容（四语言） |
 | `apps/demo/lib/reminder/reminder_page.dart` | 每日提醒设置页（权限卡 + 时间点增删撤销） |
 | `apps/demo/lib/platform/notification_service.dart` | 本地通知总编排：权限 / 调度 / 点击跳转 / 动作按钮 / 推送弹系统通知 |
@@ -392,7 +417,7 @@ agent 的 delete_todo ──┘        │
 | `apps/demo/lib/demo_billing.dart` | 假商店（商品与 `demoProductCatalog` 的 Play 条目对齐） |
 | `apps/demo/lib/demo_membership.dart` | demo 档位表 + 商品目录（逻辑商品 / Play 与 App Store 商店 id）+ 假商店平台 |
 | `kit-membership/lib/src/paywall_state.dart` | 付费墙四态 `buildPaywallState` / `queryPaywallState`（纯 Dart，UI 直接照状态渲染） |
-| `apps/demo/lib/theme/ios26_theme.dart` · `ios26_app_shell.dart` | demo 自带的 iOS26 主题与外壳（挂在 `macOS` 风格位上） |
+| `apps/demo/lib/theme/ios26_theme.dart` · `ios26_app_shell.dart` | demo 的 iOS26 外壳（使用底座 `ThemeStyle.ios26` 预设 + `LiquidGlassBackdrop`） |
 | `apps/demo/contract/actions.json` | 跨端契约（两端共享的黄金样例） |
 | `apps/demo/test/` | 钉住行为的单测（见下） |
 | `apps/demo/main_tour.dart` | 临时巡检入口：把主要页面逐个截图落盘（跑完即可删） |

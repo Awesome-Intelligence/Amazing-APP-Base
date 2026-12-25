@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/kit_theme.dart';
+import '../../theme/motion.dart';
 
 /// 骨架占位 —— 符合 M3 规范。
 ///
@@ -12,11 +13,7 @@ import '../../theme/kit_theme.dart';
 /// 每个占位块各自跑一个 `AnimationController`。它们在同一帧里启动，视觉上同步；
 /// 真要严格对齐得在外面共享一个动画，但骨架屏总共活几百毫秒，不值得。
 class _PulseBox extends StatefulWidget {
-  const _PulseBox({
-    this.width,
-    required this.height,
-    this.borderRadius,
-  });
+  const _PulseBox({this.width, required this.height, this.borderRadius});
 
   /// null = 撑满可用宽度。
   final double? width;
@@ -37,14 +34,16 @@ class _PulseBoxState extends State<_PulseBox>
     value: 0,
   );
 
-  late final Animation<double> _opacity = Tween<double>(begin: 1, end: 0.55)
-      .animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+  late final Animation<double> _opacity = Tween<double>(
+    begin: 1,
+    end: 0.55,
+  ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // 无障碍开关可能在运行时被改（设置页），所以放 didChangeDependencies 而不是 initState。
-    if (KitTheme.reducedMotionOf(context)) {
+    // 无障碍开关 / 主题风格可能在运行时被改（设置页），所以放 didChangeDependencies 而不是 initState。
+    if (motionDisabled(context)) {
       _controller.stop();
       // 同样停在 begin 端（全亮）：静止的实心灰块比一块半透明更清楚。
       _controller.value = 0;
@@ -93,10 +92,10 @@ class SkeletonTextLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _PulseBox(
-        width: width,
-        height: lineHeight,
-        borderRadius: themedCorner(context, cornerRadius),
-      );
+    width: width,
+    height: lineHeight,
+    borderRadius: themedCorner(context, cornerRadius),
+  );
 }
 
 /// 骨架圆角矩形 —— 替代各种内容块。
@@ -114,10 +113,10 @@ class SkeletonRect extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _PulseBox(
-        width: width,
-        height: boxHeight,
-        borderRadius: themedCorner(context, cornerRadius),
-      );
+    width: width,
+    height: boxHeight,
+    borderRadius: themedCorner(context, cornerRadius),
+  );
 }
 
 /// 骨架圆形头像。
@@ -128,10 +127,10 @@ class SkeletonCircle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _PulseBox(
-        width: circleSize,
-        height: circleSize,
-        borderRadius: BorderRadius.circular(circleSize / 2),
-      );
+    width: circleSize,
+    height: circleSize,
+    borderRadius: BorderRadius.circular(circleSize / 2),
+  );
 }
 
 /// 骨架列表项：头像 + 两行文字。
@@ -150,12 +149,15 @@ class SkeletonListItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+      padding: themedInsets(
+        context,
+        const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+      ),
       child: Row(
         children: [
           if (showAvatar) ...[
             SkeletonCircle(circleSize: avatarSize),
-            const SizedBox(width: 12),
+            SizedBox(width: themedSpace(context, 12)),
           ],
           Expanded(
             child: Column(
@@ -163,7 +165,7 @@ class SkeletonListItem extends StatelessWidget {
               children: [
                 const SkeletonTextLine(lineHeight: 14),
                 if (showSubtitle) ...[
-                  const SizedBox(height: 8),
+                  SizedBox(height: themedSpace(context, 8)),
                   const SkeletonTextLine(lineHeight: 12, width: 120),
                 ],
               ],
@@ -191,7 +193,7 @@ class SkeletonCard extends StatelessWidget {
     final tokens = KitTheme.of(context);
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(cardPadding),
+      padding: themedInsets(context, EdgeInsets.all(cardPadding)),
       decoration: BoxDecoration(
         color: tokens.colorScheme.surfaceContainerLow,
         borderRadius: tokens.shapes.medium,
@@ -232,7 +234,7 @@ class _ChipRowSkeleton extends StatelessWidget {
     return Row(
       children: [
         for (var i = 0; i < count; i++) ...[
-          if (i > 0) const SizedBox(width: 8),
+          if (i > 0) SizedBox(width: themedSpace(context, 8)),
           SkeletonRect(width: chipWidth, boxHeight: 32, cornerRadius: 16),
         ],
       ],
@@ -251,17 +253,20 @@ class SkeletonListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: themedInsets(
+        context,
+        const EdgeInsets.symmetric(horizontal: 16),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SkeletonRect(boxHeight: 56, cornerRadius: 28),
-          const SizedBox(height: 16),
+          SizedBox(height: themedSpace(context, 16)),
           const _ChipRowSkeleton(),
-          const SizedBox(height: 16),
+          SizedBox(height: themedSpace(context, 16)),
           for (var i = 0; i < itemCount; i++)
             Padding(
-              padding: const EdgeInsets.only(bottom: 12),
+              padding: themedInsets(context, const EdgeInsets.only(bottom: 12)),
               child: SkeletonGridItem(itemHeight: 100),
             ),
         ],
@@ -281,14 +286,17 @@ class SkeletonAvatarList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: themedInsets(
+        context,
+        const EdgeInsets.symmetric(horizontal: 16),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SkeletonRect(boxHeight: 56, cornerRadius: 28),
-          const SizedBox(height: 12),
+          SizedBox(height: themedSpace(context, 12)),
           const _ChipRowSkeleton(count: 5, chipWidth: 55),
-          const SizedBox(height: 12),
+          SizedBox(height: themedSpace(context, 12)),
           for (var i = 0; i < itemCount; i++) const SkeletonListItem(),
         ],
       ),
@@ -307,24 +315,27 @@ class SkeletonTextCardList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: themedInsets(
+        context,
+        const EdgeInsets.symmetric(horizontal: 16),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Center(child: SkeletonTextLine(width: 150, lineHeight: 24)),
-          const SizedBox(height: 16),
+          SizedBox(height: themedSpace(context, 16)),
           const _ChipRowSkeleton(count: 5, chipWidth: 50),
-          const SizedBox(height: 16),
+          SizedBox(height: themedSpace(context, 16)),
           for (var i = 0; i < itemCount; i++)
             Padding(
-              padding: const EdgeInsets.only(bottom: 12),
+              padding: themedInsets(context, const EdgeInsets.only(bottom: 12)),
               child: SkeletonCard(
-                children: const [
-                  SkeletonTextLine(width: 120, lineHeight: 12),
-                  SizedBox(height: 8),
-                  SkeletonTextLine(),
-                  SizedBox(height: 4),
-                  SkeletonTextLine(width: 200),
+                children: [
+                  const SkeletonTextLine(width: 120, lineHeight: 12),
+                  SizedBox(height: themedSpace(context, 8)),
+                  const SkeletonTextLine(),
+                  SizedBox(height: themedSpace(context, 4)),
+                  const SkeletonTextLine(width: 200),
                 ],
               ),
             ),
@@ -345,40 +356,40 @@ class SkeletonDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
+      padding: themedInsets(context, const EdgeInsets.all(16)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SkeletonRect(boxHeight: 120),
-          const SizedBox(height: 16),
-          const SkeletonCard(
+          SizedBox(height: themedSpace(context, 16)),
+          SkeletonCard(
             children: [
-              SkeletonTextLine(),
-              SizedBox(height: 4),
-              SkeletonTextLine(width: 200),
+              const SkeletonTextLine(),
+              SizedBox(height: themedSpace(context, 4)),
+              const SkeletonTextLine(width: 200),
             ],
           ),
-          const SizedBox(height: 16),
-          const SkeletonCard(
+          SizedBox(height: themedSpace(context, 16)),
+          SkeletonCard(
             children: [
-              SkeletonTextLine(width: 60, lineHeight: 12),
-              SizedBox(height: 8),
-              _ChipRowSkeleton(chipWidth: 70),
+              const SkeletonTextLine(width: 60, lineHeight: 12),
+              SizedBox(height: themedSpace(context, 8)),
+              const _ChipRowSkeleton(chipWidth: 70),
             ],
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: themedSpace(context, 16)),
           SkeletonCard(
             children: [
               const SkeletonTextLine(width: 80, lineHeight: 14),
-              const SizedBox(height: 8),
+              SizedBox(height: themedSpace(context, 8)),
               for (var i = 0; i < childItemCount; i++)
                 SizedBox(
                   height: 48,
                   child: Row(
-                    children: const [
-                      SkeletonCircle(circleSize: 24),
-                      SizedBox(width: 12),
-                      Expanded(child: SkeletonTextLine()),
+                    children: [
+                      const SkeletonCircle(circleSize: 24),
+                      SizedBox(width: themedSpace(context, 12)),
+                      const Expanded(child: SkeletonTextLine()),
                     ],
                   ),
                 ),

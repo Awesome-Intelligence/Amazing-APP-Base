@@ -5,8 +5,10 @@ import 'package:demo/demo_store.dart';
 import 'package:demo/main.dart';
 import 'package:demo/platform/app_storage.dart';
 import 'package:demo/platform/reminder_schedule_store.dart';
+import 'package:demo/todo/todo_chat_page.dart';
 import 'package:demo/todo/todo_store.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:kit/kit.dart';
 import 'package:kit/kit_io.dart';
 import 'package:kit/kit_ui.dart';
@@ -16,16 +18,16 @@ import 'package:material_ui/material_ui.dart';
 /// 数据落盘往返：同一份存储重建 store 实例 = 杀掉 app 重开。
 void main() {
   DemoStore storeOf(AppStorage storage, {AppSettings? settings}) => DemoStore(
-        initialSettings: settings ?? const AppSettings(),
-        onboarding: StorageBackedOnboardingStore(storage.onboarding),
-        notifications: NotificationStore(storage.notifications),
-        todos: TodoStore(storage.todos),
-        membershipManager: mship.MembershipManager(
-          catalog: demoPlanCatalog,
-          store: mship.MembershipStore(storage.membership),
-          usage: mship.UsageTracker(storage.membershipUsage),
-        ),
-      );
+    initialSettings: settings ?? const AppSettings(),
+    onboarding: StorageBackedOnboardingStore(storage.onboarding),
+    notifications: NotificationStore(storage.notifications),
+    todos: TodoStore(storage.todos),
+    membershipManager: mship.MembershipManager(
+      catalog: demoPlanCatalog,
+      store: mship.MembershipStore(storage.membership),
+      usage: mship.UsageTracker(storage.membershipUsage),
+    ),
+  );
 
   group('往返恢复（内存后端，重建 store 实例模拟重启）', () {
     test('待办：新增 / 删除后新实例读回一致', () async {
@@ -60,17 +62,18 @@ void main() {
       expect((await TodoStore(storage.todos).list()).single.remindAt, later);
 
       await TodoStore(storage.todos).reschedule(todo.id, null);
-      expect((await TodoStore(storage.todos).list()).single.hasReminder, isFalse);
+      expect(
+        (await TodoStore(storage.todos).list()).single.hasReminder,
+        isFalse,
+      );
     });
 
     test('提醒计划：保存 / 关闭开关后新实例读回一致', () async {
       final storage = AppStorage.memory();
-      await ReminderScheduleStore(storage.reminders).save(
-        ReminderSchedule(minutesOfDay: [540, 1260])..enabled = false,
-      );
+      await ReminderScheduleStore(storage.reminders)
+          .save(ReminderSchedule(minutesOfDay: [540, 1260])..enabled = false);
 
-      final restored =
-          await ReminderScheduleStore(storage.reminders).load();
+      final restored = await ReminderScheduleStore(storage.reminders).load();
       expect(restored.minutesOfDay, [540, 1260]);
       expect(restored.enabled, isFalse);
     });
@@ -109,7 +112,8 @@ void main() {
       await StorageBackedOnboardingStore(storage.onboarding)
           .complete(demoAppVersion);
 
-      final restored = await StorageBackedOnboardingStore(storage.onboarding).load();
+      final restored = await StorageBackedOnboardingStore(storage.onboarding)
+          .load();
       expect(restored.isCompleted(demoAppVersion), isTrue);
       expect(restored.isCompleted('9.9.9'), isFalse);
     });
@@ -168,10 +172,10 @@ void main() {
       final n = await NotificationStore(first.notifications)
           .add(title: '助手回复完成', body: '好的');
       await NotificationStore(first.notifications).markRead(n.id);
-      await StorageBackedOnboardingStore(first.onboarding).complete(demoAppVersion);
-      await ReminderScheduleStore(first.reminders).save(
-        ReminderSchedule(minutesOfDay: [540, 1260])..enabled = false,
-      );
+      await StorageBackedOnboardingStore(first.onboarding)
+          .complete(demoAppVersion);
+      await ReminderScheduleStore(first.reminders)
+          .save(ReminderSchedule(minutesOfDay: [540, 1260])..enabled = false);
       final membership = storeOf(first).membership;
       await membership.activate('pro');
       await membership.consume('ai');
@@ -182,12 +186,14 @@ void main() {
       final todo = (await TodoStore(second.todos).list()).single;
       expect(todo.title, '写周报');
       expect(todo.remindAt, remindAt);
-      final notifications = await NotificationStore(second.notifications).list();
+      final notifications = await NotificationStore(second.notifications)
+          .list();
       expect(notifications.single.title, '助手回复完成');
       expect(notifications.single.read, isTrue);
       expect(
-        (await StorageBackedOnboardingStore(second.onboarding).load())
-            .isCompleted(demoAppVersion),
+        (await StorageBackedOnboardingStore(
+          second.onboarding,
+        ).load()).isCompleted(demoAppVersion),
         isTrue,
       );
       final schedule = await ReminderScheduleStore(second.reminders).load();
@@ -218,18 +224,21 @@ void main() {
       // 通知：坏 JSON 文件被跳过。
       await NotificationStore(storage.notifications)
           .add(title: '好通知', body: '内容');
-      final notifDir = Directory('${dir.path}${Platform.pathSeparator}notifications');
+      final notifDir = Directory(
+        '${dir.path}${Platform.pathSeparator}notifications',
+      );
       await File('${notifDir.path}${Platform.pathSeparator}broken.json')
           .writeAsString('[{]');
-      final notifications =
-          await NotificationStore(storage.notifications).list();
+      final notifications = await NotificationStore(storage.notifications)
+          .list();
       expect(notifications.map((n) => n.title), ['好通知']);
 
       // 引导 / 会员：整份 JSON 坏了回默认值，不抛异常。
       await storage.onboarding.write('坏数据{{{');
       expect(
-        (await StorageBackedOnboardingStore(storage.onboarding).load())
-            .completedVersion,
+        (await StorageBackedOnboardingStore(
+          storage.onboarding,
+        ).load()).completedVersion,
         isNull,
       );
       await storage.membership.write('not json');
@@ -244,7 +253,8 @@ void main() {
 
   testWidgets('杀掉 app 重开：待办 / 引导 / 会员 / 通知都还在', (tester) async {
     final storage = AppStorage.memory();
-    await StorageBackedOnboardingStore(storage.onboarding).complete(demoAppVersion);
+    await StorageBackedOnboardingStore(storage.onboarding)
+        .complete(demoAppVersion);
 
     // 第一次启动：添加一条待办。
     await tester.pumpWidget(
@@ -254,6 +264,7 @@ void main() {
           settings: const AppSettings(language: AppLanguage.chinese),
         ),
         storage: storage,
+        initialLocation: '/todo',
       ),
     );
     await tester.pumpAndSettle();
@@ -291,20 +302,28 @@ void main() {
       settings: const AppSettings(language: AppLanguage.chinese),
     );
     await tester.pumpWidget(
-      DemoApp(
-        store: secondStore,
-        storage: storage,
-      ),
+      DemoApp(store: secondStore, storage: storage, initialLocation: '/todo'),
     );
     await tester.pumpAndSettle();
 
     expect(find.text('重启后还在'), findsOneWidget, reason: '待办应从磁盘恢复');
-    expect(find.textContaining('剩 100 次'), findsOneWidget, reason: '会员档位应从磁盘恢复');
-    expect(find.byType(FeatureIntroSheet), findsNothing, reason: '引导完成状态应从磁盘恢复');
+    expect(
+      find.textContaining('剩 100 次'),
+      findsOneWidget,
+      reason: '会员档位应从磁盘恢复',
+    );
+    expect(
+      find.byType(FeatureIntroSheet),
+      findsNothing,
+      reason: '引导完成状态应从磁盘恢复',
+    );
     expect(secondStore.unread, 0, reason: '已读状态重启后应保留（未读归零）');
     expect(secondStore.items.single.read, isTrue);
 
-    await tester.tap(find.text('通知'));
+    // 通知页不再有底栏入口（页签下线），走路由进。
+    GoRouter.of(
+      tester.element(find.byType(TodoChatPage)),
+    ).go('/notifications');
     await tester.pumpAndSettle();
     expect(find.text('持久通知'), findsOneWidget, reason: '通知应从磁盘恢复');
   });

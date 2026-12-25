@@ -79,6 +79,7 @@ class DemoApp extends StatefulWidget {
     this.notificationGateway,
     this.timezoneLocation,
     this.backupFiles,
+    this.initialLocation,
   });
 
   /// 塞一个自己的 [DemoStore] 进来（测试断言设置变化时用）。
@@ -109,6 +110,11 @@ class DemoApp extends StatefulWidget {
   /// 测试注入的备份文件读写网关；null 时按平台建（原生通道 / Web 下载）。
   final BackupFileGateway? backupFiles;
 
+  /// 启动落在哪个路由。null = 第一个页签（示例页）。
+  ///
+  /// 测试要直接看某个页签时用它，省得先点一遍底栏。
+  final String? initialLocation;
+
   @override
   State<DemoApp> createState() => _DemoAppState();
 }
@@ -120,7 +126,8 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
       widget.chatStorage ?? _storage.chatHistory;
   late final DemoStore _store = widget.store ?? _buildStore();
   Future<void> Function()? _disposeOwnedBilling;
-  late final BillingProvider _billing = widget.billing ??
+  late final BillingProvider _billing =
+      widget.billing ??
       createDemoBilling(onDispose: (d) => _disposeOwnedBilling = d);
   late final BackupFileGateway _backupFiles =
       widget.backupFiles ?? createBackupFileGateway();
@@ -145,21 +152,22 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
     notificationService: _notifications,
     storage: _storage,
     backupFiles: _backupFiles,
+    initialLocation: widget.initialLocation,
   );
 
   DemoStore _buildStore() => DemoStore(
-        onboarding: StorageBackedOnboardingStore(_storage.onboarding),
-        notifications: NotificationStore(_storage.notifications),
-        todos: TodoStore(_storage.todos),
-        membershipManager: MembershipManager(
-          catalog: demoPlanCatalog,
-          store: MembershipStore(_storage.membership),
-          usage: UsageTracker(_storage.membershipUsage),
-          productCatalog: demoProductCatalog,
-          platform: demoStorePlatform,
-        ),
-        aiConsent: AiConsentController(_storage.aiConsent),
-      );
+    onboarding: StorageBackedOnboardingStore(_storage.onboarding),
+    notifications: NotificationStore(_storage.notifications),
+    todos: TodoStore(_storage.todos),
+    membershipManager: MembershipManager(
+      catalog: demoPlanCatalog,
+      store: MembershipStore(_storage.membership),
+      usage: UsageTracker(_storage.membershipUsage),
+      productCatalog: demoProductCatalog,
+      platform: demoStorePlatform,
+    ),
+    aiConsent: AiConsentController(_storage.aiConsent),
+  );
 
   /// 上次落盘的值 —— 只有设置变了才写盘（收到一条通知不用写）。
   AppSettings _persisted = const AppSettings();
@@ -180,7 +188,8 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     // 配置信号：注入假运行时（测试）或给了 API Key 才算「已配置」。
     _store.aiAvailability.update(
-      configured: widget.agentRuntime != null ||
+      configured:
+          widget.agentRuntime != null ||
           const String.fromEnvironment('ANTHROPIC_API_KEY').isNotEmpty,
     );
     _store.addListener(_onStoreChanged);

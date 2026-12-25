@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../settings/app_language.dart';
 import '../settings/theme_enums.dart';
+import 'theme_style_labels.dart';
 
 /// 底座内置文案。
 ///
@@ -63,28 +64,26 @@ abstract class KitStrings {
   /// 用 `switch` 而不是 Map：新增风格时编译期就报错，不会静默漏一条导致
   /// 下拉选项和枚举错位（错位了 `selectedIndex` 就指错人）。
   String themeStyleName(ThemeStyle style) => switch (style) {
-        ThemeStyle.mono => 'Mono',
-        ThemeStyle.swiss => 'Swiss',
-        ThemeStyle.notion => 'Notion',
-        ThemeStyle.eInk => 'E-Ink',
-        ThemeStyle.macOS => 'macOS',
-      };
+    ThemeStyle.swiss => 'Swiss',
+    ThemeStyle.eInk => 'E-Ink',
+    ThemeStyle.ios26 => 'iOS 26',
+  };
 
   /// 外观模式的显示名。枚举顺序 = 设置页选项顺序。
   String appearanceModeName(AppearanceMode mode) => switch (mode) {
-        AppearanceMode.system => followSystem,
-        AppearanceMode.light => lightMode,
-        AppearanceMode.dark => darkMode,
-      };
+    AppearanceMode.system => followSystem,
+    AppearanceMode.light => lightMode,
+    AppearanceMode.dark => darkMode,
+  };
 
   /// 语言选项的显示名。枚举顺序 = 设置页选项顺序。
   String languageName(AppLanguage language) => switch (language) {
-        AppLanguage.system => followSystem,
-        AppLanguage.chinese => languageChinese,
-        AppLanguage.traditionalChinese => languageTraditionalChinese,
-        AppLanguage.english => languageEnglish,
-        AppLanguage.japanese => languageJapanese,
-      };
+    AppLanguage.system => followSystem,
+    AppLanguage.chinese => languageChinese,
+    AppLanguage.traditionalChinese => languageTraditionalChinese,
+    AppLanguage.english => languageEnglish,
+    AppLanguage.japanese => languageJapanese,
+  };
 
   /// 搜索框。
   String get searchHint;
@@ -208,11 +207,11 @@ abstract class KitStrings {
 
   /// 按语言偏好取文案。[AppLanguage.system] 落中文（与「默认资源是中文」一致）。
   static KitStrings forLanguage(AppLanguage language) => switch (language) {
-        AppLanguage.english => english,
-        AppLanguage.traditionalChinese => traditionalChinese,
-        AppLanguage.japanese => japanese,
-        AppLanguage.system || AppLanguage.chinese => chinese,
-      };
+    AppLanguage.english => english,
+    AppLanguage.traditionalChinese => traditionalChinese,
+    AppLanguage.japanese => japanese,
+    AppLanguage.system || AppLanguage.chinese => chinese,
+  };
 
   /// 简体中文（默认）。
   static const KitStrings chinese = _ZhStrings();
@@ -305,13 +304,8 @@ class _ZhStrings extends KitStrings {
   String get languageJapanese => '日本語';
 
   @override
-  String themeStyleName(ThemeStyle style) => switch (style) {
-        ThemeStyle.mono => '单色',
-        ThemeStyle.swiss => '瑞士',
-        ThemeStyle.notion => '文档',
-        ThemeStyle.eInk => '电子纸',
-        ThemeStyle.macOS => '毛玻璃',
-      };
+  String themeStyleName(ThemeStyle style) =>
+      localizedThemeStyleName(style, AppLanguage.chinese);
 
   @override
   String get searchHint => '搜索...';
@@ -435,7 +429,8 @@ class _ZhStrings extends KitStrings {
   @override
   String quotaContactMessage(int limit) => '当前档位最多保存 $limit 位人脉，升级后可以添加更多人脉。';
   @override
-  String quotaAiMessage(int limit) => '今天的 AI 次数已用完（当前档位每天 $limit 次），升级后可用更多次数。';
+  String quotaAiMessage(int limit) =>
+      '今天的 AI 次数已用完（当前档位每天 $limit 次），升级后可用更多次数。';
 
   @override
   String get onboardingSkip => '跳过';
@@ -459,7 +454,8 @@ class _ZhStrings extends KitStrings {
   @override
   String get updateSkipVersion => '跳过此版本';
   @override
-  String updateVersionLine(String current, String latest) => '当前 $current → 最新 $latest';
+  String updateVersionLine(String current, String latest) =>
+      '当前 $current → 最新 $latest';
 
   @override
   String get clearAll => '清除全部';
@@ -555,13 +551,8 @@ class _EnStrings extends KitStrings {
   String get languageJapanese => 'Japanese';
 
   @override
-  String themeStyleName(ThemeStyle style) => switch (style) {
-        ThemeStyle.mono => 'Mono',
-        ThemeStyle.swiss => 'Swiss',
-        ThemeStyle.notion => 'Notion',
-        ThemeStyle.eInk => 'E-Ink',
-        ThemeStyle.macOS => 'Vibrancy',
-      };
+  String themeStyleName(ThemeStyle style) =>
+      localizedThemeStyleName(style, AppLanguage.english);
 
   @override
   String get searchHint => 'Search...';
@@ -598,7 +589,8 @@ class _EnStrings extends KitStrings {
   String timeMinutesAgo(int minutes) =>
       minutes == 1 ? '1 minute ago' : '$minutes minutes ago';
   @override
-  String timeHoursAgo(int hours) => hours == 1 ? '1 hour ago' : '$hours hours ago';
+  String timeHoursAgo(int hours) =>
+      hours == 1 ? '1 hour ago' : '$hours hours ago';
   @override
   String timeDaysAgo(int days) => days == 1 ? '1 day ago' : '$days days ago';
 
@@ -799,13 +791,8 @@ class _ZhHantStrings extends _ZhStrings {
   String get languageChinese => '簡體中文';
 
   @override
-  String themeStyleName(ThemeStyle style) => switch (style) {
-        ThemeStyle.mono => '單色',
-        ThemeStyle.swiss => '瑞士',
-        ThemeStyle.notion => '文件',
-        ThemeStyle.eInk => '電子紙',
-        ThemeStyle.macOS => '毛玻璃',
-      };
+  String themeStyleName(ThemeStyle style) =>
+      localizedThemeStyleName(style, AppLanguage.traditionalChinese);
 
   @override
   String get searchHint => '搜尋...';
@@ -898,7 +885,8 @@ class _ZhHantStrings extends _ZhStrings {
   @override
   String quotaContactMessage(int limit) => '當前檔位最多儲存 $limit 位聯絡人，升級後可以新增更多聯絡人。';
   @override
-  String quotaAiMessage(int limit) => '今天的 AI 次數已用完（當前檔位每天 $limit 次），升級後可用更多次數。';
+  String quotaAiMessage(int limit) =>
+      '今天的 AI 次數已用完（當前檔位每天 $limit 次），升級後可用更多次數。';
 
   @override
   String get onboardingSkip => '跳過';
@@ -917,7 +905,8 @@ class _ZhHantStrings extends _ZhStrings {
   @override
   String get updateSkipVersion => '跳過此版本';
   @override
-  String updateVersionLine(String current, String latest) => '當前 $current → 最新 $latest';
+  String updateVersionLine(String current, String latest) =>
+      '當前 $current → 最新 $latest';
   @override
   String removeFilter(String label) => '移除篩選 $label';
   @override
@@ -1004,13 +993,8 @@ class _JaStrings extends KitStrings {
   String get languageJapanese => '日本語';
 
   @override
-  String themeStyleName(ThemeStyle style) => switch (style) {
-        ThemeStyle.mono => 'モノ',
-        ThemeStyle.swiss => 'スイス',
-        ThemeStyle.notion => 'Notion',
-        ThemeStyle.eInk => 'E-Ink',
-        ThemeStyle.macOS => 'Vibrancy',
-      };
+  String themeStyleName(ThemeStyle style) =>
+      localizedThemeStyleName(style, AppLanguage.japanese);
 
   @override
   String get searchHint => '検索...';
@@ -1122,11 +1106,14 @@ class _JaStrings extends KitStrings {
   @override
   String get quotaUpgrade => 'プレミアムを見る';
   @override
-  String quotaGoalMessage(int limit) => '現在のプランでは目標を $limit 件まで保存できます。アップグレードするとさらに作成できます。';
+  String quotaGoalMessage(int limit) =>
+      '現在のプランでは目標を $limit 件まで保存できます。アップグレードするとさらに作成できます。';
   @override
-  String quotaContactMessage(int limit) => '現在のプランでは連絡先を $limit 件まで保存できます。アップグレードするとさらに追加できます。';
+  String quotaContactMessage(int limit) =>
+      '現在のプランでは連絡先を $limit 件まで保存できます。アップグレードするとさらに追加できます。';
   @override
-  String quotaAiMessage(int limit) => '本日の AI 利用回数を使い切りました（現在のプランでは 1 日 $limit 回）。アップグレードするとさらに利用できます。';
+  String quotaAiMessage(int limit) =>
+      '本日の AI 利用回数を使い切りました（現在のプランでは 1 日 $limit 回）。アップグレードするとさらに利用できます。';
 
   @override
   String get onboardingSkip => 'スキップ';
@@ -1149,7 +1136,8 @@ class _JaStrings extends KitStrings {
   @override
   String get updateSkipVersion => 'このバージョンをスキップ';
   @override
-  String updateVersionLine(String current, String latest) => '現在 $current → 最新 $latest';
+  String updateVersionLine(String current, String latest) =>
+      '現在 $current → 最新 $latest';
   @override
   String get clearAll => 'すべてクリア';
   @override
@@ -1164,7 +1152,11 @@ class _JaStrings extends KitStrings {
 
 /// 文案作用域。没套作用域时用中文，单测/预览不用额外配置。
 class KitStringsScope extends InheritedWidget {
-  const KitStringsScope({super.key, required this.strings, required super.child});
+  const KitStringsScope({
+    super.key,
+    required this.strings,
+    required super.child,
+  });
 
   final KitStrings strings;
 
@@ -1173,5 +1165,6 @@ class KitStringsScope extends InheritedWidget {
       KitStrings.chinese;
 
   @override
-  bool updateShouldNotify(KitStringsScope oldWidget) => strings != oldWidget.strings;
+  bool updateShouldNotify(KitStringsScope oldWidget) =>
+      strings != oldWidget.strings;
 }

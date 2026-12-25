@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:kit_membership/membership.dart';
 
 import '../../i18n/kit_strings.dart';
+import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import '../components/buttons.dart';
 import '../components/cards.dart';
@@ -60,7 +61,10 @@ class UpgradeSheet extends StatelessWidget {
           maxHeight: MediaQuery.sizeOf(context).height * 0.9,
         ),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          padding: themedInsets(
+            context,
+            const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          ),
           child: Center(
             child: ConstrainedBox(
               // 桌面窗口 / 平板横屏下不铺满整条边 —— 一行文本拉太长很难读。
@@ -75,7 +79,7 @@ class UpgradeSheet extends StatelessWidget {
                         color: tokens.colorScheme.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: themedSpace(context, 12)),
                   ],
                   for (var i = 0; i < options.length; i++) ...[
                     _PlanCard(
@@ -83,7 +87,7 @@ class UpgradeSheet extends StatelessWidget {
                       isCurrent: options[i].plan.id == currentPlanId,
                       onPurchase: () => onPurchase(options[i].plan.id),
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: themedSpace(context, 12)),
                   ],
                   TextActionButton(
                     text: strings.membershipRestore,
@@ -124,7 +128,9 @@ class UpgradeSheet extends StatelessWidget {
       elevation: 0,
       shape: RoundedRectangleBorder(
         // 只圆上面两个角：全圆角会让底部两角翘起来、露出底色。
-        borderRadius: BorderRadius.vertical(top: tokens.shapes.extraLarge.topLeft),
+        borderRadius: BorderRadius.vertical(
+          top: tokens.shapes.extraLarge.topLeft,
+        ),
       ),
       builder: (_) => UpgradeSheet(
         options: options,
@@ -160,27 +166,35 @@ class _PlanCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(option.title, style: tokens.textTheme.titleMedium),
-          const SizedBox(height: 2),
+          SizedBox(height: themedSpace(context, 2)),
           Text(
             option.price,
             style: tokens.textTheme.bodyMedium?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
           ),
-          if (option.features.isNotEmpty) const SizedBox(height: 8),
+          if (option.features.isNotEmpty)
+            SizedBox(height: themedSpace(context, 8)),
           // 权益一条挨着一条会挤成一段话；给 6px 让每条权益自成一行。
           for (final feature in option.features)
             Padding(
-              padding: const EdgeInsets.only(bottom: 6),
+              padding: themedInsets(context, const EdgeInsets.only(bottom: 6)),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // 图标比正文稍高一点会显得浮起来，往下压 1px 对齐首行文字基线。
                   Padding(
-                    padding: const EdgeInsets.only(top: 1),
-                    child: Icon(Icons.check, size: 16, color: scheme.primary),
+                    padding: themedInsets(
+                      context,
+                      const EdgeInsets.only(top: 1),
+                    ),
+                    child: Icon(
+                      themedIcon(context, Icons.check),
+                      size: 16,
+                      color: scheme.primary,
+                    ),
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: themedSpace(context, 8)),
                   Expanded(
                     child: Text(
                       feature.value.isEmpty
@@ -192,7 +206,7 @@ class _PlanCard extends StatelessWidget {
                 ],
               ),
             ),
-          const SizedBox(height: 8),
+          SizedBox(height: themedSpace(context, 8)),
           PrimaryButton(
             text: isCurrent
                 ? strings.membershipCurrentPlan

@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' show Color;
 
-import 'package:material_ui/material_ui.dart' show FontWeight;
+import 'package:material_ui/material_ui.dart' show ColorScheme, FontWeight;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kit/kit.dart';
 import 'package:kit/kit_ui.dart';
@@ -27,7 +27,7 @@ double _contrast(Color a, Color b) {
 /// 这些断言对着色板源文件写死期望值 —— 如果哪天有人手改了色板，
 /// 这里会立刻红，而不是等上线发现「颜色淡了一点」。
 void main() {
-  group('五套预设 tokens', () {
+  group('三套预设 tokens', () {
     test('每套风格明暗都能造，风格与明暗标记正确', () {
       for (final style in ThemeStyle.values) {
         final light = tokensFor(style, false);
@@ -42,55 +42,71 @@ void main() {
     });
 
     test('色值逐项一致（抽查各风格）', () {
-      // Mono.primaryLight
-      expect(monoThemeTokens(false).colorScheme.primary, const Color(0xFF1D1915));
-      // Mono.surface 与 background 在 Mono 里同值
-      expect(monoThemeTokens(false).extras.background, const Color(0xFFFDFAF6));
-      // EInk.primaryLight 是 `= ink` 别名，验证别名解析没丢
-      expect(eInkThemeTokens(false).colorScheme.primary, const Color(0xFF20211E));
-      expect(eInkThemeTokens(false).colorScheme.surface, const Color(0xFFF5F3EA));
-    });
-
-    test('圆角风格一致', () {
-      expect(monoThemeTokens(false).cornerStyle, CornerStyle.rounded);
-      expect(swissThemeTokens(false).cornerStyle, CornerStyle.square);
-      expect(eInkThemeTokens(false).cornerStyle, CornerStyle.square);
-      expect(notionThemeTokens(false).cornerStyle, CornerStyle.rounded);
-
-      // Swiss / E-Ink 全直角；Notion 4px；macOS 6/10/14
-      expect(swissThemeTokens(false).shapes.medium.topLeft.x, 0);
-      expect(eInkThemeTokens(false).shapes.medium.topLeft.x, 0);
-      expect(notionThemeTokens(false).shapes.medium.topLeft.x, 4);
-      expect(macOSThemeTokens(true).shapes.medium.topLeft.x, 10);
-    });
-
-    test('扩展语义色随明暗切换', () {
-      expect(monoThemeTokens(false).extendedColors.success, LightExtended.success);
-      expect(monoThemeTokens(true).extendedColors.success, DarkExtended.success);
+      // Swiss.primaryLight
       expect(
-        monoThemeTokens(false).extendedColors.success,
-        isNot(monoThemeTokens(true).extendedColors.success),
+        swissThemeTokens(false).colorScheme.primary,
+        const Color(0xFF000000),
+      );
+      // EInk.primaryLight 是 `= ink` 别名，验证别名解析没丢
+      expect(
+        eInkThemeTokens(false).colorScheme.primary,
+        const Color(0xFF20211E),
+      );
+      expect(
+        eInkThemeTokens(false).colorScheme.surface,
+        const Color(0xFFF5F3EA),
       );
     });
 
-    test('surfaceVariant 与 surfaceContainerHighest 不被抹平', () {
-      // 这两项取值不同（EEEE vs E5E1DD），必须能分别取到
-      final tokens = monoThemeTokens(false);
-      expect(tokens.extras.surfaceVariant, const Color(0xFFE9E5E1));
-      expect(tokens.colorScheme.surfaceContainerHighest, const Color(0xFFE5E1DD));
-      expect(tokens.extras.surfaceVariant, isNot(tokens.colorScheme.surfaceContainerHighest));
+    test('圆角风格一致', () {
+      expect(ios26ThemeTokens(false).cornerStyle, CornerStyle.rounded);
+      expect(swissThemeTokens(false).cornerStyle, CornerStyle.square);
+      expect(eInkThemeTokens(false).cornerStyle, CornerStyle.square);
+
+      // Swiss / E-Ink 全直角；iOS 26 分组卡 26pt
+      expect(swissThemeTokens(false).shapes.medium.topLeft.x, 0);
+      expect(eInkThemeTokens(false).shapes.medium.topLeft.x, 0);
+      expect(ios26ThemeTokens(false).shapes.medium.topLeft.x, 26);
     });
 
-    test('页面底色独立于卡片底色（Notion 浅色底 vs 白卡）', () {
-      final notion = notionThemeTokens(false);
-      expect(notion.extras.background, const Color(0xFFF7F6F3));
-      expect(notion.colorScheme.surface, const Color(0xFFFFFFFF));
-      expect(notion.extras.background, isNot(notion.colorScheme.surface));
+    test('扩展语义色随明暗切换', () {
+      final light = themeTokens(
+        colorScheme: const ColorScheme.light(),
+        isDark: false,
+      );
+      final dark = themeTokens(
+        colorScheme: const ColorScheme.dark(),
+        isDark: true,
+      );
+      expect(light.extendedColors.success, LightExtended.success);
+      expect(dark.extendedColors.success, DarkExtended.success);
+      expect(light.extendedColors.success, isNot(dark.extendedColors.success));
+    });
+
+    test('surfaceVariant 与 surfaceContainerHighest 不被抹平', () {
+      // 这两项取值不同，必须能分别取到
+      final tokens = swissThemeTokens(false);
+      expect(tokens.extras.surfaceVariant, const Color(0xFFF0F0F0));
+      expect(
+        tokens.colorScheme.surfaceContainerHighest,
+        const Color(0xFFE6E6E6),
+      );
+      expect(
+        tokens.extras.surfaceVariant,
+        isNot(tokens.colorScheme.surfaceContainerHighest),
+      );
+    });
+
+    test('页面底色独立于卡片底色（iOS 26 分组灰底 vs 白卡）', () {
+      final ios = ios26ThemeTokens(false);
+      expect(ios.extras.background, const Color(0xFFF2F2F7));
+      expect(ios.colorScheme.surface, const Color(0xFFFFFFFF));
+      expect(ios.extras.background, isNot(ios.colorScheme.surface));
     });
 
     test('排版：绝对行高已换算成 Flutter 倍数', () {
       // typography_tokens.dart: bodyLarge fontSize 16 / lineHeight 24 -> height 1.5
-      final body = monoThemeTokens(false).textTheme.bodyLarge!;
+      final body = monoTextTheme.bodyLarge!;
       expect(body.fontSize, 16);
       expect(body.height, closeTo(1.5, 0.0001));
       // typography_tokens.dart: displayLarge 88 / 86 -> 0.9773
@@ -102,7 +118,7 @@ void main() {
   });
 
   group('提示条对比度', () {
-    test('各级别容器上的文字 ≥4.5:1（10 套明暗全查）', () {
+    test('各级别容器上的文字 ≥4.5:1（12 套明暗全查）', () {
       for (final style in ThemeStyle.values) {
         for (final dark in [false, true]) {
           final t = tokensFor(style, dark);
@@ -130,8 +146,15 @@ void main() {
 
   group('标签色板', () {
     test('按风格与明暗取色，未知键回落 neutral', () {
-      final tokens = monoThemeTokens(false);
-      expect(tokens.tagColors.keys, containsAll(<String>['neutral', 'rose', 'sage']));
+      final tokens = themeTokens(
+        colorScheme: const ColorScheme.light(),
+        isDark: false,
+        tagColors: tagColorsFor(null, false),
+      );
+      expect(
+        tokens.tagColors.keys,
+        containsAll(<String>['neutral', 'rose', 'sage']),
+      );
       expect(tokens.tagColors['neutral'], const Color(0xFF5A5A5A));
       expect(tokens.tagColor('neutral'), const Color(0xFF5A5A5A));
       // 大小写不敏感
@@ -150,10 +173,10 @@ void main() {
   group('自定义品牌主题', () {
     test('themeTokens 只传颜色也能造出完整 tokens', () {
       final tokens = themeTokens(
-        colorScheme: monoThemeTokens(false).colorScheme,
+        colorScheme: swissThemeTokens(false).colorScheme,
         isDark: false,
       );
-      expect(tokens.themeStyle, ThemeStyle.mono);
+      expect(tokens.themeStyle, isNull);
       expect(tokens.cornerStyle, CornerStyle.rounded);
       expect(tokens.textTheme.bodyMedium, isNotNull);
       expect(tokens.tagColors, isEmpty);

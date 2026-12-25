@@ -15,6 +15,10 @@ void main() {
     return tester.pumpWidget(
       KitAppShell(
         settings: settings,
+        tokens: themeTokens(
+          colorScheme: const ColorScheme.light(),
+          isDark: false,
+        ),
         home: Scaffold(body: child),
       ),
     );
@@ -22,10 +26,8 @@ void main() {
 
   /// 日历要给定宽度：测试画布是 800x600，撑满的话每格 100+ 像素、
   /// 六行直接溢出屏幕 —— 真实手机上不会这样。
-  Future<void> pumpCalendar(WidgetTester tester, Widget calendar) => pumpShell(
-        tester,
-        Center(child: SizedBox(width: 360, child: calendar)),
-      );
+  Future<void> pumpCalendar(WidgetTester tester, Widget calendar) =>
+      pumpShell(tester, Center(child: SizedBox(width: 360, child: calendar)));
 
   group('KitDateFormat', () {
     test('中文年月 / 短日期 / 完整日期', () {
@@ -60,24 +62,42 @@ void main() {
 
     test('pattern token：补零与非补零、两位年', () {
       final d = DateTime(2026, 3, 5);
-      expect(KitDateFormat.format(d, 'yyyy-MM-dd', AppLanguage.chinese), '2026-03-05');
+      expect(
+        KitDateFormat.format(d, 'yyyy-MM-dd', AppLanguage.chinese),
+        '2026-03-05',
+      );
       expect(KitDateFormat.format(d, 'yy/M/d', AppLanguage.chinese), '26/3/5');
       expect(KitDateFormat.format(d, 'MMM', AppLanguage.english), 'Mar');
     });
 
     test('引号里的字面量原样输出，单引号本身用两个单引号转义', () {
       final d = DateTime(2026, 10, 14);
-      expect(KitDateFormat.format(d, "yyyy'年'M'月'", AppLanguage.chinese), '2026年10月');
+      expect(
+        KitDateFormat.format(d, "yyyy'年'M'月'", AppLanguage.chinese),
+        '2026年10月',
+      );
       expect(KitDateFormat.format(d, "yy''MM", AppLanguage.chinese), "26'10");
     });
 
     test('星期窄名：周日下标 0，周一 1，周六 6', () {
       // 2026-11-15 是周日
       expect(DateTime(2026, 11, 15).weekday, DateTime.sunday);
-      expect(KitDateFormat.weekdayNarrow(DateTime.sunday, AppLanguage.chinese), '日');
-      expect(KitDateFormat.weekdayNarrow(DateTime.monday, AppLanguage.chinese), '一');
-      expect(KitDateFormat.weekdayNarrow(DateTime.saturday, AppLanguage.chinese), '六');
-      expect(KitDateFormat.weekdayNarrow(DateTime.monday, AppLanguage.english), 'M');
+      expect(
+        KitDateFormat.weekdayNarrow(DateTime.sunday, AppLanguage.chinese),
+        '日',
+      );
+      expect(
+        KitDateFormat.weekdayNarrow(DateTime.monday, AppLanguage.chinese),
+        '一',
+      );
+      expect(
+        KitDateFormat.weekdayNarrow(DateTime.saturday, AppLanguage.chinese),
+        '六',
+      );
+      expect(
+        KitDateFormat.weekdayNarrow(DateTime.monday, AppLanguage.english),
+        'M',
+      );
     });
 
     test('表头顺序从周日起', () {
@@ -136,17 +156,17 @@ void main() {
     testWidgets('外部 query 变化会回灌到输入框（受控）', (tester) async {
       var query = '';
       Widget build() => KitAppShell(
-            settings: const AppSettings(language: AppLanguage.chinese),
-            home: Scaffold(
-              body: StatefulBuilder(
-                builder: (context, setState) => KitSearchBar(
-                  query: query,
-                  onQueryChange: (v) => setState(() => query = v),
-                  onSearch: () {},
-                ),
-              ),
+        settings: const AppSettings(language: AppLanguage.chinese),
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) => KitSearchBar(
+              query: query,
+              onQueryChange: (v) => setState(() => query = v),
+              onSearch: () {},
             ),
-          );
+          ),
+        ),
+      );
 
       await tester.pumpWidget(build());
       await tester.enterText(find.byType(TextField), '待办');
@@ -183,11 +203,7 @@ void main() {
     testWidgets('筛选按钮：只在传了回调时出现，生效时变主色', (tester) async {
       await pumpShell(
         tester,
-        KitSearchBar(
-          query: '',
-          onQueryChange: (_) {},
-          onSearch: () {},
-        ),
+        KitSearchBar(query: '', onQueryChange: (_) {}, onSearch: () {}),
       );
       expect(find.byIcon(Icons.swap_vert), findsNothing);
 
@@ -279,17 +295,16 @@ void main() {
     final november15 = DateTime(2026, 11, 15);
 
     int cellCount(WidgetTester tester) => tester
-        .widgetList(find.byWidgetPredicate((w) {
-          final key = w.key;
-          return key is ValueKey<String> && key.value.startsWith('cal-');
-        }))
+        .widgetList(
+          find.byWidgetPredicate((w) {
+            final key = w.key;
+            return key is ValueKey<String> && key.value.startsWith('cal-');
+          }),
+        )
         .length;
 
     testWidgets('月视图：35 格，首格本月 1 号，末格补到下月 5 号', (tester) async {
-      await pumpCalendar(
-        tester,
-        AppCalendar(selectedDate: november15),
-      );
+      await pumpCalendar(tester, AppCalendar(selectedDate: november15));
       await tester.pumpAndSettle();
 
       expect(find.text('2026年11月'), findsOneWidget);
@@ -374,10 +389,7 @@ void main() {
     testWidgets('周视图：7 格，从周日到周六', (tester) async {
       await pumpCalendar(
         tester,
-        AppCalendar(
-          selectedDate: november15,
-          viewMode: CalendarViewMode.week,
-        ),
+        AppCalendar(selectedDate: november15, viewMode: CalendarViewMode.week),
       );
       await tester.pumpAndSettle();
 
@@ -434,10 +446,7 @@ void main() {
         find.bySemanticsLabel(RegExp(r'^11月10日(，今天)?，已选中$')),
         findsOneWidget,
       );
-      expect(
-        find.bySemanticsLabel(RegExp(r'^11月3日(，今天)?$')),
-        findsOneWidget,
-      );
+      expect(find.bySemanticsLabel(RegExp(r'^11月3日(，今天)?$')), findsOneWidget);
 
       handle.dispose();
     });

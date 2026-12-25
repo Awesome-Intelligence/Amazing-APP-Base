@@ -8,10 +8,16 @@ void main() {
   Future<void> pumpInApp(
     WidgetTester tester,
     Widget child, {
-    ThemeStyle style = ThemeStyle.mono,
+    ThemeStyle? style,
   }) {
     return tester.pumpWidget(
-      KitApp(style: style, home: Scaffold(body: child)),
+      KitApp(
+        style: style ?? ThemeStyle.swiss,
+        tokens: style == null
+            ? themeTokens(colorScheme: const ColorScheme.light(), isDark: false)
+            : null,
+        home: Scaffold(body: child),
+      ),
     );
   }
 
@@ -20,11 +26,7 @@ void main() {
       var taps = 0;
       await pumpInApp(
         tester,
-        KitFilterChip(
-          title: '全部',
-          isSelected: true,
-          onTap: () => taps++,
-        ),
+        KitFilterChip(title: '全部', isSelected: true, onTap: () => taps++),
       );
       await tester.pumpAndSettle();
 
@@ -244,8 +246,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final decorator =
-          tester.widget<InputDecorator>(find.byType(InputDecorator));
+      final decorator = tester.widget<InputDecorator>(
+        find.byType(InputDecorator),
+      );
       expect(decorator.decoration.errorText, '名称不能为空');
       expect(find.text('名称不能为空'), findsOneWidget);
     });
@@ -374,7 +377,11 @@ void main() {
     testWidgets('LoadingDialog.show 返回的关闭函数能关掉弹窗', (tester) async {
       final ctx = await host(tester);
 
-      final close = LoadingDialog.show(ctx, message: '正在保存', cancellable: false);
+      final close = LoadingDialog.show(
+        ctx,
+        message: '正在保存',
+        cancellable: false,
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('正在保存'), findsOneWidget);
@@ -408,8 +415,9 @@ void main() {
       // leadingBadge 渲染成 40 圆里的编号
       expect(find.text('3'), findsOneWidget);
 
-      final bar =
-          tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator));
+      final bar = tester.widget<LinearProgressIndicator>(
+        find.byType(LinearProgressIndicator),
+      );
       expect(bar.value, 0.5);
     });
 
@@ -434,10 +442,7 @@ void main() {
 
     testWidgets('AddListItem 渲染加号与文字，点击回调', (tester) async {
       var taps = 0;
-      await pumpInApp(
-        tester,
-        AddListItem(text: '添加待办', onTap: () => taps++),
-      );
+      await pumpInApp(tester, AddListItem(text: '添加待办', onTap: () => taps++));
       await tester.pumpAndSettle();
 
       expect(find.text('添加待办'), findsOneWidget);

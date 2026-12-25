@@ -2,6 +2,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/widgets.dart';
 
+import '../settings/theme_enums.dart' show ThemeStyle;
 import 'kit_theme.dart';
 
 /// Material 3 动效令牌。
@@ -49,12 +50,46 @@ abstract final class M3Motion {
   static const Curve emphasizedAccelerate = Cubic(0.3, 0.0, 0.8, 0.15);
 }
 
-/// 按「系统是否关了动画」返回时长 —— 关了就是 [Duration.zero]，动画当场跳到终态。
+/// 当前是否**不要动画** —— 系统减动效，或主题风格本身就禁动画。
 ///
-/// 为什么不返回一个更短的时长：无障碍设置里的「移除动画」语义是**不要动画**，
-/// 慢慢淡入淡出对前庭功能敏感的用户同样是负担。
+/// 两档「禁」的理由不同，行为一样（当场跳到终态）：
+/// - 系统减动效：无障碍语义是「不要动画」，慢慢淡入淡出对前庭敏感用户同样是负担；
+/// - Swiss：印刷品式的硬切，缓动只会让它像网页；
+/// - E-Ink：电子纸刷新一次要闪一下，动画等于连续刷新几次，纯粹是负担。
+///
+bool motionDisabled(BuildContext context) {
+  if (KitTheme.reducedMotionOf(context)) return true;
+  return switch (KitTheme.of(context).themeStyle) {
+    ThemeStyle.swiss || ThemeStyle.eInk => true,
+    ThemeStyle.ios26 || null => false,
+  };
+}
+
+/// 当前主题是否允许**位移 / 缩放**类动画。
+///
+/// 自定义品牌 tokens（`themeStyle == null`）走 M3 动效允许位移；
+/// iOS 26 的 Liquid Glass 靠流动变形和弹簧位移表达质感，也允许位移；
+/// Swiss / E-Ink 禁动画自然也不允许。
+bool motionAllowsTransform(BuildContext context) =>
+    !motionDisabled(context) &&
+    (KitTheme.of(context).themeStyle == null ||
+        KitTheme.of(context).themeStyle == ThemeStyle.ios26);
+
+/// iOS 26 Liquid Glass 的弹簧近似曲线（Apple 常用的 smooth spring 等效贝塞尔）。
+const Curve kLiquidGlassSpringCurve = Cubic(0.32, 0.72, 0, 1);
+
+/// 主题化动效曲线：iOS 26 用弹簧平滑曲线，其余用调用方默认曲线。
+Curve motionCurve(BuildContext context, Curve fallback) =>
+    KitTheme.of(context).themeStyle == ThemeStyle.ios26
+    ? kLiquidGlassSpringCurve
+    : fallback;
+
+/// 按「系统是否关了动画 / 主题是否禁动画」返回时长 —— 禁了就 [Duration.zero]，
+/// 动画当场跳到终态。
+///
+/// 为什么不是一个更短的时长：见 [motionDisabled] —— 两档「禁」的语义都是**不要动画**。
 Duration motionDuration(BuildContext context, Duration duration) =>
-    KitTheme.reducedMotionOf(context) ? Duration.zero : duration;
+    motionDisabled(context) ? Duration.zero : duration;
 
 /// 三段缓动的组合：进场用 [M3Motion.emphasizedDecelerate]，
 /// 退场换 [M3Motion.emphasizedAccelerate]。
@@ -65,8 +100,7 @@ Animation<double> directedCurve(
   Animation<double> parent, {
   required Curve forward,
   required Curve reverse,
-}) =>
-    CurvedAnimation(parent: parent, curve: forward, reverseCurve: reverse);
+}) => CurvedAnimation(parent: parent, curve: forward, reverseCurve: reverse);
 
 /// 从 [begin] 到 [end] 的补间，用给定曲线（默认强调减速）。
 ///
@@ -77,14 +111,13 @@ Animation<double> tweened(
   double end, {
   Curve curve = M3Motion.emphasizedDecelerate,
   Curve? reverseCurve,
-}) =>
-    Tween<double>(begin: begin, end: end).animate(
-      CurvedAnimation(
-        parent: parent,
-        curve: curve,
-        reverseCurve: reverseCurve ?? curve,
-      ),
-    );
+}) => Tween<double>(begin: begin, end: end).animate(
+  CurvedAnimation(
+    parent: parent,
+    curve: curve,
+    reverseCurve: reverseCurve ?? curve,
+  ),
+);
 
 /// 数值插值（给 `lerpDouble` 收口用，避免各组件各写一遍）。
 double lerp(double a, double b, double t) => lerpDouble(a, b, t)!;

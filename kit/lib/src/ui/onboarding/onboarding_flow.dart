@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
+import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import '../../theme/motion.dart';
 import '../components/buttons.dart';
@@ -94,7 +95,8 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       return;
     }
     final next = _current + 1;
-    if (KitTheme.reducedMotionOf(context)) {
+    // 翻页是位移类动画：禁位移 / 禁动画时直接跳页。
+    if (!motionAllowsTransform(context)) {
       _controller.jumpToPage(next);
     } else {
       _controller.animateToPage(
@@ -119,10 +121,16 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
             Align(
               alignment: Alignment.topRight,
               child: widget.onSkip == null
-                  ? const SizedBox(height: 48)
+                  ? SizedBox(height: themedSpace(context, 48))
                   : Padding(
-                      padding: const EdgeInsets.only(right: 12),
-                      child: TextActionButton(text: s.onboardingSkip, onPressed: widget.onSkip),
+                      padding: themedInsets(
+                        context,
+                        const EdgeInsets.only(right: 12),
+                      ),
+                      child: TextActionButton(
+                        text: s.onboardingSkip,
+                        onPressed: widget.onSkip,
+                      ),
                     ),
             ),
             Expanded(
@@ -136,16 +144,19 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
             ),
             if (widget.showDots && widget.pages.length > 1)
               _OnboardingDots(count: widget.pages.length, current: _current),
-            const SizedBox(height: 24),
+            SizedBox(height: themedSpace(context, 24)),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+              padding: themedInsets(
+                context,
+                const EdgeInsets.symmetric(horizontal: 24),
+              ),
               child: PrimaryButton(
                 text: _isLast ? s.onboardingGetStarted : s.onboardingContinue,
                 onPressed: _next,
                 expand: true,
               ),
             ),
-            const SizedBox(height: 24),
+            SizedBox(height: themedSpace(context, 24)),
           ],
         ),
       ),
@@ -168,15 +179,22 @@ class _OnboardingPageView extends StatelessWidget {
     final iconAlpha = tokens.isDark ? 0.85 : 0.7;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 32),
+      padding: themedInsets(
+        context,
+        const EdgeInsets.symmetric(horizontal: 32),
+      ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: themedCrossAxisAlignment(context, CrossAxisAlignment.center),
+        crossAxisAlignment: themedCrossAxisAlignment(
+          context,
+          CrossAxisAlignment.center,
+        ),
         children: [
           SizedBox(
             width: 140,
             height: 140,
-            child: page.illustration ??
+            child:
+                page.illustration ??
                 Stack(
                   alignment: Alignment.center,
                   children: [
@@ -188,17 +206,21 @@ class _OnboardingPageView extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Icon(page.icon, size: 56, color: tint.withValues(alpha: iconAlpha)),
+                    Icon(
+                      themedIcon(context, page.icon),
+                      size: 56,
+                      color: tint.withValues(alpha: iconAlpha),
+                    ),
                   ],
                 ),
           ),
-          const SizedBox(height: 40),
+          SizedBox(height: themedSpace(context, 40)),
           Text(
             page.title,
             style: tokens.textTheme.headlineSmall,
             textAlign: themedTextAlign(context, TextAlign.center),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: themedSpace(context, 16)),
           Text(
             page.body,
             style: tokens.textTheme.bodyMedium?.copyWith(
@@ -226,20 +248,26 @@ class _OnboardingDots extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final s = KitStringsScope.of(context);
-    final reduced = KitTheme.reducedMotionOf(context);
+    // 圆点长短变化是尺寸类动画：只变色的风格与禁动画时直接到位。
+    final reduced = !motionAllowsTransform(context);
 
     return Semantics(
       label: s.pageIndicator(current + 1, count),
       child: ExcludeSemantics(
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 24),
+          padding: themedInsets(
+            context,
+            const EdgeInsets.symmetric(vertical: 24),
+          ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               for (var i = 0; i < count; i++) ...[
-                if (i > 0) const SizedBox(width: 8),
+                if (i > 0) SizedBox(width: themedSpace(context, 8)),
                 AnimatedContainer(
-                  duration: reduced ? Duration.zero : const Duration(milliseconds: 200),
+                  duration: reduced
+                      ? Duration.zero
+                      : const Duration(milliseconds: 200),
                   curve: Curves.easeOut,
                   width: i == current ? 20 : 6,
                   height: 6,

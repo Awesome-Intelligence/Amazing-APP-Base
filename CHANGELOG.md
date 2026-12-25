@@ -5,6 +5,27 @@
 
 ## [未发布]
 
+### 变更（破坏性）与移除
+- **移除三套主题预设：单色（`mono`）、文档（`notion`）、毛玻璃（`macOS`）**，预设收敛为
+  `swiss`（瑞士）、`eInk`（电子纸）、`ios26`（iOS 26）三套（2026-12-25）。
+  - 删除 `ThemeStyle.mono` / `ThemeStyle.notion` / `ThemeStyle.macOS`，以及
+    `monoThemeTokens` / `notionThemeTokens` / `macOSThemeTokens`。
+  - 删除公开色板与 token 常量：`Mono` / `Notion` / `MacOS` 类，`NotionLightExtended` /
+    `NotionDarkExtended` / `MacOSLightExtended` / `MacOSDarkExtended`，mono / notion / macOS
+    各自的 `ColorScheme`、`ColorSchemeExtras` 与标签色板常量，`notionTextTheme` /
+    `macOSTextTheme`，`KitShapes.notion` / `KitShapes.macOS`，`KitSpacing.mono` /
+    `KitSpacing.notion` / `KitSpacing.macOS`。
+  - 迁移方式：M3 圆角 / 间距改用 `KitShapes.m3` / `KitSpacing.m3`；通用标签色用
+    `lightTagColors` / `darkTagColors`；品牌配色用 `themeTokens(colorScheme: …)`。
+  - `ThemeTokens.themeStyle` 改为 `ThemeStyle?`：`themeTokens()` 默认 `null`（自定义品牌，
+    不触发任何预设特判）；`tagColorsFor` 参数同步放宽为 `ThemeStyle?`。
+  - 默认风格：`AppSettings` 默认改为 `ThemeStyle.swiss`（旧配置里已持久化的 `mono` /
+    `notion` / `macOS` 字符串读取时自动回退为 `swiss`）；`AppTheme` / `KitApp` 的 `style`
+    参数改为 `ThemeStyle?`（默认 `null`），不传 `style` 与 `tokens` 时使用不套预设特判的中性
+    M3 tokens（圆角 / 动效 / 图标保持通用 M3 行为，不触发 Swiss 直角禁动画或 sharp 图标）。
+  - 保留 `VibrancyBackdrop`（可选毛玻璃质感组件，不再绑定主题枚举）与 `monoTextTheme`
+    （基础 M3 排版，`themeTokens()` 默认排版）。多语言主题名同步精简为三套。
+
 ### 新增
 - **批次 C2：事件型通知规划器（2026-12-25）** ——
   1. **`NotificationPlanner`**（kit，纯 Dart 纯函数）：事件（硬 / 软、完成状态、

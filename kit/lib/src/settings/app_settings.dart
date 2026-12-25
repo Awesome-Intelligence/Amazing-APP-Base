@@ -9,7 +9,7 @@ import 'theme_enums.dart';
 /// 想加自己的项：加字段（带默认值，老配置文件照样能读），再在设置页加一行。
 /// 字段顺序无所谓，JSON 按名字匹配。
 class AppSettings {
-  /// 主题风格（单色 / 位图 / …）。
+  /// 主题风格（瑞士 / 电子纸 / iOS 26）。
   final ThemeStyle themeStyle;
 
   /// 深浅色：跟随系统 / 浅色 / 深色。
@@ -22,7 +22,7 @@ class AppSettings {
   final AppLanguage language;
 
   const AppSettings({
-    this.themeStyle = ThemeStyle.mono,
+    this.themeStyle = ThemeStyle.swiss,
     this.appearanceMode = AppearanceMode.system,
     this.reducedMotion = false,
     this.language = AppLanguage.system,
@@ -33,30 +33,39 @@ class AppSettings {
     AppearanceMode? appearanceMode,
     bool? reducedMotion,
     AppLanguage? language,
-  }) =>
-      AppSettings(
-        themeStyle: themeStyle ?? this.themeStyle,
-        appearanceMode: appearanceMode ?? this.appearanceMode,
-        reducedMotion: reducedMotion ?? this.reducedMotion,
-        language: language ?? this.language,
-      );
+  }) => AppSettings(
+    themeStyle: themeStyle ?? this.themeStyle,
+    appearanceMode: appearanceMode ?? this.appearanceMode,
+    reducedMotion: reducedMotion ?? this.reducedMotion,
+    language: language ?? this.language,
+  );
 
   Map<String, dynamic> toJson() => {
-        'themeStyle': themeStyle.name,
-        'appearanceMode': appearanceMode.name,
-        'reducedMotion': reducedMotion,
-        'language': language.name,
-      };
+    'themeStyle': themeStyle.name,
+    'appearanceMode': appearanceMode.name,
+    'reducedMotion': reducedMotion,
+    'language': language.name,
+  };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) => AppSettings(
-        themeStyle: _enumByName(
-            ThemeStyle.values, json['themeStyle'], ThemeStyle.mono),
-        appearanceMode: _enumByName(
-            AppearanceMode.values, json['appearanceMode'], AppearanceMode.system),
-        reducedMotion: json['reducedMotion'] as bool? ?? false,
-        language:
-            _enumByName(AppLanguage.values, json['language'], AppLanguage.system),
-      );
+    // 旧配置里已删除的 mono / notion / macOS 匹配不到，自动回落默认风格。
+    themeStyle: _enumByName(
+      ThemeStyle.values,
+      json['themeStyle'],
+      ThemeStyle.swiss,
+    ),
+    appearanceMode: _enumByName(
+      AppearanceMode.values,
+      json['appearanceMode'],
+      AppearanceMode.system,
+    ),
+    reducedMotion: json['reducedMotion'] as bool? ?? false,
+    language: _enumByName(
+      AppLanguage.values,
+      json['language'],
+      AppLanguage.system,
+    ),
+  );
 }
 
 T _enumByName<T extends Enum>(List<T> values, dynamic name, T fallback) {

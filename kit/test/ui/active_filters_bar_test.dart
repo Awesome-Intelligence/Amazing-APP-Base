@@ -12,7 +12,10 @@ void main() {
   }) {
     return tester.pumpWidget(
       KitApp(
-        style: ThemeStyle.mono,
+        tokens: themeTokens(
+          colorScheme: const ColorScheme.light(),
+          isDark: false,
+        ),
         home: Scaffold(
           body: ActiveFiltersBar(
             filters: filters,
@@ -36,7 +39,12 @@ void main() {
   ];
 
   testWidgets('每条筛选都渲染出来', (tester) async {
-    await pumpBar(tester, filters: filters, onRemove: (_) {}, onClearAll: () {});
+    await pumpBar(
+      tester,
+      filters: filters,
+      onRemove: (_) {},
+      onClearAll: () {},
+    );
     expect(find.text('今天'), findsOneWidget);
     expect(find.text('工作'), findsOneWidget);
     expect(find.text('笔记'), findsOneWidget);
@@ -44,7 +52,12 @@ void main() {
   });
 
   testWidgets('空列表整条不占位置', (tester) async {
-    await pumpBar(tester, filters: const [], onRemove: (_) {}, onClearAll: () {});
+    await pumpBar(
+      tester,
+      filters: const [],
+      onRemove: (_) {},
+      onClearAll: () {},
+    );
     final size = tester.getSize(find.byType(ActiveFiltersBar));
     expect(size, Size.zero, reason: '没筛选时不该留一条空白');
     expect(find.text('清除全部'), findsNothing);
@@ -87,7 +100,12 @@ void main() {
     await pumpBar(
       tester,
       filters: const [
-        ActiveFilter(id: 'tag-1', type: FilterType.tag, label: '有颜色', color: Color(0xFFAB47BC)),
+        ActiveFilter(
+          id: 'tag-1',
+          type: FilterType.tag,
+          label: '有颜色',
+          color: Color(0xFFAB47BC),
+        ),
       ],
       onRemove: (_) {},
       onClearAll: () {},
@@ -100,12 +118,15 @@ void main() {
         .toList();
     expect(dots, isNotEmpty);
     expect(
-      dots.any((c) => (c.decoration! as BoxDecoration).color == const Color(0xFFAB47BC)),
+      dots.any(
+        (c) =>
+            (c.decoration! as BoxDecoration).color == const Color(0xFFAB47BC),
+      ),
       isTrue,
     );
   });
 
-  testWidgets('五套主题下都能渲染', (tester) async {
+  testWidgets('三套主题下都能渲染', (tester) async {
     for (final style in ThemeStyle.values) {
       await tester.pumpWidget(
         KitApp(

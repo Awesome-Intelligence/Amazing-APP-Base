@@ -1,13 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../settings/theme_enums.dart' show ThemeStyle;
+import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import '../../theme/theme_tokens.dart';
 
 /// 卡片容器 —— M3 Card 的等价物（无点击 / 有点击两用）。
 ///
 /// 规格：圆角走主题的 medium 桶、内边距 16、surfaceContainer 背景、0 elevation
-/// （M3 用色阶分层不用阴影；Swiss / Notion / E-Ink / macOS 更是明确禁阴影）。
+/// （M3 用色阶分层不用阴影；Swiss / E-Ink 更是明确禁阴影）。
 ///
 /// 「无点击 / 有点击」两种形态用可空 [onTap] 合并。
 class AppCard extends StatelessWidget {
@@ -23,21 +24,18 @@ class AppCard extends StatelessWidget {
   final VoidCallback? onTap;
   final EdgeInsetsGeometry padding;
 
-  /// 自定义描边；不传时按主题决定（macOS 会自动加 1px 发丝边）。
+  /// 自定义描边；不传时默认无描边。
   final BorderSide? border;
 
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
-    final side = border ??
-        (tokens.themeStyle == ThemeStyle.macOS
-            ? BorderSide(
-                color: tokens.colorScheme.outlineVariant,
-                width: themedStrokeWidth(context, 1),
-              )
-            : BorderSide.none);
+    final side = border ?? BorderSide.none;
 
-    final content = Padding(padding: padding, child: child);
+    final content = Padding(
+      padding: themedInsets(context, padding),
+      child: child,
+    );
     final shape = RoundedRectangleBorder(
       borderRadius: tokens.shapes.medium,
       side: side,
@@ -49,7 +47,11 @@ class AppCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: onTap == null
           ? content
-          : InkWell(onTap: onTap, borderRadius: tokens.shapes.medium, child: content),
+          : InkWell(
+              onTap: onTap,
+              borderRadius: tokens.shapes.medium,
+              child: content,
+            ),
     );
   }
 }
@@ -69,6 +71,7 @@ class SmallCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
+      // padding 交给 AppCard 换算 —— 在这里先换一遍会被叠乘两次。
       AppCard(onTap: onTap, padding: padding, child: child);
 }
 
@@ -92,8 +95,12 @@ class CardTitle extends StatelessWidget {
     final tokens = KitTheme.of(context);
     return Row(
       children: [
-        Icon(icon, size: 20, color: tokens.colorScheme.primary),
-        const SizedBox(width: 8),
+        Icon(
+          themedIcon(context, icon),
+          size: 20,
+          color: tokens.colorScheme.primary,
+        ),
+        SizedBox(width: themedSpace(context, 8)),
         Expanded(child: Text(title, style: tokens.textTheme.titleMedium)),
         if (trailing != null) trailing!,
       ],
@@ -103,6 +110,10 @@ class CardTitle extends StatelessWidget {
 
 /// Swiss 的卡片是「白底 + 黑边」而不是灰块 —— 只用黑白原色。
 Color _containerColor(BuildContext context, ThemeTokens tokens) {
+  if (tokens.themeStyle == ThemeStyle.ios26) {
+    // iOS 26 内容层用普通材质：分组列表白卡（深色系为 #1C1C1E），不套玻璃。
+    return tokens.colorScheme.surface;
+  }
   return tokens.themeStyle == ThemeStyle.swiss
       ? tokens.extras.background
       : tokens.colorScheme.surfaceContainer;

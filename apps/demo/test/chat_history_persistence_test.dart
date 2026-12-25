@@ -16,7 +16,7 @@ void main() {
     // DemoStore / 页面 / ChatLog，等价于杀进程重开。
     final storage = MemoryStorageBackend();
 
-    await pumpDemoApp(tester, chatStorage: storage);
+    await pumpDemoApp(tester, chatStorage: storage, initialLocation: '/todo');
     await tester.pumpAndSettle();
 
     // 添加待办会写一条系统消息进 ChatLog（演示的聊天页唯一无网络写入口）。
@@ -43,7 +43,7 @@ void main() {
     // 杀掉 app：整棵树拆掉（触发 dispose），再起一个全新实例。
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
-    await pumpDemoApp(tester, chatStorage: storage);
+    await pumpDemoApp(tester, chatStorage: storage, initialLocation: '/todo');
     await tester.pumpAndSettle();
 
     expect(find.text('已添加：交周报'), findsOneWidget);
@@ -83,10 +83,7 @@ void main() {
 
     expect(secondLog.messages, hasLength(2));
     expect((secondLog.messages.first as UserChatMessage).text, '你好');
-    expect(
-      (secondLog.messages.last as SystemChatMessage).text,
-      '已添加：周五交周报',
-    );
+    expect((secondLog.messages.last as SystemChatMessage).text, '已添加：周五交周报');
 
     await secondPersistence.dispose();
     secondLog.dispose();

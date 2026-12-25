@@ -5,10 +5,17 @@ import 'package:kit/kit_ui.dart';
 
 /// 组件行为验证 —— 不只是「能编译」，而是**真的被 pump 出来、点了有反应**。
 void main() {
-  Future<void> pumpInApp(WidgetTester tester, Widget child, {ThemeStyle style = ThemeStyle.mono}) {
+  Future<void> pumpInApp(
+    WidgetTester tester,
+    Widget child, {
+    ThemeStyle? style,
+  }) {
     return tester.pumpWidget(
       KitApp(
-        style: style,
+        style: style ?? ThemeStyle.swiss,
+        tokens: style == null
+            ? themeTokens(colorScheme: const ColorScheme.light(), isDark: false)
+            : null,
         home: Scaffold(body: child),
       ),
     );
@@ -20,7 +27,12 @@ void main() {
       ChatMessage.assistant(
         text: '你有 3 件待办，其中 1 件今天到期。',
         steps: [
-          ChatStep(tool: 'list_todos', args: '{}', status: ChatStepStatus.done, result: '共 3 条'),
+          ChatStep(
+            tool: 'list_todos',
+            args: '{}',
+            status: ChatStepStatus.done,
+            result: '共 3 条',
+          ),
           ChatStep(tool: 'add_todo', args: '{"title":"买牛奶"}'),
         ],
       ),
@@ -163,7 +175,9 @@ void main() {
       expect(find.text('卡片内容'), findsOneWidget);
       // Swiss 全直角
       final material = tester.widget<Material>(
-        find.ancestor(of: find.text('卡片内容'), matching: find.byType(Material)).first,
+        find
+            .ancestor(of: find.text('卡片内容'), matching: find.byType(Material))
+            .first,
       );
       final shape = material.shape! as RoundedRectangleBorder;
       expect(shape.borderRadius, BorderRadius.zero);
@@ -201,7 +215,10 @@ void main() {
                 messages: [
                   ChatMessage.assistant(
                     text: 'ok',
-                    steps: [ChatStep(tool: 'a'), ChatStep(tool: 'b')],
+                    steps: [
+                      ChatStep(tool: 'a'),
+                      ChatStep(tool: 'b'),
+                    ],
                   ),
                 ],
               ),

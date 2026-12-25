@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 
 /// 一条统计：图标 + 数值 + 标签。
@@ -42,15 +43,15 @@ class StatItem extends StatelessWidget {
       height: 48,
       child: Row(
         children: [
-          Icon(icon, size: 16, color: color),
-          const SizedBox(width: 8),
+          Icon(themedIcon(context, icon), size: 16, color: color),
+          SizedBox(width: themedSpace(context, 8)),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(value, style: tokens.textTheme.labelMedium),
-                const SizedBox(height: 2),
+                SizedBox(height: themedSpace(context, 2)),
                 Text(
                   title,
                   style: tokens.textTheme.labelSmall?.copyWith(
@@ -83,7 +84,7 @@ class StatsCard extends StatelessWidget {
       borderRadius: tokens.shapes.medium,
       clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: themedInsets(context, const EdgeInsets.all(16)),
         child: Row(
           children: [
             for (var i = 0; i < stats.length; i++)

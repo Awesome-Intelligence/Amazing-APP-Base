@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-import '../../theme/kit_theme.dart';
 import '../../theme/motion.dart';
 
 /// 可展开/收起的一块内容 —— 高度撑开 + 淡入，收起时同步收缩。
@@ -35,9 +34,10 @@ class CollapsibleSection extends StatefulWidget {
 }
 
 class _CollapsibleSectionState extends State<CollapsibleSection>
-    // 这条必须是复数的 TickerProviderStateMixin：下面有高度和透明度两条
-    // controller。单数版会在建第二条时直接断言失败（"multiple tickers"）。
-    with TickerProviderStateMixin {
+        // 这条必须是复数的 TickerProviderStateMixin：下面有高度和透明度两条
+        // controller。单数版会在建第二条时直接断言失败（"multiple tickers"）。
+        with
+        TickerProviderStateMixin {
   late final AnimationController _height = AnimationController(
     vsync: this,
     duration: widget.duration,
@@ -80,10 +80,20 @@ class _CollapsibleSectionState extends State<CollapsibleSection>
   void didUpdateWidget(CollapsibleSection oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.isVisible == oldWidget.isVisible) return;
-    if (KitTheme.reducedMotionOf(context)) {
-      // 减动效：当场跳，别留半截动画在跑。
+    if (motionDisabled(context)) {
+      // 减动效 / 硬切风格：当场跳，别留半截动画在跑。
       _height.value = widget.isVisible ? 1 : 0;
       _fade.value = widget.isVisible ? 1 : 0;
+      return;
+    }
+    if (!motionAllowsTransform(context)) {
+      // 禁位移时高度当场到位，只留淡入淡出。
+      _height.value = widget.isVisible ? 1 : 0;
+      if (widget.isVisible) {
+        _fade.forward();
+      } else {
+        _fade.reverse();
+      }
       return;
     }
     if (widget.isVisible) {
@@ -106,7 +116,8 @@ class _CollapsibleSectionState extends State<CollapsibleSection>
   @override
   Widget build(BuildContext context) {
     // 收完就整棵子树拿掉（见类文档）。
-    if (!widget.isVisible && _height.isDismissed) return const SizedBox.shrink();
+    if (!widget.isVisible && _height.isDismissed)
+      return const SizedBox.shrink();
 
     return SizeTransition(
       sizeFactor: _heightFactor,
@@ -147,10 +158,16 @@ class AnimatedContentSwitch<T> extends StatefulWidget {
 
 class _AnimatedContentSwitchState<T> extends State<AnimatedContentSwitch<T>>
     with SingleTickerProviderStateMixin {
-  static const Curve _exit =
-      Interval(0, 0.3, curve: M3Motion.emphasizedAccelerate);
-  static const Curve _enter =
-      Interval(0.3, 1, curve: M3Motion.emphasizedDecelerate);
+  static const Curve _exit = Interval(
+    0,
+    0.3,
+    curve: M3Motion.emphasizedAccelerate,
+  );
+  static const Curve _enter = Interval(
+    0.3,
+    1,
+    curve: M3Motion.emphasizedDecelerate,
+  );
 
   late final AnimationController _controller = AnimationController(
     vsync: this,
@@ -176,7 +193,7 @@ class _AnimatedContentSwitchState<T> extends State<AnimatedContentSwitch<T>>
   void didUpdateWidget(AnimatedContentSwitch<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.target == oldWidget.target) return;
-    if (KitTheme.reducedMotionOf(context)) return; // 直接换，不留旧内容
+    if (motionDisabled(context)) return; // 直接换，不留旧内容
     _outgoingTarget = oldWidget.target;
     _controller.forward(from: 0);
   }
@@ -195,6 +212,18 @@ class _AnimatedContentSwitchState<T> extends State<AnimatedContentSwitch<T>>
     }
 
     final outgoing = _outgoingTarget as T;
+    // 禁位移时去掉 92% 放大的那段，只留淡入淡出。
+    final entering = motionAllowsTransform(context)
+        ? ScaleTransition(
+            scale: tweened(
+              _controller,
+              M3Motion.fadeThroughInitialScale,
+              1,
+              curve: _enter,
+            ),
+            child: widget.builder(context, widget.target),
+          )
+        : widget.builder(context, widget.target);
     return Stack(
       children: [
         // 旧内容：只淡出，不缩放（缩小的同时淡出会看出「两个图层」）。
@@ -206,15 +235,7 @@ class _AnimatedContentSwitchState<T> extends State<AnimatedContentSwitch<T>>
         ),
         FadeTransition(
           opacity: CurvedAnimation(parent: _controller, curve: _enter),
-          child: ScaleTransition(
-            scale: tweened(
-              _controller,
-              M3Motion.fadeThroughInitialScale,
-              1,
-              curve: _enter,
-            ),
-            child: widget.builder(context, widget.target),
-          ),
+          child: entering,
         ),
       ],
     );

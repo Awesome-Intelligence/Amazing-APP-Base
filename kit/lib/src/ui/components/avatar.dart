@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
+import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
+import '../../theme/motion.dart';
 import '../../theme/theme_tokens.dart';
 
 /// 用户头像圆 —— 有图显示图，没有就退回首字母。
@@ -33,8 +35,11 @@ class UserAvatar extends StatelessWidget {
     final url = avatar;
     final hasImage = url != null && url.trim().isNotEmpty;
     // 字大时用小一号的字号，头像放大到 96 时首字母才不会顶满。
-    final style = initialStyle ??
-        (size >= 64 ? tokens.textTheme.headlineSmall : tokens.textTheme.titleMedium);
+    final style =
+        initialStyle ??
+        (size >= 64
+            ? tokens.textTheme.headlineSmall
+            : tokens.textTheme.titleMedium);
 
     return Container(
       width: size,
@@ -210,13 +215,15 @@ class _AvatarStackState extends State<AvatarStack> {
 
     return Semantics(
       button: overflow,
-      label: overflow ? s.showMoreContacts(contacts.length - widget.maxVisible) : null,
+      label: overflow
+          ? s.showMoreContacts(contacts.length - widget.maxVisible)
+          : null,
       child: GestureDetector(
         onTap: overflow ? () => setState(() => _expanded = !_expanded) : null,
         child: AnimatedSize(
-          duration: KitTheme.reducedMotionOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 250),
+          duration: motionAllowsTransform(context)
+              ? const Duration(milliseconds: 250)
+              : Duration.zero,
           curve: Curves.easeOutCubic,
           alignment: Alignment.centerLeft,
           child: content,
@@ -248,7 +255,8 @@ class _AvatarItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final s = KitStringsScope.of(context);
-    final reduced = KitTheme.reducedMotionOf(context);
+    // 删除角标是缩放类动画：只允许变色的风格与禁动画时直接到位。
+    final reduced = !motionAllowsTransform(context);
 
     return SizedBox(
       width: size + 8,
@@ -284,7 +292,9 @@ class _AvatarItem extends StatelessWidget {
               top: 0,
               child: AnimatedScale(
                 scale: showRemove ? 1 : 0,
-                duration: reduced ? Duration.zero : const Duration(milliseconds: 150),
+                duration: reduced
+                    ? Duration.zero
+                    : const Duration(milliseconds: 150),
                 child: IgnorePointer(
                   ignoring: !showRemove,
                   child: GestureDetector(
@@ -297,7 +307,7 @@ class _AvatarItem extends StatelessWidget {
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
-                        Icons.close,
+                        themedIcon(context, Icons.close),
                         size: 12,
                         color: tokens.colorScheme.onErrorContainer,
                         semanticLabel: s.remove,
@@ -328,7 +338,9 @@ class _AvatarItem extends StatelessWidget {
   }
 
   Widget _initial(ThemeTokens tokens) {
-    final ch = contact.name.characters.isEmpty ? '?' : contact.name.characters.first;
+    final ch = contact.name.characters.isEmpty
+        ? '?'
+        : contact.name.characters.first;
     return Text(
       ch,
       style: tokens.textTheme.titleMedium?.copyWith(
@@ -426,7 +438,7 @@ class ExpandedAvatarRow extends StatelessWidget {
               child: InkWell(
                 onTap: () => onContactClick(c),
                 child: Padding(
-                  padding: const EdgeInsets.all(8),
+                  padding: themedInsets(context, const EdgeInsets.all(8)),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -442,14 +454,16 @@ class ExpandedAvatarRow extends StatelessWidget {
                           clipBehavior: Clip.antiAlias,
                           alignment: Alignment.center,
                           child: Text(
-                            c.name.characters.isEmpty ? '?' : c.name.characters.first,
+                            c.name.characters.isEmpty
+                                ? '?'
+                                : c.name.characters.first,
                             style: tokens.textTheme.titleMedium?.copyWith(
                               color: tokens.colorScheme.onPrimaryContainer,
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      SizedBox(width: themedSpace(context, 8)),
                       Text(
                         c.name,
                         style: tokens.textTheme.bodyMedium?.copyWith(
@@ -457,7 +471,7 @@ class ExpandedAvatarRow extends StatelessWidget {
                         ),
                       ),
                       if (onRemoveContact != null) ...[
-                        const SizedBox(width: 8),
+                        SizedBox(width: themedSpace(context, 8)),
                         GestureDetector(
                           onTap: () => onRemoveContact!(c),
                           child: Container(
@@ -468,7 +482,7 @@ class ExpandedAvatarRow extends StatelessWidget {
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
-                              Icons.close,
+                              themedIcon(context, Icons.close),
                               size: 16,
                               color: tokens.colorScheme.onErrorContainer,
                               semanticLabel: s.remove,
@@ -481,7 +495,7 @@ class ExpandedAvatarRow extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: themedSpace(context, 12)),
           ],
         ],
       ),

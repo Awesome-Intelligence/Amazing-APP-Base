@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../settings/theme_enums.dart' show ThemeStyle;
+import '../../theme/kit_shapes.dart';
+import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
+import 'liquid_glass.dart';
 
 /// 主按钮 —— M3 实心按钮。高度 48，圆角走主题的 medium 桶。
 ///
@@ -26,6 +29,38 @@ class PrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
+    if (tokens.themeStyle == ThemeStyle.ios26) {
+      // iOS 26 `.glassProminent`：平坦鲜亮的系统蓝玻璃胶囊（无白色塑料水亮层、
+      // 无厚白圈、无灰投影板），禁用态是系统灰填充 + 灰字。
+      final on = enabled && onPressed != null;
+      return SizedBox(
+        height: 50,
+        width: expand ? double.infinity : null,
+        child: LiquidGlass(
+          borderRadius: KitShapes.pill,
+          tint: on ? tokens.colorScheme.primary : null,
+          tintOpacity: on
+              ? (tokens.isDark ? 0.78 : 0.80)
+              : (tokens.isDark ? 0.20 : 0.38),
+          blurSigma: 22,
+          padding: themedInsets(
+            context,
+            const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          ),
+          onTap: on ? onPressed : null,
+          child: Text(
+            text,
+            style: tokens.textTheme.labelLarge?.copyWith(
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              color: on
+                  ? tokens.colorScheme.onPrimary
+                  : tokens.colorScheme.onSurface.withValues(alpha: 0.34),
+            ),
+          ),
+        ),
+      );
+    }
     final button = SizedBox(
       height: 48,
       child: FilledButton(
@@ -34,7 +69,10 @@ class PrimaryButton extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: themedControlRadius(context, tokens.shapes.medium),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          padding: themedInsets(
+            context,
+            const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          ),
           textStyle: tokens.textTheme.labelLarge,
           disabledForegroundColor: themedDisabledContentColor(context),
         ),
@@ -67,6 +105,51 @@ class SecondaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
+    if (tokens.themeStyle == ThemeStyle.ios26) {
+      // iOS 26 `.glass` 次级胶囊：半透磨砂玻璃 + 镜面折射边 + 柔环境投影浮在白卡上，黑字 w500。
+      final on = enabled && onPressed != null;
+      return SizedBox(
+        height: 50,
+        width: expand ? double.infinity : null,
+        child: LiquidGlass(
+          borderRadius: KitShapes.pill,
+          tintOpacity: tokens.isDark ? 0.26 : 0.55,
+          blurSigma: 26,
+          shadow: true,
+          onTap: on ? onPressed : null,
+          padding: themedInsets(
+            context,
+            const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          ),
+          child: Row(
+            mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (icon != null) ...[
+                Icon(
+                  themedIcon(context, icon!),
+                  size: 18,
+                  color: on
+                      ? tokens.colorScheme.onSurface
+                      : tokens.colorScheme.onSurface.withValues(alpha: 0.34),
+                ),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                text,
+                style: tokens.textTheme.labelLarge?.copyWith(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w500,
+                  color: on
+                      ? tokens.colorScheme.onSurface
+                      : tokens.colorScheme.onSurface.withValues(alpha: 0.34),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     final swiss = tokens.themeStyle == ThemeStyle.swiss;
     final radius = themedControlRadius(context, tokens.shapes.medium);
 
@@ -74,26 +157,30 @@ class SecondaryButton extends StatelessWidget {
       height: 48,
       child: FilledButton.tonal(
         onPressed: enabled ? onPressed : null,
-        style: FilledButton.styleFrom(
-          shape: RoundedRectangleBorder(borderRadius: radius),
-          backgroundColor: swiss ? tokens.extras.background : null,
-          foregroundColor: swiss ? tokens.colorScheme.onSurface : null,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-          textStyle: tokens.textTheme.labelLarge,
-          disabledForegroundColor: themedDisabledContentColor(context),
-        ).copyWith(
-          side: swiss
-              ? WidgetStatePropertyAll(
-                  BorderSide(color: tokens.colorScheme.onSurface, width: 1),
-                )
-              : null,
-        ),
+        style:
+            FilledButton.styleFrom(
+              shape: RoundedRectangleBorder(borderRadius: radius),
+              backgroundColor: swiss ? tokens.extras.background : null,
+              foregroundColor: swiss ? tokens.colorScheme.onSurface : null,
+              padding: themedInsets(
+                context,
+                const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              ),
+              textStyle: tokens.textTheme.labelLarge,
+              disabledForegroundColor: themedDisabledContentColor(context),
+            ).copyWith(
+              side: swiss
+                  ? WidgetStatePropertyAll(
+                      BorderSide(color: tokens.colorScheme.onSurface, width: 1),
+                    )
+                  : null,
+            ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 18),
-              const SizedBox(width: 8),
+              Icon(themedIcon(context, icon!), size: 18),
+              SizedBox(width: themedSpace(context, 8)),
             ],
             Text(text),
           ],
@@ -122,13 +209,44 @@ class SmallSecondaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
+    if (tokens.themeStyle == ThemeStyle.ios26) {
+      final on = enabled && onPressed != null;
+      return ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 36, minWidth: 64),
+        child: LiquidGlass(
+          borderRadius: KitShapes.pill,
+          tintOpacity: tokens.isDark ? 0.24 : 0.50,
+          blurSigma: 22,
+          shadow: false,
+          onTap: on ? onPressed : null,
+          padding: themedInsets(
+            context,
+            const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+          ),
+          child: Text(
+            text,
+            textAlign: TextAlign.center,
+            style: tokens.textTheme.bodyMedium?.copyWith(
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+              color: on
+                  ? tokens.colorScheme.onSurface
+                  : tokens.colorScheme.onSurface.withValues(alpha: 0.34),
+            ),
+          ),
+        ),
+      );
+    }
     return OutlinedButton(
       onPressed: enabled ? onPressed : null,
       style: OutlinedButton.styleFrom(
         shape: RoundedRectangleBorder(
           borderRadius: themedControlRadius(context, tokens.shapes.medium),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: themedInsets(
+          context,
+          const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        ),
         textStyle: tokens.textTheme.labelLarge,
         disabledForegroundColor: themedDisabledContentColor(context),
       ),
@@ -161,6 +279,31 @@ class FilledIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
+    if (tokens.themeStyle == ThemeStyle.ios26) {
+      // iOS 26 浮动主按钮：液态玻璃圆球（如 Safari 新建 / 备忘录撰写）。
+      final on = enabled && onPressed != null;
+      final ball = LiquidGlass(
+        borderRadius: BorderRadius.circular(999),
+        tint: on ? tokens.colorScheme.primary : null,
+        tintOpacity: on
+            ? (tokens.isDark ? 0.78 : 0.80)
+            : (tokens.isDark ? 0.24 : 0.48),
+        blurSigma: 24,
+        onTap: on ? onPressed : null,
+        child: SizedBox(
+          width: 50,
+          height: 50,
+          child: Icon(
+            themedIcon(context, icon),
+            size: 22,
+            color: on
+                ? tokens.colorScheme.onPrimary
+                : tokens.colorScheme.onSurface.withValues(alpha: 0.36),
+          ),
+        ),
+      );
+      return tooltip == null ? ball : Tooltip(message: tooltip!, child: ball);
+    }
     final background = enabled
         ? tokens.colorScheme.primary
         : tokens.colorScheme.onSurface.withValues(alpha: 0.12);
@@ -178,7 +321,7 @@ class FilledIconButton extends StatelessWidget {
         child: SizedBox(
           width: 40,
           height: 40,
-          child: Icon(icon, size: 22, color: foreground),
+          child: Icon(themedIcon(context, icon), size: 22, color: foreground),
         ),
       ),
     );
@@ -205,6 +348,32 @@ class TextActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
+    if (tokens.themeStyle == ThemeStyle.ios26) {
+      // iOS 26 工具行文字动作：15pt regular/medium 系统蓝（不用 M3 labelLarge 粗黑体，不加按钮底）。
+      return TextButton(
+        onPressed: enabled ? onPressed : null,
+        style: TextButton.styleFrom(
+          foregroundColor: tokens.colorScheme.primary,
+          minimumSize: const Size(0, 32),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          textStyle: tokens.textTheme.bodyMedium?.copyWith(
+            fontSize: 15,
+            fontWeight: FontWeight.w400,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(themedIcon(context, icon!), size: 16),
+              SizedBox(width: themedSpace(context, 4)),
+            ],
+            Text(text),
+          ],
+        ),
+      );
+    }
     return TextButton(
       onPressed: enabled ? onPressed : null,
       style: TextButton.styleFrom(
@@ -215,8 +384,8 @@ class TextActionButton extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 18),
-            const SizedBox(width: 6),
+            Icon(themedIcon(context, icon!), size: 18),
+            SizedBox(width: themedSpace(context, 6)),
           ],
           Text(text),
         ],

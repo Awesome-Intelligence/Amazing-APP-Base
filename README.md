@@ -243,9 +243,9 @@ cp -r apps/demo apps/myapp
 
 ## 主题
 
-token 驱动：`ThemeTokens`（颜色 + 扩展色 + 排版 + 圆角 + 标签色板）5 套预设
-（Mono / Swiss / Notion / EInk / macOS），**一套组件**靠 `KitTheme.of(context)` 取当前 tokens。
-`KitAppShell` 一步给齐：5 套风格 + 跟随系统深浅 + 简体/繁体/英/日四种语言切换。
+token 驱动：`ThemeTokens`（颜色 + 扩展色 + 排版 + 圆角 + 标签色板）3 套预设
+（Swiss / EInk / iOS 26）+ 自定义品牌 tokens，**一套组件**靠 `KitTheme.of(context)` 取当前 tokens。
+`KitAppShell` 一步给齐：预设风格 + 跟随系统深浅 + 简体/繁体/英/日四种语言切换。
 
 ## 首次启动引导（onboarding）
 
@@ -311,7 +311,7 @@ OnboardingGate(
 
 | | 本仓库 |
 |---|---|
-| UI | Flutter Widget，一套组件 + 5 套主题 tokens |
+| UI | Flutter Widget，一套组件 + 3 套预设主题 tokens（支持自定义品牌） |
 | agent 底座 | `dart_agent_core`（本机运行）+ 可选 TS 网关（同时暴露 MCP Server） |
 | 多包管理 | **pub workspace**（根 `pubspec.yaml` 一次解析全部包） |
 | 平台 | Android / iOS / Desktop / **Web** |

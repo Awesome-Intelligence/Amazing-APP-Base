@@ -20,7 +20,7 @@ final PlanCatalog demoPlanCatalog = PlanCatalog([
   const Plan(
     id: 'pro',
     tier: 2,
-    entitlements: {'export', 'themes'},
+    entitlements: {'export'},
     limits: {'ai': QuotaLimit(300, QuotaPeriod.daily)},
   ),
 ]);
@@ -82,11 +82,12 @@ final ProductCatalog demoProductCatalog = ProductCatalog([
 /// 假商店流程与测试不变。
 StorePlatform demoStorePlatformFor(TargetPlatform platform) =>
     platform == TargetPlatform.iOS || platform == TargetPlatform.macOS
-        ? StorePlatform.appStore
-        : StorePlatform.googlePlay;
+    ? StorePlatform.appStore
+    : StorePlatform.googlePlay;
 
 /// demo 当前运行平台对应的商店（测试环境默认返回 Google Play）。
-StorePlatform get demoStorePlatform => demoStorePlatformFor(defaultTargetPlatform);
+StorePlatform get demoStorePlatform =>
+    demoStorePlatformFor(defaultTargetPlatform);
 
 /// Android 应用包名（与 `apps/demo/android/app/build.gradle.kts` 的
 /// `applicationId` 对齐）—— Google Play 管理订阅页 URL 要用。

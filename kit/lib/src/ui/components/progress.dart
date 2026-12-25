@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
+import '../../settings/theme_enums.dart';
 import '../../theme/kit_theme.dart';
+import '../../theme/motion.dart';
 
 /// 线性进度条：高 8、圆角 4。
 ///
@@ -24,13 +26,15 @@ class LinearProgressBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
-    final reduced = KitTheme.reducedMotionOf(context);
+    // 进度条长短变化算位移类动画：只变色的风格与禁动画时直接到位。
+    final reduced = !motionAllowsTransform(context);
     final value = progress.clamp(0.0, 1.0).toDouble();
 
+    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
     return ClipRRect(
-      borderRadius: themedCorner(context, 4),
+      borderRadius: themedCorner(context, ios26 ? 3 : 4),
       child: SizedBox(
-        height: 8,
+        height: ios26 ? 6 : 8,
         child: TweenAnimationBuilder<double>(
           tween: Tween<double>(end: value),
           duration: reduced ? Duration.zero : const Duration(milliseconds: 300),
@@ -70,10 +74,12 @@ class CircularProgressIndicatorWithText extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final s = KitStringsScope.of(context);
-    final reduced = KitTheme.reducedMotionOf(context);
+    // 进度条长短变化算位移类动画：只变色的风格与禁动画时直接到位。
+    final reduced = !motionAllowsTransform(context);
     final value = progress.clamp(0.0, 1.0).toDouble();
-    final textStyle =
-        size >= 60 ? tokens.textTheme.labelMedium : tokens.textTheme.labelSmall;
+    final textStyle = size >= 60
+        ? tokens.textTheme.labelMedium
+        : tokens.textTheme.labelSmall;
 
     return SizedBox(
       width: size,

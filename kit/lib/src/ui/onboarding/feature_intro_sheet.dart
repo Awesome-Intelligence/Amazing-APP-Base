@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
+import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 
 /// sheet 里的一条功能介绍：**图标组 + 粗体小标题 + 灰色说明**。
@@ -77,13 +78,16 @@ class FeatureIntroSheet extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+        padding: themedInsets(
+          context,
+          const EdgeInsets.fromLTRB(24, 28, 24, 20),
+        ),
         child: Column(
           crossAxisAlignment: cross,
           children: [
             if (appIcon != null) ...[
               Center(child: appIcon),
-              const SizedBox(height: 28),
+              SizedBox(height: themedSpace(context, 28)),
             ],
             Text(
               title,
@@ -92,7 +96,7 @@ class FeatureIntroSheet extends StatelessWidget {
               ),
               textAlign: align,
             ),
-            const SizedBox(height: 28),
+            SizedBox(height: themedSpace(context, 28)),
             Expanded(
               // 条目多 / 屏幕矮时滚动，别把底部按钮顶出屏幕。
               child: SingleChildScrollView(
@@ -105,7 +109,7 @@ class FeatureIntroSheet extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: themedSpace(context, 16)),
             SizedBox(
               width: double.infinity,
               height: 52,
@@ -187,12 +191,12 @@ class _FeatureRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 28),
+      padding: themedInsets(context, const EdgeInsets.only(bottom: 28)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _FeatureIconGroup(item: item),
-          const SizedBox(width: 16),
+          SizedBox(width: themedSpace(context, 16)),
           Expanded(
             child: Column(
               crossAxisAlignment: cross,
@@ -204,7 +208,7 @@ class _FeatureRow extends StatelessWidget {
                   ),
                   textAlign: align,
                 ),
-                const SizedBox(height: 6),
+                SizedBox(height: themedSpace(context, 6)),
                 Text(
                   item.description,
                   style: tokens.textTheme.bodyMedium?.copyWith(
@@ -233,7 +237,8 @@ class _FeatureIconGroup extends StatelessWidget {
     final icons = item.icons;
     const box = 44.0;
 
-    Widget one(IconData icon, double size) => Icon(icon, size: size, color: color);
+    Widget one(IconData icon, double size) =>
+        Icon(themedIcon(context, icon), size: size, color: color);
 
     if (icons.isEmpty) return const SizedBox(width: box, height: box);
     if (icons.length == 1) {
@@ -255,9 +260,7 @@ class _FeatureIconGroup extends StatelessWidget {
       child: GridView.count(
         crossAxisCount: 2,
         physics: const NeverScrollableScrollPhysics(),
-        children: [
-          for (final icon in icons.take(4)) one(icon, 22),
-        ],
+        children: [for (final icon in icons.take(4)) one(icon, 22)],
       ),
     );
   }

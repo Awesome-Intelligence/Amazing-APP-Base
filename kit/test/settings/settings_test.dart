@@ -6,7 +6,7 @@ void main() {
     test('默认设置', () async {
       final store = SettingsStore(MemoryStorageBackend());
       final s = await store.load();
-      expect(s.themeStyle, ThemeStyle.mono);
+      expect(s.themeStyle, ThemeStyle.swiss);
       expect(s.appearanceMode, AppearanceMode.system);
       expect(s.reducedMotion, false);
       expect(s.language, AppLanguage.system);
@@ -14,12 +14,14 @@ void main() {
 
     test('落盘往返', () async {
       final store = SettingsStore(MemoryStorageBackend());
-      await store.save(const AppSettings(
-        themeStyle: ThemeStyle.eInk,
-        appearanceMode: AppearanceMode.dark,
-        reducedMotion: true,
-        language: AppLanguage.english,
-      ));
+      await store.save(
+        const AppSettings(
+          themeStyle: ThemeStyle.eInk,
+          appearanceMode: AppearanceMode.dark,
+          reducedMotion: true,
+          language: AppLanguage.english,
+        ),
+      );
 
       final loaded = await store.load();
       expect(loaded.themeStyle, ThemeStyle.eInk);
@@ -31,7 +33,24 @@ void main() {
     test('损坏内容回默认', () async {
       final backend = MemoryStorageBackend();
       await backend.write('not json{{{');
-      expect((await SettingsStore(backend).load()).themeStyle, ThemeStyle.mono);
+      expect(
+        (await SettingsStore(backend).load()).themeStyle,
+        ThemeStyle.swiss,
+      );
+    });
+  });
+
+  group('已删除旧主题的兼容回退', () {
+    test('mono / notion / macOS 回退到默认 swiss', () async {
+      for (final old in ['mono', 'notion', 'macOS']) {
+        final backend = MemoryStorageBackend();
+        await backend.write('{"themeStyle":"$old"}');
+        expect(
+          (await SettingsStore(backend).load()).themeStyle,
+          ThemeStyle.swiss,
+          reason: old,
+        );
+      }
     });
   });
 

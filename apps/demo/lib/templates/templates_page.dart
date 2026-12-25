@@ -1,13 +1,16 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:kit/kit.dart' show ThemeStyle;
 import 'package:kit/kit_ui.dart';
 
 import '../route_transition.dart';
+import '../theme/fab_location.dart';
 
 /// 模板屏演示：`KitListScreen` + `KitFormScreen`。
 ///
 /// 这一页的作用和组件目录不同 —— 目录看的是「单个组件长得对不对」，
 /// 这里看的是**页面结构**：搜索怎么接管页头、筛选怎么切、空态有几种、
 /// 网格/日历怎么换。所有业务列表页都照这个结构抄。
+
 class TemplatesPage extends StatefulWidget {
   const TemplatesPage({super.key, required this.onOpenSettings});
 
@@ -71,9 +74,11 @@ class _TemplatesPageState extends State<TemplatesPage> {
     return Scaffold(
       // 底部留一截空：右下角的「+」是悬浮在内容上的，不留白会压住最后一张卡片。
       body: Padding(
-        padding: const EdgeInsets.only(bottom: 80),
+        padding: themedInsets(context, const EdgeInsets.only(bottom: 80)),
         child: KitListScreen<KitListItem>(
           title: '模板屏',
+          // 页面透明：底色与质感层（毛玻璃 / 纸纹）由 app 外壳统一铺。
+          backgroundColor: Colors.transparent,
           isSearchActive: _searchActive,
           onSearchClick: () => setState(() => _searchActive = true),
           onSearchActiveChange: (v) => setState(() => _searchActive = v),
@@ -98,9 +103,9 @@ class _TemplatesPageState extends State<TemplatesPage> {
           emptyState: EmptyStates.contacts(),
           noResultsState: EmptyStates.noSearchResults(_query),
           viewMode: _mode,
-          action2: _viewModeButton(),
+          action2: _viewModeButton(context),
           menu: PopupMenuButton<String>(
-            icon: const Icon(Icons.settings_outlined),
+            icon: Icon(themedIcon(context, Icons.settings_outlined)),
             tooltip: '设置',
             onSelected: (value) {
               if (value == 'settings') {
@@ -124,19 +129,23 @@ class _TemplatesPageState extends State<TemplatesPage> {
               const PopupMenuItem(value: 'settings', child: Text('设置')),
             ],
           ),
-          calendarContent: _calendar(),
+          calendarContent: _calendar(context),
         ),
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openForm(),
         tooltip: '新增',
-        child: const Icon(Icons.add),
+        child: Icon(themedIcon(context, Icons.add)),
       ),
+      floatingActionButtonLocation:
+          KitTheme.of(context).themeStyle == ThemeStyle.ios26
+          ? const AboveFloatingTabBarFabLocation()
+          : null,
     );
   }
 
   /// 视图模式在页头直接切换 —— 比塞进二级菜单少两次点击。
-  Widget _viewModeButton() {
+  Widget _viewModeButton(BuildContext context) {
     final next = switch (_mode) {
       ListViewMode.list => (ListViewMode.gallery, Icons.grid_view, '切网格'),
       ListViewMode.gallery => (
@@ -147,15 +156,18 @@ class _TemplatesPageState extends State<TemplatesPage> {
       ListViewMode.calendar => (ListViewMode.list, Icons.view_list, '切列表'),
     };
     return IconButton(
-      icon: Icon(next.$2, size: 24),
+      icon: Icon(themedIcon(context, next.$2), size: 24),
       tooltip: next.$3,
       onPressed: () => setState(() => _mode = next.$1),
     );
   }
 
-  Widget _calendar() => SingleChildScrollView(
+  Widget _calendar(BuildContext context) => SingleChildScrollView(
     child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: themedInsets(
+        context,
+        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      ),
       child: AppCalendar(
         selectedDate: DateTime(2026, 11, 15),
         onDateSelected: (_) {},
@@ -205,7 +217,7 @@ class _ContactTile extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: themedSpace(context, 8)),
           Text(
             item.name,
             maxLines: 1,
@@ -251,6 +263,8 @@ class _ContactFormPageState extends State<_ContactFormPage> {
       body: KitFormScreen(
         title: editing ? '编辑联系人' : '',
         isEditMode: editing,
+        // 页面透明：底色与质感层（毛玻璃 / 纸纹）由 app 外壳统一铺。
+        backgroundColor: Colors.transparent,
         saveEnabled: _valid,
         onCloseClick: () => Navigator.of(context).pop(),
         onSaveClick: () {
@@ -271,9 +285,9 @@ class _ContactFormPageState extends State<_ContactFormPage> {
               title: '基本信息',
               children: [
                 Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
+                  padding: themedInsets(
+                    context,
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   ),
                   child: SimpleTextField(
                     label: '姓名',
@@ -284,9 +298,9 @@ class _ContactFormPageState extends State<_ContactFormPage> {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
+                  padding: themedInsets(
+                    context,
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   ),
                   child: SelectDropdown<String>(
                     label: '分类',
@@ -311,7 +325,7 @@ class _ContactFormPageState extends State<_ContactFormPage> {
                 ),
               ],
             ),
-            const SizedBox(height: 40),
+            SizedBox(height: themedSpace(context, 40)),
           ],
         ),
       ),

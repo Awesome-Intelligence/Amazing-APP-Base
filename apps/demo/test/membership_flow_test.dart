@@ -14,7 +14,7 @@ import 'support.dart';
 /// 只把「平台支付通道」换成假的 —— 这和真机的差别只在网络那一段。
 void main() {
   Future<void> pumpShell(WidgetTester tester, {BillingProvider? billing}) =>
-      pumpDemoApp(tester, billing: billing);
+      pumpDemoApp(tester, billing: billing, initialLocation: '/todo');
 
   /// 假商店有两处 `Future.delayed(300ms)`，pump 到足够长再 settle。
   Future<void> settlePurchase(WidgetTester tester) async {

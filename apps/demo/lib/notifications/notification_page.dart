@@ -65,13 +65,14 @@ class _NotificationPageState extends State<NotificationPage> {
                 ? null
                 : ui.TextActionButton(
                     text: '清空',
-                    onPressed:
-                        widget.notifications.isEmpty ? null : widget.onClear,
+                    onPressed: widget.notifications.isEmpty
+                        ? null
+                        : widget.onClear,
                   ),
           ),
           if (permission != null)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: ui.themedInsets(context, const EdgeInsets.only(top: 8)),
               child: NotificationPermissionCard(
                 permission: permission,
                 hideWhenGranted: true,

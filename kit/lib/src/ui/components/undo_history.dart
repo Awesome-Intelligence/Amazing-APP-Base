@@ -33,8 +33,7 @@ class UndoHistory {
 
   /// [nowMillis] 可注入，测试里用来把时间钉死（否则合并窗口测不稳）。
   UndoHistory({int Function()? nowMillis})
-      : _nowMillis =
-            nowMillis ?? (() => DateTime.now().millisecondsSinceEpoch);
+    : _nowMillis = nowMillis ?? (() => DateTime.now().millisecondsSinceEpoch);
 
   /// 当前编辑会话标识：换了记录就变，历史要清空。
   String? get sessionKey => _sessionKey;
@@ -72,7 +71,8 @@ class UndoHistory {
       return;
     }
     final now = _nowMillis();
-    final merge = typing &&
+    final merge =
+        typing &&
         _lastWasTyping &&
         now - _lastPushAt < coalesceMs &&
         _index == _states.length - 1;

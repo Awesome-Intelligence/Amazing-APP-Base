@@ -6,7 +6,7 @@ import 'package:flutter/painting.dart' show BorderRadius;
 ///
 /// 圆角风格。
 enum CornerStyle {
-  /// 跟随传入的半径（Mono 默认）。
+  /// 跟随传入的半径（默认圆角风格）。
   rounded,
 
   /// 全直角（Swiss / E-Ink 默认，品牌也可以选）。
@@ -52,22 +52,14 @@ class KitShapes {
     extraLarge: BorderRadius.zero,
   );
 
-  /// Notion：卡片/按钮/输入框一律 4px，弹层 8px。
-  static final KitShapes notion = KitShapes(
-    extraSmall: _r(4),
-    small: _r(4),
-    medium: _r(4),
-    large: _r(4),
-    extraLarge: _r(8),
-  );
-
-  /// macOS 毛玻璃：按钮/输入框 6px、卡片 10px、面板 14px。
-  static final KitShapes macOS = KitShapes(
-    extraSmall: _r(6),
-    small: _r(6),
-    medium: _r(10),
-    large: _r(14),
-    extraLarge: _r(14),
+  /// iOS 26 连续圆角桶：对齐原生设置/信息卡片（分组卡 26、大卡/弹窗 28），内块 12、小控件 10。
+  /// 按钮、标签、悬浮工具条不走这里，走胶囊（`KitShapes.pill`）。
+  static final KitShapes ios26 = KitShapes(
+    extraSmall: _r(10),
+    small: _r(12),
+    medium: _r(26),
+    large: _r(28),
+    extraLarge: _r(32),
   );
 
   /// 药丸（头像堆叠、圆形指示点之外的胶囊标签）用这个：999 半径。

@@ -15,8 +15,10 @@ class _FakeSource implements UpdateSource {
 }
 
 void main() {
-  Future<UpdateChecker> checkerFor(UpdateManifest manifest,
-      {MemoryUpdateStateStore? store}) {
+  Future<UpdateChecker> checkerFor(
+    UpdateManifest manifest, {
+    MemoryUpdateStateStore? store,
+  }) {
     return Future.value(
       UpdateChecker(
         source: _FakeSource(manifest),
@@ -32,7 +34,7 @@ void main() {
   }) async {
     await tester.pumpWidget(
       KitApp(
-        style: ThemeStyle.mono,
+        style: ThemeStyle.swiss,
         home: UpdateGate(
           currentVersion: demoAppVersion,
           checker: checker,
@@ -169,8 +171,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(opened, 1);
-    expect(find.text('需要更新'), findsOneWidget,
-        reason: '强制更新时用户没更新成功就还得挡着');
+    expect(find.text('需要更新'), findsOneWidget, reason: '强制更新时用户没更新成功就还得挡着');
   });
 
   testWidgets('强制更新但清单没给下载地址 → 降级成可关闭，不留死胡同', (tester) async {

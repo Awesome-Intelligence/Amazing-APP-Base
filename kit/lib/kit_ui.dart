@@ -6,13 +6,15 @@
 ///
 /// 主题：
 /// - `AppTheme` / `KitApp` —— 主题入口（一步到位带 MaterialApp）
-/// - `KitAppShell` —— 带 `AppSettings` 的应用外壳（5 套风格 + 跟随系统深浅 + 中英切换）
+/// - `KitAppShell` —— 带 `AppSettings` 的应用外壳（3 套预设风格 + 跟随系统深浅 + 中英切换）
 /// - `KitTheme.of(context)` —— 取 tokens（颜色/扩展色/排版/圆角/标签色）
 /// - `kitThemeData(tokens)` —— 自己写 MaterialApp 时用
-/// - `themedCorner` / `themedElevation` / `themedControlRadius` / `themedStrokeWidth` /
-///   `themedCircleRadius` / `themedDisabledContentColor` / `tagColor`
-/// - 5 套预设：`monoThemeTokens` / `swissThemeTokens` / `notionThemeTokens` /
-///   `eInkThemeTokens` / `macOSThemeTokens`
+/// - `themedCorner` / `themedControlRadius` / `themedStrokeWidth` /
+///   `themedDisabledContentColor` / `themedSpace` / `themedInsets` / `tagColor`
+/// - 动效：`motionDuration` / `motionDisabled` / `motionAllowsTransform`（按主题风格分发）
+/// - 图标：`themedIcon`（iOS 26 换打包的官方 SF Symbols，Swiss / E-Ink 挑 sharp / outlined 变体）
+/// - 质感（可选组件）：`VibrancyBackdrop`（毛玻璃）/ `PaperTexture`（电子纸网点）
+/// - 3 套预设：`swissThemeTokens` / `eInkThemeTokens` / `ios26ThemeTokens`
 ///
 /// 组件：
 /// - 骨架：`Header` / `SettingsScreen` / `SettingsSectionHeader` / `SettingsCard`
@@ -28,6 +30,7 @@
 ///   `FilledIconButton` / `TextActionButton`
 /// - 列表行：`AppSettingsRow` / `AppSettingsIcon` / `AppIconTile` / `ToggleRow`
 /// - 卡片：`AppCard` / `SmallCard` / `CardTitle` / `StatsCard` / `StatItem`
+/// - iOS 26 液态玻璃：`LiquidGlass` / `LiquidGlassBackdrop`（玻璃只用于功能浮层）
 /// - 菜单：`SimpleMenuButton` / `SimpleMenuItem` / `ActionMenuRow` / `SelectDropdown`
 /// - 导航：`AppBottomNavigation` / `BottomNavItem` / `PageIndicator`
 /// - 通知：`AppNotificationList`
@@ -63,7 +66,11 @@ export 'package:kit_membership/membership.dart'
 export 'src/theme/app_theme.dart';
 export 'src/theme/color_schemes.dart';
 export 'src/theme/extended_colors.dart';
+export 'src/theme/ios26_colors.dart';
+export 'src/theme/kit_icons.dart';
+export 'src/theme/sf_symbol_icons.dart';
 export 'src/theme/kit_shapes.dart';
+export 'src/theme/kit_spacing.dart';
 export 'src/theme/kit_theme.dart';
 export 'src/theme/motion.dart';
 export 'src/theme/palettes.dart';
@@ -73,6 +80,7 @@ export 'src/theme/typography_tokens.dart';
 // 文案
 export 'src/i18n/kit_strings.dart';
 export 'src/i18n/kit_strings_extra.dart';
+export 'src/i18n/theme_style_labels.dart';
 
 // 外壳
 export 'src/ui/shell/kit_app_shell.dart';
@@ -100,11 +108,14 @@ export 'src/ui/components/empty_state.dart';
 export 'src/ui/components/feedback.dart';
 export 'src/ui/components/action_toast.dart';
 export 'src/ui/components/header.dart';
+export 'src/ui/components/ios26_alert.dart';
 export 'src/ui/components/list_items.dart';
+export 'src/ui/components/liquid_glass.dart';
 export 'src/ui/components/menu.dart';
 export 'src/ui/components/motion.dart';
 export 'src/ui/components/notification_list.dart';
 export 'src/ui/components/page_indicator.dart';
+export 'src/ui/components/paper_texture.dart';
 export 'src/ui/components/progress.dart';
 export 'src/ui/components/search_bar.dart';
 export 'src/ui/components/settings_rows.dart';
@@ -118,6 +129,7 @@ export 'src/ui/components/toggle_row.dart';
 export 'src/ui/components/scroll_to_top.dart';
 export 'src/ui/components/undo_history.dart';
 export 'src/ui/components/update_dialog.dart';
+export 'src/ui/components/vibrancy_backdrop.dart';
 export 'src/ui/agent/chat_message.dart';
 export 'src/ui/agent/chat_message_list.dart';
 export 'src/ui/agent/chat_message_mapper.dart';

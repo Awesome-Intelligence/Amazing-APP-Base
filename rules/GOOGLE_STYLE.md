@@ -32,7 +32,7 @@
 
 ## 颜色 (Color)
 
-### 语义色（与 Mono 主题协调的暖中性色阶）
+### 语义色（与中性暖灰色阶协调的 M3 语义色）
 | 用途 | 浅色模式 | 深色模式 |
 |------|---------|---------|
 | Primary | #1D1915 | #E6E2DE |
@@ -457,8 +457,8 @@ Success 状态 → 显示成功反馈（可选）
 
 ### 深色模式特殊规则
 
-- Surface 背景使用 `#15110D`（Mono surfaceDark），不用纯黑
-- onSurface 使用 `#E7E3DF`（Mono onSurfaceDark），不用纯白
+- 深色 Surface 背景参考 `#15110D`（暖深灰，不用纯黑，iOS 26 等专属规范除外）
+- 深色 onSurface 参考 `#E7E3DF`（暖白，不用纯白）
 - elevation 主要靠 tint 而非阴影
 - 阴影在深色模式不可见，避免依赖阴影区分层次
 
@@ -523,7 +523,7 @@ Success 状态 → 显示成功反馈（可选）
 | error | errorContainer | onErrorContainer | error |
 
 圆角一律 `shapes.small`（M3 8dp），别写死 28dp —— 圆角跟着主题走
-（Swiss/E-Ink 全直角、Notion 4dp、macOS 6dp）。
+（Swiss/E-Ink 全直角、iOS 26 分组卡 26dp 等）。
 
 ---
 

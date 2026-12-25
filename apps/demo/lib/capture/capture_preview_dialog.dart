@@ -1,4 +1,4 @@
-import 'package:kit/kit_ui.dart' show KitTheme;
+import 'package:kit/kit_ui.dart' show KitTheme, themedSpace;
 import 'package:material_ui/material_ui.dart';
 
 import '../todo/todo_store.dart';
@@ -28,8 +28,9 @@ class CapturePreviewDialog extends StatefulWidget {
 }
 
 class _CapturePreviewDialogState extends State<CapturePreviewDialog> {
-  late final TextEditingController _titleController =
-      TextEditingController(text: widget.draft.title);
+  late final TextEditingController _titleController = TextEditingController(
+    text: widget.draft.title,
+  );
 
   @override
   void dispose() {
@@ -45,10 +46,10 @@ class _CapturePreviewDialogState extends State<CapturePreviewDialog> {
   }
 
   String _priorityLabel(TodoPriority priority) => switch (priority) {
-        TodoPriority.high => '高',
-        TodoPriority.medium => '中',
-        TodoPriority.low => '低',
-      };
+    TodoPriority.high => '高',
+    TodoPriority.medium => '中',
+    TodoPriority.low => '低',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -70,17 +71,18 @@ class _CapturePreviewDialogState extends State<CapturePreviewDialog> {
               controller: _titleController,
               decoration: const InputDecoration(labelText: '标题'),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: themedSpace(context, 16)),
             Text('时间：${_formatTime(draft.remindAt)}'),
-            const SizedBox(height: 6),
+            SizedBox(height: themedSpace(context, 6)),
             Text('优先级：${_priorityLabel(draft.priority)}'),
-            const SizedBox(height: 6),
+            SizedBox(height: themedSpace(context, 6)),
             Text('标签：$tags'),
-            const SizedBox(height: 12),
+            SizedBox(height: themedSpace(context, 12)),
             Text(
               '确认后按以上内容创建待办。',
-              style: tokens.textTheme.bodySmall
-                  ?.copyWith(color: tokens.colorScheme.onSurfaceVariant),
+              style: tokens.textTheme.bodySmall?.copyWith(
+                color: tokens.colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),
@@ -91,9 +93,9 @@ class _CapturePreviewDialogState extends State<CapturePreviewDialog> {
           child: const Text('取消'),
         ),
         FilledButton(
-          onPressed: () => Navigator.of(context).pop(
-            draft.copyWith(title: _titleController.text.trim()),
-          ),
+          onPressed: () =>
+              Navigator.of(context)
+                  .pop(draft.copyWith(title: _titleController.text.trim())),
           child: const Text('确认'),
         ),
       ],

@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kit/kit.dart' show ThemeStyle;
 import 'package:kit/kit_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,7 +13,10 @@ void main() {
     var calls = 0;
     await tester.pumpWidget(
       KitApp(
-        style: ThemeStyle.mono,
+        tokens: themeTokens(
+          colorScheme: const ColorScheme.light(),
+          isDark: false,
+        ),
         home: Scaffold(
           body: ScrollToTopEffect(
             tick: tick,
@@ -60,7 +62,10 @@ void main() {
   testWidgets('本身不占位置（渲染成零尺寸）', (tester) async {
     await tester.pumpWidget(
       KitApp(
-        style: ThemeStyle.mono,
+        tokens: themeTokens(
+          colorScheme: const ColorScheme.light(),
+          isDark: false,
+        ),
         home: const Scaffold(
           body: Row(
             children: [
@@ -83,23 +88,27 @@ void main() {
       addTearDown(controller.dispose);
 
       Widget build(int tick) => KitApp(
-            style: ThemeStyle.mono,
-            home: Scaffold(
-              body: Column(
-                children: [
-                  ScrollToTopControllerEffect(tick: tick, controller: controller),
-                  SizedBox(
-                    height: 200,
-                    child: ListView.builder(
-                      controller: controller,
-                      itemCount: 60,
-                      itemBuilder: (_, i) => SizedBox(height: 40, child: Text('行$i')),
-                    ),
-                  ),
-                ],
+        tokens: themeTokens(
+          colorScheme: const ColorScheme.light(),
+          isDark: false,
+        ),
+        home: Scaffold(
+          body: Column(
+            children: [
+              ScrollToTopControllerEffect(tick: tick, controller: controller),
+              SizedBox(
+                height: 200,
+                child: ListView.builder(
+                  controller: controller,
+                  itemCount: 60,
+                  itemBuilder: (_, i) =>
+                      SizedBox(height: 40, child: Text('行$i')),
+                ),
               ),
-            ),
-          );
+            ],
+          ),
+        ),
+      );
 
       await tester.pumpWidget(build(0));
       controller.jumpTo(500);
@@ -116,11 +125,14 @@ void main() {
       addTearDown(controller.dispose);
 
       Widget build(int tick) => KitApp(
-            style: ThemeStyle.mono,
-            home: Scaffold(
-              body: ScrollToTopControllerEffect(tick: tick, controller: controller),
-            ),
-          );
+        tokens: themeTokens(
+          colorScheme: const ColorScheme.light(),
+          isDark: false,
+        ),
+        home: Scaffold(
+          body: ScrollToTopControllerEffect(tick: tick, controller: controller),
+        ),
+      );
 
       await tester.pumpWidget(build(0));
       await tester.pumpWidget(build(1));

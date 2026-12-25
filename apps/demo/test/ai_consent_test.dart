@@ -28,7 +28,12 @@ void main() {
     addTearDown(consent.dispose);
     final runtime = FakeAgentRuntime();
 
-    await pumpDemoApp(tester, aiConsent: consent, agentRuntime: runtime);
+    await pumpDemoApp(
+      tester,
+      aiConsent: consent,
+      agentRuntime: runtime,
+      initialLocation: '/todo',
+    );
     await send(tester, '记一下周五交周报');
 
     expect(find.text('使用 AI 前请确认'), findsOneWidget);
@@ -58,7 +63,12 @@ void main() {
     addTearDown(consent.dispose);
     final runtime = FakeAgentRuntime();
 
-    await pumpDemoApp(tester, aiConsent: consent, agentRuntime: runtime);
+    await pumpDemoApp(
+      tester,
+      aiConsent: consent,
+      agentRuntime: runtime,
+      initialLocation: '/todo',
+    );
     await send(tester, '记一下周五交周报');
 
     expect(find.text('使用 AI 前请确认'), findsOneWidget);
@@ -99,7 +109,12 @@ void main() {
     addTearDown(consent.dispose);
     final runtime = FakeAgentRuntime();
 
-    await pumpDemoApp(tester, aiConsent: consent, agentRuntime: runtime);
+    await pumpDemoApp(
+      tester,
+      aiConsent: consent,
+      agentRuntime: runtime,
+      initialLocation: '/todo',
+    );
     await send(tester, '今天有什么安排');
 
     expect(find.text('使用 AI 前请确认'), findsNothing);
@@ -114,7 +129,12 @@ void main() {
     addTearDown(consent.dispose);
     final runtime = FakeAgentRuntime();
 
-    await pumpDemoApp(tester, aiConsent: consent, agentRuntime: runtime);
+    await pumpDemoApp(
+      tester,
+      aiConsent: consent,
+      agentRuntime: runtime,
+      initialLocation: '/todo',
+    );
     await send(tester, '你好');
 
     expect(find.text('使用 AI 前请确认'), findsOneWidget);

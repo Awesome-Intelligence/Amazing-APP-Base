@@ -36,52 +36,55 @@ class NotificationPermissionCard extends StatelessWidget {
 
         final (icon, title, subtitle, color) = switch (status) {
           NotificationPermissionStatus.granted => (
-              Icons.notifications_active_outlined,
-              '通知权限已开启',
-              '到点会收到系统提醒',
-              tokens.colorScheme.primary,
-            ),
+            Icons.notifications_active_outlined,
+            '通知权限已开启',
+            '到点会收到系统提醒',
+            tokens.colorScheme.primary,
+          ),
           NotificationPermissionStatus.denied => (
-              Icons.notifications_off_outlined,
-              '通知权限已被关闭',
-              '系统提醒不会出现；请重新授权，或到系统设置里开启本应用的通知',
-              tokens.colorScheme.error,
-            ),
+            Icons.notifications_off_outlined,
+            '通知权限已被关闭',
+            '系统提醒不会出现；请重新授权，或到系统设置里开启本应用的通知',
+            tokens.colorScheme.error,
+          ),
           NotificationPermissionStatus.notDetermined => (
-              Icons.notifications_none,
-              '还没有开启通知权限',
-              '开启后才能在到点收到系统提醒',
-              tokens.colorScheme.onSurfaceVariant,
-            ),
+            Icons.notifications_none,
+            '还没有开启通知权限',
+            '开启后才能在到点收到系统提醒',
+            tokens.colorScheme.onSurfaceVariant,
+          ),
           NotificationPermissionStatus.unsupported => (
-              Icons.notifications_off_outlined,
-              '当前平台不支持系统通知',
-              '提醒仍会保存，但不会弹系统通知',
-              tokens.colorScheme.onSurfaceVariant,
-            ),
+            Icons.notifications_off_outlined,
+            '当前平台不支持系统通知',
+            '提醒仍会保存，但不会弹系统通知',
+            tokens.colorScheme.onSurfaceVariant,
+          ),
         };
 
         return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: themedInsets(
+            context,
+            const EdgeInsets.symmetric(horizontal: 16),
+          ),
           child: Card(
             elevation: 0,
             color: tokens.colorScheme.surfaceContainerLow,
             shape: RoundedRectangleBorder(borderRadius: tokens.shapes.medium),
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: themedInsets(context, const EdgeInsets.all(12)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Icon(icon, color: color, size: 22),
-                      const SizedBox(width: 10),
+                      Icon(themedIcon(context, icon), color: color, size: 22),
+                      SizedBox(width: themedSpace(context, 10)),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(title, style: tokens.textTheme.titleSmall),
-                            const SizedBox(height: 2),
+                            SizedBox(height: themedSpace(context, 2)),
                             Text(
                               subtitle,
                               style: tokens.textTheme.bodySmall?.copyWith(
@@ -94,7 +97,7 @@ class NotificationPermissionCard extends StatelessWidget {
                     ],
                   ),
                   if (status == NotificationPermissionStatus.notDetermined) ...[
-                    const SizedBox(height: 8),
+                    SizedBox(height: themedSpace(context, 8)),
                     SmallSecondaryButton(
                       text: '开启通知',
                       enabled: !permission.isBusy,
@@ -102,10 +105,10 @@ class NotificationPermissionCard extends StatelessWidget {
                     ),
                   ],
                   if (status == NotificationPermissionStatus.denied) ...[
-                    const SizedBox(height: 8),
+                    SizedBox(height: themedSpace(context, 8)),
                     Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+                      spacing: themedSpace(context, 8),
+                      runSpacing: themedSpace(context, 8),
                       children: [
                         SmallSecondaryButton(
                           text: '重新授权',
@@ -138,9 +141,7 @@ class NotificationPermissionCard extends StatelessWidget {
     if (!ok && context.mounted) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('请到系统设置 → 应用 → 通知里手动开启')),
-        );
+        ..showSnackBar(const SnackBar(content: Text('请到系统设置 → 应用 → 通知里手动开启')));
     }
   }
 }

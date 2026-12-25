@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
+import '../../settings/theme_enums.dart';
+import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import 'buttons.dart';
 
@@ -34,14 +36,66 @@ class IllustratedEmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final tint = tintColor ?? tokens.colorScheme.primary;
+    if (tokens.themeStyle == ThemeStyle.ios26) {
+      // iOS 26 空状态：不放彩色圆底徽章，直接一枚低饱和灰色 SF Symbol + 紧凑标题副标题。
+      return Padding(
+        padding: themedInsets(
+          context,
+          const EdgeInsets.symmetric(vertical: 36),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              themedIcon(context, icon),
+              size: 52,
+              color: tokens.colorScheme.onSurfaceVariant.withValues(
+                alpha: 0.55,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              title,
+              style: tokens.textTheme.titleMedium?.copyWith(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: tokens.colorScheme.onSurface,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            if (subtitle != null) ...[
+              const SizedBox(height: 6),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 32),
+                child: Text(
+                  subtitle!,
+                  style: tokens.textTheme.bodyMedium?.copyWith(
+                    fontSize: 15,
+                    color: tokens.colorScheme.onSurfaceVariant,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
+            if (actionTitle != null && onAction != null) ...[
+              const SizedBox(height: 22),
+              PrimaryButton(text: actionTitle!, onPressed: onAction),
+            ],
+          ],
+        ),
+      );
+    }
     // 深色底上淡填充要更亮一点才看得出「有块底色」。
     final fillAlpha = tokens.isDark ? 0.15 : 0.08;
     final iconAlpha = tokens.isDark ? 0.85 : 0.7;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 40),
+      padding: themedInsets(context, const EdgeInsets.symmetric(vertical: 40)),
       child: Column(
-        crossAxisAlignment: themedCrossAxisAlignment(context, CrossAxisAlignment.center),
+        crossAxisAlignment: themedCrossAxisAlignment(
+          context,
+          CrossAxisAlignment.center,
+        ),
         children: [
           SizedBox(
             width: 100,
@@ -57,20 +111,27 @@ class IllustratedEmptyState extends StatelessWidget {
                     ),
                   ),
                 ),
-                Icon(icon, size: 40, color: tint.withValues(alpha: iconAlpha)),
+                Icon(
+                  themedIcon(context, icon),
+                  size: 40,
+                  color: tint.withValues(alpha: iconAlpha),
+                ),
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          SizedBox(height: themedSpace(context, 20)),
           Text(
             title,
             style: tokens.textTheme.titleLarge,
             textAlign: themedTextAlign(context, TextAlign.center),
           ),
           if (subtitle != null) ...[
-            const SizedBox(height: 20),
+            SizedBox(height: themedSpace(context, 20)),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 32),
+              padding: themedInsets(
+                context,
+                const EdgeInsets.symmetric(horizontal: 32),
+              ),
               child: Text(
                 subtitle!,
                 style: tokens.textTheme.bodyMedium?.copyWith(
@@ -81,7 +142,7 @@ class IllustratedEmptyState extends StatelessWidget {
             ),
           ],
           if (actionTitle != null && onAction != null) ...[
-            const SizedBox(height: 28),
+            SizedBox(height: themedSpace(context, 28)),
             PrimaryButton(text: actionTitle!, onPressed: onAction),
           ],
         ],
@@ -98,23 +159,22 @@ class IllustratedEmptyState extends StatelessWidget {
 abstract final class EmptyStates {
   /// 列表页空态。页面自带悬浮添加按钮，这里不再重复给「添加」操作。
   static Widget contacts() => const _Preset(
-        icon: Icons.person_add_alt_1_outlined,
-        titleKey: _EmptyText.noContacts,
-      );
+    icon: Icons.person_add_alt_1_outlined,
+    titleKey: _EmptyText.noContacts,
+  );
 
-  static Widget goals() => const _Preset(
-        icon: Icons.flag_outlined,
-        titleKey: _EmptyText.noGoals,
-      );
+  static Widget goals() =>
+      const _Preset(icon: Icons.flag_outlined, titleKey: _EmptyText.noGoals);
 
-  static Widget records() => const _Preset(
-        icon: Icons.edit_outlined,
-        titleKey: _EmptyText.noRecords,
-      );
+  static Widget records() =>
+      const _Preset(icon: Icons.edit_outlined, titleKey: _EmptyText.noRecords);
 
   /// 搜索无结果 —— 用 onSurfaceVariant 着色，弱于「还没有内容」那种主色强调。
-  static Widget noSearchResults(String query) =>
-      _Preset(icon: Icons.search_off, titleKey: _EmptyText.noResults, muted: true);
+  static Widget noSearchResults(String query) => _Preset(
+    icon: Icons.search_off,
+    titleKey: _EmptyText.noResults,
+    muted: true,
+  );
 }
 
 enum _EmptyText { noContacts, noGoals, noRecords, noResults }

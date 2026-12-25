@@ -72,6 +72,9 @@
 
 ### 2.1 语义颜色
 
+> 注：本节色表源自早期 Mono 视觉规范（`Mono` 预设及 `Mono.*` 色槽常量已移除），
+> 色值仍作通用 M3 参考；现行预设为 Swiss / E-Ink / iOS 26，运行时色值以 `KitTheme.of(context)` 为准。
+
 | 用途 | 浅色模式 | 深色模式 | 来源 |
 |------|----------|----------|------|
 | Primary | #1D1915 | #E6E2DE | `Mono.primaryLight/Dark` |
@@ -497,7 +500,7 @@
 // kit/lib/src/theme/app_theme.dart
   const AppTheme({
     super.key,
-    this.style = ThemeStyle.mono,
+    this.style, // ThemeStyle?，null = 中性 M3 基准
     this.darkTheme,
     this.tokens,
     this.reducedMotion = false,

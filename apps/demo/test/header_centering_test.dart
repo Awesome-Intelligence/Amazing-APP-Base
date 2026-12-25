@@ -14,7 +14,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await pumpDemoApp(tester);
+    await pumpDemoApp(tester, initialLocation: '/todo');
 
     final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
 
@@ -26,11 +26,13 @@ void main() {
       reason: '首页标题中心 ${home.center.dx}，屏幕中心 ${screen.width / 2}',
     );
 
-    // 切到「组件」页签：标题 + 一个设置图标。
-    await tester.tap(find.text('组件').last);
+    // 组件目录不再是页签：从「目录」页点进去。
+    await tester.tap(find.text('目录'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('组件目录'));
     await tester.pumpAndSettle();
 
-    final title = tester.getRect(find.text('组件目录'));
+    final title = tester.getRect(find.text('组件目录').last);
     expect(
       (title.center.dx - screen.width / 2).abs(),
       lessThan(1.5),

@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
+import '../../settings/theme_enums.dart';
+import '../../theme/ios26_colors.dart';
+import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 
 /// 下拉选项。
@@ -46,8 +49,112 @@ class SelectDropdown<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final s = KitStringsScope.of(context);
-    final selected = options.where((o) => o.value == selectedOption).firstOrNull;
+    final selected = options
+        .where((o) => o.value == selectedOption)
+        .firstOrNull;
     final hint = placeholder ?? s.selectPlaceholder;
+    if (tokens.themeStyle == ThemeStyle.ios26) {
+      final iosRadius = BorderRadius.circular(14);
+      final iosBorder = OutlineInputBorder(
+        borderRadius: iosRadius,
+        borderSide: BorderSide.none,
+      );
+      final field = Container(
+        decoration: BoxDecoration(
+          color: tokens.isDark ? Ios26Colors.fillDark : Ios26Colors.fillLight,
+          borderRadius: iosRadius,
+        ),
+        child: InputDecorator(
+          isEmpty: selected == null,
+          decoration: InputDecoration(
+            labelText: null,
+            hintText: hint,
+            hintStyle: tokens.textTheme.bodyLarge?.copyWith(
+              fontWeight: FontWeight.w400,
+              color: tokens.colorScheme.onSurfaceVariant,
+            ),
+            enabled: enabled,
+            filled: false,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 6,
+            ),
+            border: iosBorder,
+            enabledBorder: iosBorder,
+            disabledBorder: iosBorder,
+            focusedBorder: iosBorder,
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<T>(
+              value: selected?.value,
+              isExpanded: true,
+              isDense: true,
+              borderRadius: BorderRadius.circular(20),
+              dropdownColor: tokens.colorScheme.surface,
+              hint: Text(hint, style: tokens.textTheme.bodyLarge),
+              icon: Icon(
+                themedIcon(context, Icons.expand_more),
+                size: 20,
+                color: tokens.colorScheme.onSurfaceVariant,
+              ),
+              style: tokens.textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w400,
+                color: tokens.colorScheme.onSurface,
+              ),
+              items: [
+                for (final option in options)
+                  DropdownMenuItem<T>(
+                    value: option.value,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            option.label,
+                            style: tokens.textTheme.bodyLarge?.copyWith(
+                              fontWeight: FontWeight.w400,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (option.value == selectedOption)
+                          Icon(
+                            themedIcon(context, Icons.check),
+                            size: 20,
+                            color: tokens.colorScheme.primary,
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+              onChanged: enabled
+                  ? (value) {
+                      if (value != null) onOptionSelected(value);
+                    }
+                  : null,
+            ),
+          ),
+        ),
+      );
+      if (label.isEmpty) return field;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 6),
+            child: Text(
+              label,
+              style: tokens.textTheme.bodySmall?.copyWith(
+                fontSize: 13,
+                color: tokens.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          field,
+        ],
+      );
+    }
+
     final radius = tokens.shapes.medium;
     final border = OutlineInputBorder(
       borderRadius: radius,
@@ -68,7 +175,10 @@ class SelectDropdown<T> extends StatelessWidget {
           color: tokens.colorScheme.onSurfaceVariant,
         ),
         enabled: enabled,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        contentPadding: themedInsets(
+          context,
+          const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        ),
         border: border,
         enabledBorder: border,
         disabledBorder: border,
@@ -83,7 +193,10 @@ class SelectDropdown<T> extends StatelessWidget {
           isDense: true,
           borderRadius: radius,
           hint: Text(hint, style: tokens.textTheme.bodyMedium),
-          icon: Icon(Icons.arrow_drop_down, color: tokens.colorScheme.onSurfaceVariant),
+          icon: Icon(
+            themedIcon(context, Icons.arrow_drop_down),
+            color: tokens.colorScheme.onSurfaceVariant,
+          ),
           items: [
             for (final option in options)
               DropdownMenuItem<T>(
@@ -91,8 +204,12 @@ class SelectDropdown<T> extends StatelessWidget {
                 child: Row(
                   children: [
                     if (option.value == selectedOption) ...[
-                      Icon(Icons.check, size: 20, color: tokens.colorScheme.primary),
-                      const SizedBox(width: 8),
+                      Icon(
+                        themedIcon(context, Icons.check),
+                        size: 20,
+                        color: tokens.colorScheme.primary,
+                      ),
+                      SizedBox(width: themedSpace(context, 8)),
                     ],
                     Flexible(
                       child: Text(

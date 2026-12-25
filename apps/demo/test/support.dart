@@ -15,6 +15,7 @@ import 'package:kit/kit.dart'
         StorageBackend;
 import 'package:kit_agent/kit_agent.dart' show AgentRuntime;
 import 'package:kit_membership/membership.dart' show BillingProvider;
+import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 /// 起一个完整的 demo app（带路由），返回它的 store。
@@ -34,11 +35,13 @@ Future<DemoStore> pumpDemoApp(
   LocalNotificationGateway? notificationGateway,
   tz.Location? timezoneLocation,
   BackupFileGateway? backupFiles,
+  String? initialLocation,
 }) async {
   // 引导是启动闸门，会盖住业务页；测试要测的是页面本身，先标成「已看过」。
   final onboarding = MemoryOnboardingStore();
   await onboarding.complete(demoAppVersion);
-  final s = store ??
+  final s =
+      store ??
       DemoStore(
         initialSettings: settings,
         onboarding: onboarding,
@@ -55,8 +58,23 @@ Future<DemoStore> pumpDemoApp(
       notificationGateway: notificationGateway,
       timezoneLocation: timezoneLocation,
       backupFiles: backupFiles,
+      initialLocation: initialLocation,
     ),
   );
   await tester.pumpAndSettle();
   return s;
 }
+
+/// 主题风格会换图标变体（Swiss → sharp，电子纸 → outlined，iOS 26 → SF Symbol）。
+///
+/// 断言图标时按「一族」找，别写死某一个变体 —— 否则换个风格测试就红。
+Finder iconAny(List<IconData> variants) => find.byWidgetPredicate(
+      (w) => w is Icon && variants.contains(w.icon),
+    );
+
+/// 返回箭头（各风格的变体）。
+Finder backIcon() => iconAny([
+      Icons.arrow_back,
+      Icons.arrow_back_sharp,
+      Icons.arrow_back_outlined,
+    ]);

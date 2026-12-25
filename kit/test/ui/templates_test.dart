@@ -15,7 +15,14 @@ void main() {
     AppSettings settings = const AppSettings(language: AppLanguage.chinese),
   }) {
     return tester.pumpWidget(
-      KitAppShell(settings: settings, home: Scaffold(body: child)),
+      KitAppShell(
+        settings: settings,
+        tokens: themeTokens(
+          colorScheme: const ColorScheme.light(),
+          isDark: false,
+        ),
+        home: Scaffold(body: child),
+      ),
     );
   }
 
@@ -49,8 +56,7 @@ void main() {
       filterOptions: const ['全部', '家人', '同事'],
       items: list,
       itemKey: (item) => item.id,
-      itemContent: (context, item) =>
-          KitListItemCard(item: item, onTap: () {}),
+      itemContent: (context, item) => KitListItemCard(item: item, onTap: () {}),
       emptyState: EmptyStates.contacts(),
       noResultsState: EmptyStates.noSearchResults(query),
       viewMode: mode,
@@ -108,7 +114,9 @@ void main() {
     testWidgets('headerContentTop 排在搜索区里、列表之上', (tester) async {
       await pumpShell(
         tester,
-        listScreen(headerContentTop: const SizedBox(height: 32, child: Text('日期条'))),
+        listScreen(
+          headerContentTop: const SizedBox(height: 32, child: Text('日期条')),
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -476,12 +484,7 @@ void main() {
           onSaveClick: () {},
           content: FormSection(
             title: '基本信息',
-            children: [
-              KitFormField(
-                label: '标签',
-                child: const Text('非文本控件占位'),
-              ),
-            ],
+            children: [KitFormField(label: '标签', child: const Text('非文本控件占位'))],
           ),
         ),
       );
@@ -512,7 +515,10 @@ void main() {
 
       expect(tester.takeException(), isNull);
       final before = tester.getTopLeft(find.text('字段 0')).dy;
-      await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -600));
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -600),
+      );
       await tester.pumpAndSettle();
       // 注意：`SingleChildScrollView` 不是懒加载，滚出去的子项**仍在树上**，
       // 所以不能断言 findsNothing，只能断言它被推上去了。

@@ -1,4 +1,4 @@
-// ColorScheme（5 套风格 × 深浅）。
+// ColorScheme（各预设风格 × 深浅）+ 通用标签色板。
 // 改色值请连同 palettes.dart 一起改，两边对不上会出「组件一个色、页面另一个色」。
 // 源：palettes.dart（色板 + 标签色板）
 //
@@ -30,94 +30,6 @@ class ColorSchemeExtras {
   /// `surfaceVariant`（Flutter 建议改用 surfaceContainerHighest）。
   final Color surfaceVariant;
 }
-
-/// 浅色配色方案。
-const ColorScheme monoLightScheme = ColorScheme(
-  brightness: Brightness.light,
-  primary: Mono.primaryLight,
-  onPrimary: Mono.onPrimaryLight,
-  primaryContainer: Mono.primaryContainerLight,
-  onPrimaryContainer: Mono.onPrimaryContainerLight,
-  secondary: Mono.secondaryLight,
-  onSecondary: Mono.onSecondaryLight,
-  secondaryContainer: Mono.secondaryContainerLight,
-  onSecondaryContainer: Mono.onSecondaryContainerLight,
-  tertiary: Mono.tertiaryLight,
-  onTertiary: Mono.onTertiaryLight,
-  tertiaryContainer: Mono.tertiaryContainerLight,
-  onTertiaryContainer: Mono.onTertiaryContainerLight,
-  error: Mono.errorLight,
-  onError: Mono.onErrorLight,
-  errorContainer: Mono.errorContainerLight,
-  onErrorContainer: Mono.onErrorContainerLight,
-  surface: Mono.surfaceLight,
-  onSurface: Mono.onSurfaceLight,
-  onSurfaceVariant: Mono.onSurfaceVariantLight,
-  surfaceDim: Mono.surfaceDimLight,
-  surfaceBright: Mono.surfaceBrightLight,
-  surfaceContainerLowest: Mono.surfaceContainerLowestLight,
-  surfaceContainerLow: Mono.surfaceContainerLowLight,
-  surfaceContainer: Mono.surfaceContainerLight,
-  surfaceContainerHigh: Mono.surfaceContainerHighLight,
-  surfaceContainerHighest: Mono.surfaceContainerHighestLight,
-  outline: Mono.outlineLight,
-  outlineVariant: Mono.outlineVariantLight,
-  scrim: Mono.scrimLight,
-  inverseSurface: Mono.inverseSurfaceLight,
-  inversePrimary: Mono.inversePrimaryLight,
-  surfaceTint: Mono.outlineLight,
-  onInverseSurface: Mono.inverseOnSurfaceLight,
-);
-
-const ColorSchemeExtras monoLightSchemeExtras = ColorSchemeExtras(
-  background: Mono.backgroundLight,
-  onBackground: Mono.onBackgroundLight,
-  surfaceVariant: Mono.surfaceVariantLight,
-);
-
-/// 深色配色方案。
-const ColorScheme monoDarkScheme = ColorScheme(
-  brightness: Brightness.dark,
-  primary: Mono.primaryDark,
-  onPrimary: Mono.onPrimaryDark,
-  primaryContainer: Mono.primaryContainerDark,
-  onPrimaryContainer: Mono.onPrimaryContainerDark,
-  secondary: Mono.secondaryDark,
-  onSecondary: Mono.onSecondaryDark,
-  secondaryContainer: Mono.secondaryContainerDark,
-  onSecondaryContainer: Mono.onSecondaryContainerDark,
-  tertiary: Mono.tertiaryDark,
-  onTertiary: Mono.onTertiaryDark,
-  tertiaryContainer: Mono.tertiaryContainerDark,
-  onTertiaryContainer: Mono.onTertiaryContainerDark,
-  error: Mono.errorDark,
-  onError: Mono.onErrorDark,
-  errorContainer: Mono.errorContainerDark,
-  onErrorContainer: Mono.onErrorContainerDark,
-  surface: Mono.surfaceDark,
-  onSurface: Mono.onSurfaceDark,
-  onSurfaceVariant: Mono.onSurfaceVariantDark,
-  surfaceDim: Mono.surfaceDimDark,
-  surfaceBright: Mono.surfaceBrightDark,
-  surfaceContainerLowest: Mono.surfaceContainerLowestDark,
-  surfaceContainerLow: Mono.surfaceContainerLowDark,
-  surfaceContainer: Mono.surfaceContainerDark,
-  surfaceContainerHigh: Mono.surfaceContainerHighDark,
-  surfaceContainerHighest: Mono.surfaceContainerHighestDark,
-  outline: Mono.outlineDark,
-  outlineVariant: Mono.outlineVariantDark,
-  scrim: Mono.scrimDark,
-  inverseSurface: Mono.inverseSurfaceDark,
-  inversePrimary: Mono.inversePrimaryDark,
-  surfaceTint: Mono.outlineDark,
-  onInverseSurface: Mono.inverseOnSurfaceDark,
-);
-
-const ColorSchemeExtras monoDarkSchemeExtras = ColorSchemeExtras(
-  background: Mono.backgroundDark,
-  onBackground: Mono.onBackgroundDark,
-  surfaceVariant: Mono.surfaceVariantDark,
-);
 
 /// Swiss 浅色配色方案。
 const ColorScheme swissLightColorScheme = ColorScheme(
@@ -205,94 +117,6 @@ const ColorSchemeExtras swissDarkColorSchemeExtras = ColorSchemeExtras(
   background: Swiss.backgroundDark,
   onBackground: Swiss.onBackgroundDark,
   surfaceVariant: Swiss.surfaceVariantDark,
-);
-
-/// Notion 浅色配色方案。
-const ColorScheme notionLightColorScheme = ColorScheme(
-  brightness: Brightness.light,
-  primary: Notion.primaryLight,
-  onPrimary: Notion.onPrimaryLight,
-  primaryContainer: Notion.primaryContainerLight,
-  onPrimaryContainer: Notion.onPrimaryContainerLight,
-  secondary: Notion.secondaryLight,
-  onSecondary: Notion.onSecondaryLight,
-  secondaryContainer: Notion.secondaryContainerLight,
-  onSecondaryContainer: Notion.onSecondaryContainerLight,
-  tertiary: Notion.tertiaryLight,
-  onTertiary: Notion.onTertiaryLight,
-  tertiaryContainer: Notion.tertiaryContainerLight,
-  onTertiaryContainer: Notion.onTertiaryContainerLight,
-  error: Notion.errorLight,
-  onError: Notion.onErrorLight,
-  errorContainer: Notion.errorContainerLight,
-  onErrorContainer: Notion.onErrorContainerLight,
-  surface: Notion.surfaceLight,
-  onSurface: Notion.onSurfaceLight,
-  onSurfaceVariant: Notion.onSurfaceVariantLight,
-  surfaceDim: Notion.surfaceDimLight,
-  surfaceBright: Notion.surfaceBrightLight,
-  surfaceContainerLowest: Notion.surfaceContainerLowestLight,
-  surfaceContainerLow: Notion.surfaceContainerLowLight,
-  surfaceContainer: Notion.surfaceContainerLight,
-  surfaceContainerHigh: Notion.surfaceContainerHighLight,
-  surfaceContainerHighest: Notion.surfaceContainerHighestLight,
-  outline: Notion.outlineLight,
-  outlineVariant: Notion.outlineVariantLight,
-  scrim: Notion.scrimLight,
-  inverseSurface: Notion.inverseSurfaceLight,
-  inversePrimary: Notion.inversePrimaryLight,
-  surfaceTint: Notion.surfaceTintLight,
-  onInverseSurface: Notion.inverseOnSurfaceLight,
-);
-
-const ColorSchemeExtras notionLightColorSchemeExtras = ColorSchemeExtras(
-  background: Notion.backgroundLight,
-  onBackground: Notion.onBackgroundLight,
-  surfaceVariant: Notion.surfaceVariantLight,
-);
-
-/// Notion 深色配色方案。
-const ColorScheme notionDarkColorScheme = ColorScheme(
-  brightness: Brightness.dark,
-  primary: Notion.primaryDark,
-  onPrimary: Notion.onPrimaryDark,
-  primaryContainer: Notion.primaryContainerDark,
-  onPrimaryContainer: Notion.onPrimaryContainerDark,
-  secondary: Notion.secondaryDark,
-  onSecondary: Notion.onSecondaryDark,
-  secondaryContainer: Notion.secondaryContainerDark,
-  onSecondaryContainer: Notion.onSecondaryContainerDark,
-  tertiary: Notion.tertiaryDark,
-  onTertiary: Notion.onTertiaryDark,
-  tertiaryContainer: Notion.tertiaryContainerDark,
-  onTertiaryContainer: Notion.onTertiaryContainerDark,
-  error: Notion.errorDark,
-  onError: Notion.onErrorDark,
-  errorContainer: Notion.errorContainerDark,
-  onErrorContainer: Notion.onErrorContainerDark,
-  surface: Notion.surfaceDark,
-  onSurface: Notion.onSurfaceDark,
-  onSurfaceVariant: Notion.onSurfaceVariantDark,
-  surfaceDim: Notion.surfaceDimDark,
-  surfaceBright: Notion.surfaceBrightDark,
-  surfaceContainerLowest: Notion.surfaceContainerLowestDark,
-  surfaceContainerLow: Notion.surfaceContainerLowDark,
-  surfaceContainer: Notion.surfaceContainerDark,
-  surfaceContainerHigh: Notion.surfaceContainerHighDark,
-  surfaceContainerHighest: Notion.surfaceContainerHighestDark,
-  outline: Notion.outlineDark,
-  outlineVariant: Notion.outlineVariantDark,
-  scrim: Notion.scrimDark,
-  inverseSurface: Notion.inverseSurfaceDark,
-  inversePrimary: Notion.inversePrimaryDark,
-  surfaceTint: Notion.surfaceTintDark,
-  onInverseSurface: Notion.inverseOnSurfaceDark,
-);
-
-const ColorSchemeExtras notionDarkColorSchemeExtras = ColorSchemeExtras(
-  background: Notion.backgroundDark,
-  onBackground: Notion.onBackgroundDark,
-  surfaceVariant: Notion.surfaceVariantDark,
 );
 
 /// E-Ink 浅色配色方案。
@@ -383,94 +207,6 @@ const ColorSchemeExtras eInkDarkColorSchemeExtras = ColorSchemeExtras(
   surfaceVariant: EInk.surfaceVariantDark,
 );
 
-/// macOS 深色配色方案。
-const ColorScheme macOSDarkColorScheme = ColorScheme(
-  brightness: Brightness.dark,
-  primary: MacOS.primaryDark,
-  onPrimary: MacOS.onPrimaryDark,
-  primaryContainer: MacOS.primaryContainerDark,
-  onPrimaryContainer: MacOS.onPrimaryContainerDark,
-  secondary: MacOS.secondaryDark,
-  onSecondary: MacOS.onSecondaryDark,
-  secondaryContainer: MacOS.secondaryContainerDark,
-  onSecondaryContainer: MacOS.onSecondaryContainerDark,
-  tertiary: MacOS.tertiaryDark,
-  onTertiary: MacOS.onTertiaryDark,
-  tertiaryContainer: MacOS.tertiaryContainerDark,
-  onTertiaryContainer: MacOS.onTertiaryContainerDark,
-  error: MacOS.errorDark,
-  onError: MacOS.onErrorDark,
-  errorContainer: MacOS.errorContainerDark,
-  onErrorContainer: MacOS.onErrorContainerDark,
-  surface: MacOS.surfaceDark,
-  onSurface: MacOS.onSurfaceDark,
-  onSurfaceVariant: MacOS.onSurfaceVariantDark,
-  surfaceDim: MacOS.surfaceDimDark,
-  surfaceBright: MacOS.surfaceBrightDark,
-  surfaceContainerLowest: MacOS.surfaceContainerLowestDark,
-  surfaceContainerLow: MacOS.surfaceContainerLowDark,
-  surfaceContainer: MacOS.surfaceContainerDark,
-  surfaceContainerHigh: MacOS.surfaceContainerHighDark,
-  surfaceContainerHighest: MacOS.surfaceContainerHighestDark,
-  outline: MacOS.outlineDark,
-  outlineVariant: MacOS.outlineVariantDark,
-  scrim: MacOS.scrimDark,
-  inverseSurface: MacOS.inverseSurfaceDark,
-  inversePrimary: MacOS.inversePrimaryDark,
-  surfaceTint: MacOS.surfaceTintDark,
-  onInverseSurface: MacOS.inverseOnSurfaceDark,
-);
-
-const ColorSchemeExtras macOSDarkColorSchemeExtras = ColorSchemeExtras(
-  background: MacOS.backgroundDark,
-  onBackground: MacOS.onBackgroundDark,
-  surfaceVariant: MacOS.surfaceVariantDark,
-);
-
-/// macOS 浅色配色方案。
-const ColorScheme macOSLightColorScheme = ColorScheme(
-  brightness: Brightness.light,
-  primary: MacOS.primaryLight,
-  onPrimary: MacOS.onPrimaryLight,
-  primaryContainer: MacOS.primaryContainerLight,
-  onPrimaryContainer: MacOS.onPrimaryContainerLight,
-  secondary: MacOS.secondaryLight,
-  onSecondary: MacOS.onSecondaryLight,
-  secondaryContainer: MacOS.secondaryContainerLight,
-  onSecondaryContainer: MacOS.onSecondaryContainerLight,
-  tertiary: MacOS.tertiaryLight,
-  onTertiary: MacOS.onTertiaryLight,
-  tertiaryContainer: MacOS.tertiaryContainerLight,
-  onTertiaryContainer: MacOS.onTertiaryContainerLight,
-  error: MacOS.errorLight,
-  onError: MacOS.onErrorLight,
-  errorContainer: MacOS.errorContainerLight,
-  onErrorContainer: MacOS.onErrorContainerLight,
-  surface: MacOS.surfaceLight,
-  onSurface: MacOS.onSurfaceLight,
-  onSurfaceVariant: MacOS.onSurfaceVariantLight,
-  surfaceDim: MacOS.surfaceDimLight,
-  surfaceBright: MacOS.surfaceBrightLight,
-  surfaceContainerLowest: MacOS.surfaceContainerLowestLight,
-  surfaceContainerLow: MacOS.surfaceContainerLowLight,
-  surfaceContainer: MacOS.surfaceContainerLight,
-  surfaceContainerHigh: MacOS.surfaceContainerHighLight,
-  surfaceContainerHighest: MacOS.surfaceContainerHighestLight,
-  outline: MacOS.outlineLight,
-  outlineVariant: MacOS.outlineVariantLight,
-  scrim: MacOS.scrimLight,
-  inverseSurface: MacOS.inverseSurfaceLight,
-  inversePrimary: MacOS.inversePrimaryLight,
-  surfaceTint: MacOS.surfaceTintLight,
-  onInverseSurface: MacOS.inverseOnSurfaceLight,
-);
-
-const ColorSchemeExtras macOSLightColorSchemeExtras = ColorSchemeExtras(
-  background: MacOS.backgroundLight,
-  onBackground: MacOS.onBackgroundLight,
-  surfaceVariant: MacOS.surfaceVariantLight,
-);
-
 // ── 标签色板（6 个核心色调）──────────────────────────────
 /// 色板键名顺序即标签色板顺序，neutral 是默认色。
 const List<String> tagColorNames = <String>[
@@ -522,26 +258,6 @@ const Map<String, Color> swissDarkTagColors = <String, Color>{
   'slate': Color(0xFF7FB0F0),
 };
 
-/// Notion 浅色标签色板。
-const Map<String, Color> notionLightTagColors = <String, Color>{
-  'neutral': Color(0xFF6B6A67),
-  'rose': Color(0xFFB04A44),
-  'sage': Color(0xFF0F7B6C),
-  'mauve': Color(0xFF6D4AD8),
-  'clay': Color(0xFFA06A2C),
-  'slate': Color(0xFF1B6F96),
-};
-
-/// Notion 深色标签色板。
-const Map<String, Color> notionDarkTagColors = <String, Color>{
-  'neutral': Color(0xFFA8A6A3),
-  'rose': Color(0xFFE08A84),
-  'sage': Color(0xFF4FBFAE),
-  'mauve': Color(0xFFB39CF0),
-  'clay': Color(0xFFD99A5B),
-  'slate': Color(0xFF6FB6DD),
-};
-
 /// E-Ink 浅色标签色板。
 const Map<String, Color> eInkLightTagColors = <String, Color>{
   'neutral': Color(0xFF555750),
@@ -560,24 +276,4 @@ const Map<String, Color> eInkDarkTagColors = <String, Color>{
   'mauve': Color(0xFF939389),
   'clay': Color(0xFF86857C),
   'slate': Color(0xFF797870),
-};
-
-/// macOS 深色标签色板。
-const Map<String, Color> macOSDarkTagColors = <String, Color>{
-  'neutral': Color(0xFFAEAEAE),
-  'rose': Color(0xFFFF6961),
-  'sage': Color(0xFF30D158),
-  'mauve': Color(0xFFBF5AF2),
-  'clay': Color(0xFFFF9F0A),
-  'slate': Color(0xFF64D2FF),
-};
-
-/// macOS 浅色标签色板。
-const Map<String, Color> macOSLightTagColors = <String, Color>{
-  'neutral': Color(0xFF6E6E73),
-  'rose': Color(0xFFD70015),
-  'sage': Color(0xFF1E7A34),
-  'mauve': Color(0xFF8944AB),
-  'clay': Color(0xFFC93400),
-  'slate': Color(0xFF0071E3),
 };

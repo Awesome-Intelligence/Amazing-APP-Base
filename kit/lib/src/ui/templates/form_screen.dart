@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
+import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import '../components/header.dart';
 
@@ -11,7 +12,7 @@ import '../components/header.dart';
 ///
 /// 这里只画一个 [Column]。原因是 [Header] 自己已经吃了状态栏内边距、也铺了底色，
 /// 再套一层 Scaffold 会多出一层 Material 和一层底色，在带透明度的主题
-/// （macOS 毛玻璃）下会叠成两种颜色。外层仍建议由路由提供 Scaffold 承载
+/// （自带质感的背景）下会叠成两种颜色。外层仍建议由路由提供 Scaffold 承载
 /// SnackBar 和悬浮按钮。
 class KitFormScreen extends StatelessWidget {
   const KitFormScreen({
@@ -24,6 +25,7 @@ class KitFormScreen extends StatelessWidget {
     this.saveEnabled = true,
     this.saveLoading = false,
     this.titleIcon,
+    this.backgroundColor,
   });
 
   /// 标题。传空串时按模式回落成「添加」/「编辑」。
@@ -48,6 +50,10 @@ class KitFormScreen extends StatelessWidget {
   /// 表单内容，通常是若干 [FormSection] + [KitFormField]。
   final Widget content;
 
+  /// 模板底色。传 `Colors.transparent` 可以让页面透出外层的毛玻璃 / 纸纹背景
+  /// （见 `VibrancyBackdrop` / `PaperTexture`）；不传用主题底色。
+  final Color? backgroundColor;
+
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
@@ -57,26 +63,24 @@ class KitFormScreen extends StatelessWidget {
         : (isEditMode ? strings.edit : strings.add);
 
     return ColoredBox(
-      color: tokens.extras.background,
+      color: backgroundColor ?? tokens.extras.background,
       child: Column(
         children: [
           Header(
             title: headerTitle,
             titleIcon: titleIcon,
             leading1: IconButton(
-              icon: const Icon(Icons.arrow_back, size: 24),
+              icon: Icon(themedIcon(context, Icons.arrow_back), size: 24),
               tooltip: strings.close,
               onPressed: onCloseClick,
             ),
             action1: IconButton(
-              icon: const Icon(Icons.check, size: 24),
+              icon: Icon(themedIcon(context, Icons.check), size: 24),
               tooltip: strings.save,
               onPressed: saveEnabled && !saveLoading ? onSaveClick : null,
             ),
           ),
-          Expanded(
-            child: SingleChildScrollView(child: content),
-          ),
+          Expanded(child: SingleChildScrollView(child: content)),
         ],
       ),
     );
@@ -106,7 +110,7 @@ class KitFormField extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     return Padding(
-      padding: padding,
+      padding: themedInsets(context, padding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -116,7 +120,7 @@ class KitFormField extends StatelessWidget {
               color: tokens.colorScheme.onSurface,
             ),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: themedSpace(context, 8)),
           child,
         ],
       ),
@@ -126,11 +130,7 @@ class KitFormField extends StatelessWidget {
 
 /// 表单分组 —— 一组字段上方的小标题（primary 色，弱于页头标题）。
 class FormSection extends StatelessWidget {
-  const FormSection({
-    super.key,
-    required this.title,
-    required this.children,
-  });
+  const FormSection({super.key, required this.title, required this.children});
 
   final String title;
   final List<Widget> children;
@@ -142,7 +142,10 @@ class FormSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: themedInsets(
+            context,
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          ),
           child: Text(
             title,
             style: tokens.textTheme.titleSmall?.copyWith(

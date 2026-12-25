@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
 import '../../theme/kit_theme.dart';
+import '../../theme/motion.dart';
 
 /// 竖排分页圆点指示器。
 ///
@@ -32,16 +33,19 @@ class PageIndicator extends StatelessWidget {
       label: s.pageIndicator(currentPage + 1, pageCount),
       child: ExcludeSemantics(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+          padding: themedInsets(
+            context,
+            const EdgeInsets.symmetric(horizontal: 8),
+          ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               for (var i = 0; i < pageCount; i++) ...[
-                if (i > 0) const SizedBox(height: 6),
+                if (i > 0) SizedBox(height: themedSpace(context, 6)),
                 AnimatedContainer(
-                  duration: KitTheme.reducedMotionOf(context)
-                      ? Duration.zero
-                      : const Duration(milliseconds: 200),
+                  duration: motionAllowsTransform(context)
+                      ? const Duration(milliseconds: 200)
+                      : Duration.zero,
                   curve: Curves.easeOut,
                   width: 6,
                   height: i == currentPage ? 16 : 6,

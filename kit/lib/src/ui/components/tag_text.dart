@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../settings/theme_enums.dart';
+
+import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 
 /// 标签文字 —— 全局唯一的标签渲染形式，**不用胶囊底色**。
@@ -40,6 +43,45 @@ class TagText extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
 
+    if (tokens.themeStyle == ThemeStyle.ios26) {
+      final label = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            text,
+            style: tokens.textTheme.labelMedium?.copyWith(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: color,
+            ),
+          ),
+          if (isSelected && showSelectedIcon) ...[
+            const SizedBox(width: 3),
+            Icon(themedIcon(context, selectedIcon), size: 12, color: color),
+          ],
+        ],
+      );
+      Widget chip = Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: isSelected ? 0.20 : 0.13),
+          borderRadius: BorderRadius.circular(7),
+          border: isSelected
+              ? Border.all(color: color.withValues(alpha: 0.45), width: 1)
+              : null,
+        ),
+        child: label,
+      );
+      if (onTap != null) {
+        chip = GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: chip,
+        );
+      }
+      return chip;
+    }
+
     Widget content = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -52,8 +94,8 @@ class TagText extends StatelessWidget {
           ),
         ),
         if (isSelected && showSelectedIcon) ...[
-          const SizedBox(width: 4),
-          Icon(selectedIcon, size: 14, color: color),
+          SizedBox(width: themedSpace(context, 4)),
+          Icon(themedIcon(context, selectedIcon), size: 14, color: color),
         ],
       ],
     );
@@ -61,7 +103,10 @@ class TagText extends StatelessWidget {
     if (isSelected) {
       // 选中态用小圆角描边。大圆角空心描边读起来还是「胶囊」，小圆角才像勾选框。
       content = Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        padding: themedInsets(
+          context,
+          const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        ),
         decoration: BoxDecoration(
           border: Border.all(
             color: color,

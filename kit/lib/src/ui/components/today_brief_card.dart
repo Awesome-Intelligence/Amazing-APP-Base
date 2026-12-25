@@ -37,7 +37,7 @@ class TodayBriefCard extends StatelessWidget {
     final upcoming = brief.upcoming.take(maxUpcoming).toList();
 
     return AppCard(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      padding: themedInsets(context, const EdgeInsets.fromLTRB(16, 14, 16, 12)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -46,10 +46,13 @@ class TodayBriefCard extends StatelessWidget {
             style: tokens.textTheme.titleSmall,
           ),
           if (upcoming.isNotEmpty) ...[
-            const SizedBox(height: 10),
+            SizedBox(height: themedSpace(context, 10)),
             for (final entry in upcoming)
               Padding(
-                padding: const EdgeInsets.only(bottom: 6),
+                padding: themedInsets(
+                  context,
+                  const EdgeInsets.only(bottom: 6),
+                ),
                 child: _BriefRow(
                   entry: entry,
                   onTap: onEntryTap == null ? null : () => onEntryTap!(entry),
@@ -80,8 +83,9 @@ class _BriefRow extends StatelessWidget {
           width: 44,
           child: Text(
             time,
-            style: tokens.textTheme.labelLarge
-                ?.copyWith(color: tokens.colorScheme.onSurfaceVariant),
+            style: tokens.textTheme.labelLarge?.copyWith(
+              color: tokens.colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
         Expanded(
@@ -96,10 +100,6 @@ class _BriefRow extends StatelessWidget {
     );
 
     if (onTap == null) return row;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: tokens.shapes.small,
-      child: row,
-    );
+    return InkWell(onTap: onTap, borderRadius: tokens.shapes.small, child: row);
   }
 }

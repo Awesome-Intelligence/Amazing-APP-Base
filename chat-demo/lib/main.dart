@@ -68,21 +68,28 @@ class _ChatDemoAppState extends State<ChatDemoApp> {
       home: Scaffold(
         body: Column(
           children: [
-            const Padding(
-              padding: EdgeInsets.all(12),
-              child: Text('Chat demo'),
+            Padding(
+              padding: ui.themedInsets(context, const EdgeInsets.all(12)),
+              child: const Text('Chat demo'),
             ),
-            Expanded(child: ui.ChatMessageList(messages: ui.mapChatMessages(log.messages))),
+            Expanded(
+              child: ui.ChatMessageList(
+                messages: ui.mapChatMessages(log.messages),
+              ),
+            ),
             if (_session == null)
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12),
-                child: Text(
+              Padding(
+                padding: ui.themedInsets(
+                  context,
+                  const EdgeInsets.symmetric(horizontal: 12),
+                ),
+                child: const Text(
                   '没找到 API key：设置 ANTHROPIC_API_KEY（或 ANTHROPIC_AUTH_TOKEN）后重启窗口，'
                   '或加 --fake 走假运行时',
                 ),
               ),
             Padding(
-              padding: const EdgeInsets.all(12),
+              padding: ui.themedInsets(context, const EdgeInsets.all(12)),
               child: Row(
                 children: [
                   Expanded(
@@ -93,7 +100,7 @@ class _ChatDemoAppState extends State<ChatDemoApp> {
                       decoration: const InputDecoration(hintText: '说点什么…'),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: ui.themedSpace(context, 8)),
                   ui.PrimaryButton(
                     text: '发送',
                     enabled: !_busy && _session != null,

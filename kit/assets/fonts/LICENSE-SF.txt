@@ -1,0 +1,14 @@
+San Francisco (SF Pro) and SF Symbols bundled assets notice
+=================================================================
+
+San Francisco font outlines in KitSfPro*.ttf:
+  Copyright (c) 2015-2026 Apple Inc. All rights reserved.
+  Your use of the San Francisco font is subject to the terms of the applicable
+  Apple OS Software License Agreement (including the provisions on using Apple
+  system fonts and SF Symbols in apps designed to run on Apple platforms).
+
+SF Symbols vector glyphs in KitSfSymbols.ttf:
+  Extracted from the macOS CoreGlyphs asset catalog as vector outlines for use
+  in this app's iOS-style interface. Symbols subject to Apple's special symbol
+  restrictions (symbol_restrictions) are not included; Apple symbols are
+  intended for user interfaces running on Apple platforms.

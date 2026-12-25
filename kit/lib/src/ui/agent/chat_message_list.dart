@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
+import '../../settings/theme_enums.dart';
+import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import '../components/feedback.dart';
 import 'chat_message.dart';
@@ -32,7 +34,8 @@ class ChatMessageList extends StatefulWidget {
 class _ChatMessageListState extends State<ChatMessageList> {
   ScrollController? _own;
 
-  ScrollController get _controller => widget.controller ?? (_own ??= ScrollController());
+  ScrollController get _controller =>
+      widget.controller ?? (_own ??= ScrollController());
 
   @override
   void didUpdateWidget(ChatMessageList oldWidget) {
@@ -64,10 +67,11 @@ class _ChatMessageListState extends State<ChatMessageList> {
   Widget build(BuildContext context) {
     return ListView.separated(
       controller: _controller,
-      padding: widget.padding,
+      padding: themedInsets(context, widget.padding),
       itemCount: widget.messages.length,
       separatorBuilder: (_, __) => SizedBox(height: widget.spacing),
-      itemBuilder: (context, index) => ChatMessageRow(message: widget.messages[index]),
+      itemBuilder: (context, index) =>
+          ChatMessageRow(message: widget.messages[index]),
     );
   }
 }
@@ -81,11 +85,17 @@ class ChatMessageRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
+    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
     switch (message) {
       case ChatMessageUser(:final text):
         return _ChatBubble(
-          container: tokens.colorScheme.primaryContainer,
-          foreground: tokens.colorScheme.onPrimaryContainer,
+          // iOS Messages 蓝色外发气泡 + 白字（iOS 26 用实色蓝泡，其余主题保持原色调）。
+          container: ios26
+              ? tokens.colorScheme.primary
+              : tokens.colorScheme.primaryContainer,
+          foreground: ios26
+              ? tokens.colorScheme.onPrimary
+              : tokens.colorScheme.onPrimaryContainer,
           alignEnd: true,
           text: text,
         );
@@ -97,7 +107,11 @@ class ChatMessageRow extends StatelessWidget {
             if (steps.isNotEmpty) ChatStepsFold(steps: steps),
             if (text.isNotEmpty)
               _ChatBubble(
-                container: tokens.extras.surfaceVariant,
+                container: ios26
+                    ? (tokens.isDark
+                          ? const Color(0xFF262628)
+                          : const Color(0xFFE9E9EB))
+                    : tokens.extras.surfaceVariant,
                 foreground: tokens.colorScheme.onSurface,
                 alignEnd: false,
                 text: text,
@@ -121,7 +135,11 @@ class ChatMessageRow extends StatelessWidget {
 ///
 /// 折叠状态记在组件里（没提到上层）：换一轮对话就该重新收起，上层不需要管这个。
 class ChatStepsFold extends StatefulWidget {
-  const ChatStepsFold({super.key, required this.steps, this.initiallyExpanded = false});
+  const ChatStepsFold({
+    super.key,
+    required this.steps,
+    this.initiallyExpanded = false,
+  });
 
   final List<ChatStep> steps;
   final bool initiallyExpanded;
@@ -144,15 +162,21 @@ class _ChatStepsFoldState extends State<ChatStepsFold> {
           onTap: () => setState(() => _expanded = !_expanded),
           borderRadius: BorderRadius.circular(4),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2),
+            padding: themedInsets(
+              context,
+              const EdgeInsets.symmetric(vertical: 2),
+            ),
             child: Row(
               children: [
                 Icon(
-                  _expanded ? Icons.expand_less : Icons.expand_more,
+                  themedIcon(
+                    context,
+                    _expanded ? Icons.expand_less : Icons.expand_more,
+                  ),
                   size: 18,
                   color: tokens.colorScheme.onSurfaceVariant,
                 ),
-                const SizedBox(width: 2),
+                SizedBox(width: themedSpace(context, 2)),
                 Text(
                   strings.chatProcessCount(widget.steps.length),
                   style: tokens.textTheme.labelMedium?.copyWith(
@@ -192,7 +216,10 @@ class ChatStepRow extends StatelessWidget {
     };
 
     return Padding(
-      padding: const EdgeInsets.only(left: 20, top: 2, bottom: 2),
+      padding: themedInsets(
+        context,
+        const EdgeInsets.only(left: 20, top: 2, bottom: 2),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -201,7 +228,9 @@ class ChatStepRow extends StatelessWidget {
               Text(step.tool, style: tokens.textTheme.labelMedium),
               Text(
                 ' · $statusLabel',
-                style: tokens.textTheme.labelSmall?.copyWith(color: statusColor),
+                style: tokens.textTheme.labelSmall?.copyWith(
+                  color: statusColor,
+                ),
               ),
             ],
           ),
@@ -246,18 +275,32 @@ class _ChatBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
+    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
     return Align(
       alignment: alignEnd ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 2),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        margin: themedInsets(context, const EdgeInsets.symmetric(vertical: 2)),
+        padding: EdgeInsets.symmetric(
+          horizontal: themedSpace(context, ios26 ? 14 : 10),
+          vertical: themedSpace(context, ios26 ? 9 : 8),
+        ),
         decoration: BoxDecoration(
           color: container,
-          borderRadius: themedCorner(context, 12),
+          // iOS Messages 连续圆角气泡：外角 22、内侧下角微收 6 形成气泡尾巴感。
+          borderRadius: ios26
+              ? BorderRadius.only(
+                  topLeft: const Radius.circular(22),
+                  topRight: const Radius.circular(22),
+                  bottomLeft: Radius.circular(alignEnd ? 22 : 6),
+                  bottomRight: Radius.circular(alignEnd ? 6 : 22),
+                )
+              : themedCorner(context, 12),
         ),
         child: Text(
           text,
-          style: tokens.textTheme.bodyMedium?.copyWith(color: foreground),
+          style:
+              (ios26 ? tokens.textTheme.bodyLarge : tokens.textTheme.bodyMedium)
+                  ?.copyWith(color: foreground),
         ),
       ),
     );

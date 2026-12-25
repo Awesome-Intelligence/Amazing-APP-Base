@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:kit/kit.dart';
 import 'package:kit/kit_ui.dart' as ui;
-import 'package:kit_membership/membership.dart' show BillingProvider, Membership;
+import 'package:kit_membership/membership.dart'
+    show BillingProvider, Membership;
 import 'package:material_ui/material_ui.dart';
 
 import '../backup/demo_backup_service.dart';
@@ -15,11 +16,11 @@ import '../platform/backup_file_gateway.dart';
 
 /// demo 的设置页：底座通用设置 + 数据备份 + 帮助。
 ///
-/// 权益真锁定在这里落地：
-/// - 导出查 `membership.has('export')`；
-/// - 主题风格由 `SettingsScreen.canChangeThemeStyle` 查 `membership.has('themes')`；
-/// - 拦住时直接弹现有 `UpgradeSheet`（不新造付费墙）。
-/// - 导入**不锁**：用户拿回自己的备份不该收费。
+/// 权益锁定只落在导出上：
+/// - 导出查 `membership.has('export')`，拦住时直接弹现有 `UpgradeSheet`（不新造付费墙）；
+/// - 导入**不锁**：用户拿回自己的备份不该收费；
+/// - 主题风格**不锁**：五套风格谁都能切。底座仍留着 `SettingsScreen.canChangeThemeStyle`
+///   闸门，别的 app 想拿它接权益随时能接 —— demo 只是不再用它挡主题。
 class DemoSettingsPage extends StatefulWidget {
   const DemoSettingsPage({
     super.key,
@@ -100,7 +101,8 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
       final json = await _backup.exportJson();
       final now = DateTime.now();
       String two(int n) => n.toString().padLeft(2, '0');
-      final fileName = 'todo-backup-${now.year}${two(now.month)}${two(now.day)}'
+      final fileName =
+          'todo-backup-${now.year}${two(now.month)}${two(now.day)}'
           '-${two(now.hour)}${two(now.minute)}${two(now.second)}.json';
       final location = await widget.files.saveExport(
         fileName: fileName,
@@ -173,8 +175,8 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
       settings: store.settings,
       onSettingsChange: store.updateSettings,
       onBackClick: widget.onBackClick,
-      canChangeThemeStyle: () => store.membership.has('themes'),
-      onThemeStyleBlocked: _openUpgrade,
+      // 页面透明：底色与质感层（毛玻璃 / 纸纹）由 app 外壳统一铺。
+      backgroundColor: Colors.transparent,
       extraSections: [
         ui.SettingsSectionHeader(title: strings.aiSettingsSection),
         ui.SettingsCard(

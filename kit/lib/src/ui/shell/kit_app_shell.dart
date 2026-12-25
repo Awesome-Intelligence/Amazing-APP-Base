@@ -10,6 +10,7 @@ import '../../settings/theme_enums.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/kit_theme.dart';
 import '../../theme/theme_tokens.dart';
+import '../components/liquid_glass.dart';
 
 /// 支持的语言环境。繁体必须用 scriptCode 表达 —— `Locale('zh', 'Hant')`
 /// 会把 Hant 当成 countryCode，匹配不到 material_ui 的 zh_Hant 资源。
@@ -100,12 +101,15 @@ class KitAppShell extends StatelessWidget {
           ? AppLanguage.fromLocale(Localizations.localeOf(context))
           : language;
 
+      final content = child ?? const SizedBox.shrink();
       return KitTheme(
         tokens: resolved,
         reducedMotion: settings.reducedMotion,
         child: KitStringsScope(
           strings: KitStrings.forLanguage(effectiveLanguage),
-          child: child ?? const SizedBox.shrink(),
+          child: resolved.themeStyle == ThemeStyle.ios26
+              ? LiquidGlassBackdrop(child: content)
+              : content,
         ),
       );
     }
@@ -141,10 +145,10 @@ class KitAppShell extends StatelessWidget {
 }
 
 ThemeMode _themeModeOf(AppearanceMode mode) => switch (mode) {
-      AppearanceMode.system => ThemeMode.system,
-      AppearanceMode.light => ThemeMode.light,
-      AppearanceMode.dark => ThemeMode.dark,
-    };
+  AppearanceMode.system => ThemeMode.system,
+  AppearanceMode.light => ThemeMode.light,
+  AppearanceMode.dark => ThemeMode.dark,
+};
 
 /// 语言偏好 → MaterialApp 的 locale。
 ///
@@ -152,10 +156,12 @@ ThemeMode _themeModeOf(AppearanceMode mode) => switch (mode) {
 /// [Locale]；繁体用 scriptCode='Hant' 而不是 countryCode，才能命中
 /// material_ui 里的 zh_Hant 资源。
 Locale? _localeOf(AppLanguage language) => switch (language) {
-      AppLanguage.system => null,
-      AppLanguage.chinese => const Locale('zh'),
-      AppLanguage.traditionalChinese =>
-        Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
-      AppLanguage.english => const Locale('en'),
-      AppLanguage.japanese => const Locale('ja'),
-    };
+  AppLanguage.system => null,
+  AppLanguage.chinese => const Locale('zh'),
+  AppLanguage.traditionalChinese => Locale.fromSubtags(
+    languageCode: 'zh',
+    scriptCode: 'Hant',
+  ),
+  AppLanguage.english => const Locale('en'),
+  AppLanguage.japanese => const Locale('ja'),
+};

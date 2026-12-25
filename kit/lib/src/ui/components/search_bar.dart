@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
+import '../../settings/theme_enums.dart';
+import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
+import 'liquid_glass.dart';
 
 /// 搜索框（Google 风格）—— M3 filled search bar。
 ///
@@ -46,8 +49,9 @@ class KitSearchBar extends StatefulWidget {
 }
 
 class _KitSearchBarState extends State<KitSearchBar> {
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.query);
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.query,
+  );
   final FocusNode _focusNode = FocusNode();
 
   @override
@@ -80,6 +84,122 @@ class _KitSearchBarState extends State<KitSearchBar> {
     final tokens = KitTheme.of(context);
     final strings = KitStringsScope.of(context);
     final hasFilter = widget.onFilterClick != null;
+    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
+
+    final inputRow = Row(
+      children: [
+        SizedBox(width: themedSpace(context, ios26 ? 12 : 12)),
+        Icon(
+          themedIcon(context, Icons.search),
+          size: ios26 ? 18 : 24,
+          color: tokens.colorScheme.onSurfaceVariant,
+        ),
+        SizedBox(width: themedSpace(context, ios26 ? 7 : 12)),
+        Expanded(
+          child: TextField(
+            controller: _controller,
+            focusNode: _focusNode,
+            enabled: widget.enabled,
+            onChanged: widget.onQueryChange,
+            onSubmitted: (_) => _submit(),
+            textInputAction: TextInputAction.search,
+            textCapitalization: TextCapitalization.none,
+            style: tokens.textTheme.bodyLarge?.copyWith(
+              fontWeight: FontWeight.w400,
+              color: tokens.colorScheme.onSurface,
+            ),
+            decoration: InputDecoration(
+              isDense: true,
+              border: InputBorder.none,
+              hintText: widget.placeholder ?? strings.searchHint,
+              hintStyle: tokens.textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w400,
+                color: tokens.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+        if (widget.query.isNotEmpty)
+          ios26
+              ? IconButton(
+                  onPressed: () => widget.onQueryChange(''),
+                  tooltip: strings.clear,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 32,
+                    height: 44,
+                  ),
+                  icon: Icon(
+                    themedIcon(context, Icons.cancel),
+                    size: 18,
+                    color: tokens.colorScheme.onSurfaceVariant,
+                  ),
+                )
+              : IconButton(
+                  onPressed: () => widget.onQueryChange(''),
+                  tooltip: strings.clear,
+                  icon: Icon(
+                    themedIcon(context, Icons.clear),
+                    size: 20,
+                    color: tokens.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+        if (hasFilter && !ios26)
+          IconButton(
+            onPressed: widget.onFilterClick,
+            tooltip: strings.filter,
+            icon: Icon(
+              themedIcon(context, Icons.swap_vert),
+              size: 24,
+              color: widget.filterActive
+                  ? tokens.colorScheme.primary
+                  : tokens.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        SizedBox(width: themedSpace(context, ios26 ? 4 : 4)),
+      ],
+    );
+
+    if (ios26) {
+      final searchCapsule = LiquidGlass(
+        borderRadius: const BorderRadius.all(Radius.circular(999)),
+        tintOpacity: tokens.isDark ? 0.24 : 0.38,
+        blurSigma: 30,
+        shadow: true,
+        child: SizedBox(height: 44, child: inputRow),
+      );
+      if (!hasFilter) return searchCapsule;
+      return Row(
+        children: [
+          Expanded(child: searchCapsule),
+          const SizedBox(width: 8),
+          Tooltip(
+            message: strings.filter,
+            child: LiquidGlass(
+              borderRadius: const BorderRadius.all(Radius.circular(999)),
+              tint: widget.filterActive ? tokens.colorScheme.primary : null,
+              tintOpacity: widget.filterActive
+                  ? 0.80
+                  : (tokens.isDark ? 0.24 : 0.40),
+              blurSigma: 28,
+              shadow: true,
+              onTap: widget.onFilterClick,
+              child: SizedBox(
+                width: 44,
+                height: 44,
+                child: Icon(
+                  themedIcon(context, Icons.swap_vert),
+                  size: 20,
+                  color: widget.filterActive
+                      ? Colors.white
+                      : tokens.colorScheme.onSurface,
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
 
     return Container(
       height: 56,
@@ -87,58 +207,7 @@ class _KitSearchBarState extends State<KitSearchBar> {
         color: tokens.extras.surfaceVariant.withValues(alpha: 0.8),
         borderRadius: tokens.shapes.extraLarge,
       ),
-      child: Row(
-        children: [
-          const SizedBox(width: 12),
-          Icon(Icons.search, size: 24, color: tokens.colorScheme.onSurfaceVariant),
-          const SizedBox(width: 12),
-          Expanded(
-            child: TextField(
-              controller: _controller,
-              focusNode: _focusNode,
-              enabled: widget.enabled,
-              onChanged: widget.onQueryChange,
-              onSubmitted: (_) => _submit(),
-              textInputAction: TextInputAction.search,
-              textCapitalization: TextCapitalization.none,
-              style: tokens.textTheme.bodyLarge
-                  ?.copyWith(color: tokens.colorScheme.onSurface),
-              decoration: InputDecoration(
-                isDense: true,
-                border: InputBorder.none,
-                hintText: widget.placeholder ?? strings.searchHint,
-                hintStyle: tokens.textTheme.bodyLarge
-                    ?.copyWith(color: tokens.colorScheme.onSurfaceVariant),
-              ),
-            ),
-          ),
-          // 清除 / 筛选按钮按需出现。这里直接条件渲染：显隐会带动 Row
-          // 宽度变化，动画反而更抖。
-          if (widget.query.isNotEmpty)
-            IconButton(
-              onPressed: () => widget.onQueryChange(''),
-              tooltip: strings.clear,
-              icon: Icon(
-                Icons.clear,
-                size: 20,
-                color: tokens.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          if (hasFilter)
-            IconButton(
-              onPressed: widget.onFilterClick,
-              tooltip: strings.filter,
-              icon: Icon(
-                Icons.swap_vert,
-                size: 24,
-                color: widget.filterActive
-                    ? tokens.colorScheme.primary
-                    : tokens.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          const SizedBox(width: 4),
-        ],
-      ),
+      child: inputRow,
     );
   }
 }
@@ -164,7 +233,10 @@ class SearchToggleButton extends StatelessWidget {
       onPressed: onToggle,
       tooltip: isSearchActive ? strings.collapse : strings.search,
       icon: Icon(
-        isSearchActive ? Icons.keyboard_arrow_up : Icons.search,
+        themedIcon(
+          context,
+          isSearchActive ? Icons.keyboard_arrow_up : Icons.search,
+        ),
         size: 24,
       ),
     );

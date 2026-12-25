@@ -5,7 +5,7 @@ import 'package:kit/kit.dart' show AppDeepLink;
 const String demoDeepLinkScheme = 'trace';
 
 /// 首页路由：未知 / 损坏的 payload 都降级到这里。
-const String demoHomeRoute = '/todo';
+const String demoHomeRoute = '/showcase';
 
 /// 深链路径 → go_router 路由的映射表。
 ///
@@ -13,6 +13,7 @@ const String demoHomeRoute = '/todo';
 /// value 是应用内路由。不在表里的路径一律降级首页 —— 通知 payload 可能来自
 /// 旧版本或外部，不能让它把 app 带到不存在的路由上。
 const Map<String, String> demoDeepLinkRoutes = {
+  'showcase': '/showcase',
   'todo': '/todo',
   'notifications': '/notifications',
   'gallery': '/gallery',
@@ -27,7 +28,7 @@ String demoDeepLinkPayloadFor(String route) {
       ? route
       : demoHomeRoute;
   final link = AppDeepLink.fromPath(target, scheme: demoDeepLinkScheme);
-  return link?.toUri() ?? 'trace://todo';
+  return link?.toUri() ?? 'trace://showcase';
 }
 
 /// 单个待办提醒的深链 payload：`trace://todo/<todoId>`。

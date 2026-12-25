@@ -6,7 +6,9 @@ import '../../action/action_result.dart';
 import '../../action/undo_registry.dart';
 import '../../i18n/kit_strings.dart';
 import '../../i18n/kit_strings_extra.dart';
+import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
+import '../../theme/motion.dart';
 import 'feedback.dart';
 
 /// 一条全局轻提示的内容。
@@ -74,7 +76,8 @@ class ActionToastCenter extends ChangeNotifier {
         severity: severity,
         actionLabel: actionLabel,
         onAction: onAction,
-        duration: duration ??
+        duration:
+            duration ??
             (actionLabel != null
                 ? const Duration(seconds: 5)
                 : const Duration(milliseconds: 3500)),
@@ -100,11 +103,15 @@ class ActionToastCenter extends ChangeNotifier {
   /// 把一条 payload 入队 / 呈现。
   void showPayload(ActionToastPayload payload) {
     if (!payload.isActionable) {
-      final sameCurrent = _current != null &&
+      final sameCurrent =
+          _current != null &&
           _current!.message == payload.message &&
           _current!.actionLabel == payload.actionLabel;
-      final samePending = _pending.any((p) =>
-          p.message == payload.message && p.actionLabel == payload.actionLabel);
+      final samePending = _pending.any(
+        (p) =>
+            p.message == payload.message &&
+            p.actionLabel == payload.actionLabel,
+      );
       if (sameCurrent || samePending) return;
     }
 
@@ -192,11 +199,18 @@ class ActionToast extends StatelessWidget {
         color: bg,
         borderRadius: tokens.shapes.small,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          padding: themedInsets(
+            context,
+            const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          ),
           child: Row(
             children: [
-              Icon(payload.severity.icon, size: 20, color: fg),
-              const SizedBox(width: 8),
+              Icon(
+                themedIcon(context, payload.severity.icon),
+                size: 20,
+                color: fg,
+              ),
+              SizedBox(width: themedSpace(context, 8)),
               Expanded(
                 child: Text(
                   payload.message,
@@ -213,7 +227,10 @@ class ActionToast extends StatelessWidget {
                   child: SizedBox(
                     height: 44,
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      padding: themedInsets(
+                        context,
+                        const EdgeInsets.symmetric(horizontal: 12),
+                      ),
                       child: Center(
                         child: Text(
                           payload.actionLabel!,
@@ -261,13 +278,12 @@ void showUndoableActionToast(
   String message, {
   required VoidCallback onUndo,
   String? actionLabel,
-}) =>
-    showActionToast(
-      context,
-      message: message,
-      actionLabel: actionLabel ?? KitStringsScope.of(context).undo,
-      onAction: onUndo,
-    );
+}) => showActionToast(
+  context,
+  message: message,
+  actionLabel: actionLabel ?? KitStringsScope.of(context).undo,
+  onAction: onUndo,
+);
 
 /// 弹一条写操作的结果提示，可撤销。
 ///
@@ -311,9 +327,7 @@ class _ToastOverlayBinding {
 
   void ensureInserted(OverlayState overlay, ActionToastCenter center) {
     if (_entry != null) return;
-    _entry = OverlayEntry(
-      builder: (_) => _ActionToastOverlay(center: center),
-    );
+    _entry = OverlayEntry(builder: (_) => _ActionToastOverlay(center: center));
     overlay.insert(_entry!);
     _listener = () {
       if (center.current != null) return;
@@ -352,8 +366,14 @@ class _ActionToastOverlayState extends State<_ActionToastOverlay> {
     final payload = widget.center.current;
     if (payload != null) _last = payload;
     final visible = payload != null;
-    final reduced = KitTheme.reducedMotionOf(context);
-    final duration = reduced ? Duration.zero : const Duration(milliseconds: 180);
+    final reduced = motionDisabled(context);
+    final duration = reduced
+        ? Duration.zero
+        : const Duration(milliseconds: 180);
+    // 上滑是位移类：禁位移 / 禁动画时只留淡入淡出，不滑。
+    final slideDuration = motionAllowsTransform(context)
+        ? duration
+        : Duration.zero;
 
     return Stack(
       children: [
@@ -366,7 +386,7 @@ class _ActionToastOverlayState extends State<_ActionToastOverlay> {
             duration: duration,
             child: AnimatedSlide(
               offset: visible ? Offset.zero : const Offset(0, 0.15),
-              duration: duration,
+              duration: slideDuration,
               child: _last == null
                   ? const SizedBox.shrink()
                   : ActionToast(

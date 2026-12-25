@@ -1,7 +1,8 @@
 import 'package:demo/ai/ai_availability.dart';
 import 'package:demo/ai/ai_consent.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kit/kit.dart' show AppLanguage, AppSettings, MemoryStorageBackend;
+import 'package:kit/kit.dart'
+    show AppLanguage, AppSettings, MemoryStorageBackend;
 import 'package:kit/kit_ui.dart';
 import 'package:kit_agent/kit_agent.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,6 +33,7 @@ void main() {
       tester,
       aiConsent: consent,
       agentRuntime: runtime,
+      initialLocation: '/todo',
     );
     store.aiConsent.setUserDisabled(true);
     await tester.pumpAndSettle();
@@ -47,7 +49,7 @@ void main() {
   });
 
   testWidgets('未配置（没注入运行时也没配 API Key）：提示配置原因', (tester) async {
-    await pumpDemoApp(tester);
+    await pumpDemoApp(tester, initialLocation: '/todo');
 
     expect(find.byIcon(Icons.send), findsOneWidget);
     await send(tester, '你好');
@@ -62,6 +64,7 @@ void main() {
       tester,
       aiConsent: consent,
       agentRuntime: FakeAgentRuntime(),
+      initialLocation: '/todo',
     );
     await store.membership.activate('pro');
     await tester.pumpAndSettle();
@@ -80,7 +83,7 @@ void main() {
     await consent.flush();
     expect(store.aiConsent.userDisabled, isTrue);
 
-    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.tap(backIcon());
     await tester.pumpAndSettle();
     await send(tester, '你好');
     expect(find.text('你已关闭 AI 功能，可在设置中重新开启'), findsOneWidget);
@@ -93,6 +96,7 @@ void main() {
       tester,
       aiConsent: consent,
       agentRuntime: FakeAgentRuntime(),
+      initialLocation: '/todo',
     );
     store.aiConsent.setUserDisabled(true);
     store.aiAvailability.update(
@@ -112,6 +116,7 @@ void main() {
     final store = await pumpDemoApp(
       tester,
       settings: const AppSettings(language: AppLanguage.english),
+      initialLocation: '/todo',
     );
     store.aiAvailability.update(remotelyDisabled: true);
     await tester.pumpAndSettle();
@@ -136,11 +141,9 @@ void main() {
       tester,
       aiConsent: consent,
       agentRuntime: runtime,
+      initialLocation: '/todo',
     );
-    expect(
-      store.aiAvailability.current.reason,
-      AiAvailabilityReason.available,
-    );
+    expect(store.aiAvailability.current.reason, AiAvailabilityReason.available);
     await send(tester, '今天有什么安排');
     expect(runtime.inputs, ['今天有什么安排']);
     expect(find.textContaining('剩 2 次'), findsOneWidget);

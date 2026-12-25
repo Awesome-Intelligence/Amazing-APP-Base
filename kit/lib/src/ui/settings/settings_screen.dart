@@ -4,6 +4,7 @@ import '../../i18n/kit_strings.dart';
 import '../../settings/app_language.dart';
 import '../../settings/app_settings.dart';
 import '../../settings/theme_enums.dart';
+import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import '../components/dialogs.dart';
 import '../components/header.dart';
@@ -25,6 +26,7 @@ class SettingsScreen extends StatelessWidget {
     this.extraSections = const [],
     this.canChangeThemeStyle,
     this.onThemeStyleBlocked,
+    this.backgroundColor,
   });
 
   final AppSettings settings;
@@ -43,71 +45,97 @@ class SettingsScreen extends StatelessWidget {
   /// 被 [canChangeThemeStyle] 拦住时的回调（例：弹升级面板）。
   final VoidCallback? onThemeStyleBlocked;
 
+  /// 页面底色。传 `Colors.transparent` 可以让页面透出外层的毛玻璃 / 纸纹背景
+  /// （见 `VibrancyBackdrop` / `PaperTexture`）；不传用主题 surface。
+  final Color? backgroundColor;
+
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final strings = KitStringsScope.of(context);
+    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
+
+    final header = Header(
+      title: ios26 ? '' : strings.settings,
+      leading1: IconButton(
+        onPressed: onBackClick,
+        icon: Icon(themedIcon(context, Icons.arrow_back)),
+        tooltip: strings.back,
+      ),
+    );
+    final listView = ListView(
+      padding: themedInsets(
+        context,
+        EdgeInsets.only(
+          top: ios26 ? MediaQuery.paddingOf(context).top + 56 + 4 : 0,
+          bottom: ios26 ? MediaQuery.paddingOf(context).bottom + 24 : 24,
+        ),
+      ),
+      children: [
+        if (ios26)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
+            child: Text(strings.settings, style: tokens.textTheme.displayLarge),
+          ),
+        SettingsSectionHeader(title: strings.appearance),
+        SettingsCard(
+          children: [
+            AppSettingsRow(
+              icon: Icons.palette_outlined,
+              title: strings.themeStyle,
+              subtitle: strings.themeStyleName(settings.themeStyle),
+              onClick: () => _pickStyle(context),
+            ),
+            const _CardDivider(),
+            AppSettingsRow(
+              icon: Icons.dark_mode_outlined,
+              title: strings.appearanceMode,
+              subtitle: strings.appearanceModeName(settings.appearanceMode),
+              onClick: () => _pickAppearance(context),
+            ),
+            const _CardDivider(),
+            ToggleRow(
+              icon: Icons.animation_outlined,
+              title: strings.reduceMotion,
+              subtitle: strings.reduceMotionDesc,
+              isChecked: settings.reducedMotion,
+              onCheckedChange: (v) =>
+                  onSettingsChange(settings.copyWith(reducedMotion: v)),
+            ),
+          ],
+        ),
+        SettingsSectionHeader(title: strings.language),
+        SettingsCard(
+          children: [
+            AppSettingsRow(
+              icon: Icons.language_outlined,
+              title: strings.languageSetting,
+              subtitle: strings.languageName(settings.language),
+              onClick: () => _pickLanguage(context),
+            ),
+          ],
+        ),
+        ...extraSections,
+      ],
+    );
 
     return Scaffold(
-      backgroundColor: tokens.colorScheme.surface,
-      body: Column(
-        children: [
-          Header(
-            title: strings.settings,
-            leading1: IconButton(
-              onPressed: onBackClick,
-              icon: const Icon(Icons.arrow_back),
-              tooltip: strings.back,
-            ),
-          ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.only(bottom: 24),
+      backgroundColor:
+          backgroundColor ??
+          (ios26 ? Colors.transparent : tokens.colorScheme.surface),
+      body: ios26
+          ? Stack(
               children: [
-                SettingsSectionHeader(title: strings.appearance),
-                SettingsCard(
-                  children: [
-                    AppSettingsRow(
-                      icon: Icons.palette_outlined,
-                      title: strings.themeStyle,
-                      subtitle: strings.themeStyleName(settings.themeStyle),
-                      onClick: () => _pickStyle(context),
-                    ),
-                    const _CardDivider(),
-                    AppSettingsRow(
-                      icon: Icons.dark_mode_outlined,
-                      title: strings.appearanceMode,
-                      subtitle: strings.appearanceModeName(settings.appearanceMode),
-                      onClick: () => _pickAppearance(context),
-                    ),
-                    const _CardDivider(),
-                    ToggleRow(
-                      icon: Icons.animation_outlined,
-                      title: strings.reduceMotion,
-                      subtitle: strings.reduceMotionDesc,
-                      isChecked: settings.reducedMotion,
-                      onCheckedChange: (v) =>
-                          onSettingsChange(settings.copyWith(reducedMotion: v)),
-                    ),
-                  ],
-                ),
-                SettingsSectionHeader(title: strings.language),
-                SettingsCard(
-                  children: [
-                    AppSettingsRow(
-                      icon: Icons.language_outlined,
-                      title: strings.languageSetting,
-                      subtitle: strings.languageName(settings.language),
-                      onClick: () => _pickLanguage(context),
-                    ),
-                  ],
-                ),
-                ...extraSections,
+                Positioned.fill(child: listView),
+                Align(alignment: Alignment.topCenter, child: header),
+              ],
+            )
+          : Column(
+              children: [
+                header,
+                Expanded(child: listView),
               ],
             ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -127,9 +155,7 @@ class SettingsScreen extends StatelessWidget {
       selectedIndex: ThemeStyle.values.indexOf(settings.themeStyle),
     );
     if (picked == null) return;
-    onSettingsChange(
-      settings.copyWith(themeStyle: ThemeStyle.values[picked]),
-    );
+    onSettingsChange(settings.copyWith(themeStyle: ThemeStyle.values[picked]));
   }
 
   Future<void> _pickAppearance(BuildContext context) async {
@@ -138,7 +164,8 @@ class SettingsScreen extends StatelessWidget {
       context,
       title: strings.appearanceMode,
       options: [
-        for (final mode in AppearanceMode.values) strings.appearanceModeName(mode),
+        for (final mode in AppearanceMode.values)
+          strings.appearanceModeName(mode),
       ],
       selectedIndex: AppearanceMode.values.indexOf(settings.appearanceMode),
     );
@@ -172,13 +199,27 @@ class SettingsSectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
+    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      padding: themedInsets(
+        context,
+        ios26
+            ? const EdgeInsets.fromLTRB(28, 22, 28, 8)
+            : const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      ),
       child: Text(
         title,
-        style: tokens.textTheme.labelLarge?.copyWith(
-          color: tokens.colorScheme.onSurfaceVariant,
-        ),
+        style: ios26
+            ? tokens.textTheme.bodySmall?.copyWith(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: tokens.isDark
+                    ? const Color(0xFF9E9EA4)
+                    : const Color(0xFF6C6C70),
+              )
+            : tokens.textTheme.labelLarge?.copyWith(
+                color: tokens.colorScheme.onSurfaceVariant,
+              ),
       ),
     );
   }
@@ -193,11 +234,16 @@ class SettingsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
+    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
+      margin: themedInsets(context, const EdgeInsets.symmetric(horizontal: 16)),
       elevation: 0,
-      color: tokens.colorScheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(borderRadius: tokens.shapes.medium),
+      color: ios26
+          ? tokens.colorScheme.surface
+          : tokens.colorScheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: ios26 ? BorderRadius.circular(26) : tokens.shapes.medium,
+      ),
       clipBehavior: Clip.antiAlias,
       child: Column(mainAxisSize: MainAxisSize.min, children: children),
     );
@@ -208,5 +254,13 @@ class _CardDivider extends StatelessWidget {
   const _CardDivider();
 
   @override
-  Widget build(BuildContext context) => const Divider(height: 1, indent: 16, endIndent: 16);
+  Widget build(BuildContext context) {
+    final ios26 = KitTheme.of(context).themeStyle == ThemeStyle.ios26;
+    return Divider(
+      height: 0.5,
+      thickness: 0.5,
+      indent: ios26 ? 60 : 16,
+      endIndent: ios26 ? 0 : 16,
+    );
+  }
 }

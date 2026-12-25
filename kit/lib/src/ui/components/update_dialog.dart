@@ -100,8 +100,9 @@ class UpdateDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final strings = KitStringsScope.of(context);
-    final title =
-        mandatory ? strings.updateRequiredTitle : strings.updateAvailableTitle;
+    final title = mandatory
+        ? strings.updateRequiredTitle
+        : strings.updateAvailableTitle;
     final notes = releaseNotes.trim();
 
     return kitDialogShell(
@@ -128,7 +129,7 @@ class UpdateDialog extends StatelessWidget {
               color: tokens.colorScheme.onPrimaryContainer,
             ),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: themedSpace(context, 16)),
           Text(
             title,
             textAlign: themedTextAlign(context, TextAlign.center),
@@ -136,7 +137,7 @@ class UpdateDialog extends StatelessWidget {
               color: tokens.colorScheme.onSurface,
             ),
           ),
-          const SizedBox(height: 6),
+          SizedBox(height: themedSpace(context, 6)),
           Text(
             strings.updateVersionLine(currentVersion, latestVersion),
             textAlign: themedTextAlign(context, TextAlign.center),
@@ -145,7 +146,7 @@ class UpdateDialog extends StatelessWidget {
             ),
           ),
           if (mandatory) ...[
-            const SizedBox(height: 12),
+            SizedBox(height: themedSpace(context, 12)),
             Text(
               strings.updateRequiredHint,
               textAlign: themedTextAlign(context, TextAlign.center),
@@ -155,7 +156,7 @@ class UpdateDialog extends StatelessWidget {
             ),
           ],
           if (notes.isNotEmpty) ...[
-            const SizedBox(height: 20),
+            SizedBox(height: themedSpace(context, 20)),
             Align(
               alignment: Alignment.centerLeft,
               child: Text(
@@ -165,7 +166,7 @@ class UpdateDialog extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: themedSpace(context, 8)),
             // 更新说明是不可信文本：只当纯文本渲染，不当 Markdown/HTML 执行。
             // 高度封顶 + 可滚：说明写一千字也不该把按钮挤出屏幕。
             ConstrainedBox(
@@ -184,7 +185,7 @@ class UpdateDialog extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 24),
+          SizedBox(height: themedSpace(context, 24)),
           PrimaryButton(
             text: strings.updateNow,
             onPressed: onUpdate,
@@ -192,11 +193,8 @@ class UpdateDialog extends StatelessWidget {
             expand: true,
           ),
           if (!mandatory) ...[
-            const SizedBox(height: 8),
-            TextActionButton(
-              text: strings.updateLater,
-              onPressed: onLater,
-            ),
+            SizedBox(height: themedSpace(context, 8)),
+            TextActionButton(text: strings.updateLater, onPressed: onLater),
             if (onSkipVersion != null)
               TextActionButton(
                 text: strings.updateSkipVersion,

@@ -35,8 +35,10 @@ class AppNotificationList extends StatelessWidget {
     return ListView.separated(
       padding: EdgeInsets.zero,
       itemCount: notifications.length,
-      separatorBuilder: (context, index) =>
-          Divider(height: 1, color: KitTheme.of(context).colorScheme.outlineVariant),
+      separatorBuilder: (context, index) => Divider(
+        height: 1,
+        color: KitTheme.of(context).colorScheme.outlineVariant,
+      ),
       itemBuilder: (context, i) => _row(context, notifications[i]),
     );
   }
@@ -49,7 +51,10 @@ class AppNotificationList extends StatelessWidget {
     return InkWell(
       onTap: onTap == null ? null : () => onTap!(n),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: themedInsets(
+          context,
+          const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -69,18 +74,19 @@ class AppNotificationList extends StatelessWidget {
                     )
                   : null,
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: themedSpace(context, 12)),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(n.title, style: tokens.textTheme.titleSmall),
                   if (n.body.isNotEmpty) ...[
-                    const SizedBox(height: 4),
+                    SizedBox(height: themedSpace(context, 4)),
                     Text(
                       n.body,
-                      style: tokens.textTheme.bodySmall
-                          ?.copyWith(color: tokens.colorScheme.onSurfaceVariant),
+                      style: tokens.textTheme.bodySmall?.copyWith(
+                        color: tokens.colorScheme.onSurfaceVariant,
+                      ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -88,11 +94,12 @@ class AppNotificationList extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: themedSpace(context, 12)),
             Text(
               formatRelativeTime(context, n.createdAt.millisecondsSinceEpoch),
-              style: tokens.textTheme.bodySmall
-                  ?.copyWith(color: tokens.colorScheme.onSurfaceVariant),
+              style: tokens.textTheme.bodySmall?.copyWith(
+                color: tokens.colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),

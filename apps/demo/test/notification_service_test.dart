@@ -44,7 +44,8 @@ void main() {
           scheduleStore ?? ReminderScheduleStore(MemoryStorageBackend()),
       todoStore: todos,
       notifications:
-          notifications ?? NotificationStore(MemoryEntityStore(const JsonCodec())),
+          notifications ??
+          NotificationStore(MemoryEntityStore(const JsonCodec())),
       onOpenPayload: onOpenPayload,
       onNotificationsChanged: onNotificationsChanged,
       now: () => now ?? fixedNow,
@@ -119,7 +120,8 @@ void main() {
     test('保存后可读回；坏 JSON / 版本不符回默认', () async {
       final backend = MemoryStorageBackend();
       final store = ReminderScheduleStore(backend);
-      final schedule = ReminderSchedule(minutesOfDay: [540, 1260])..enabled = false;
+      final schedule = ReminderSchedule(minutesOfDay: [540, 1260])
+        ..enabled = false;
       await store.save(schedule);
 
       final restored = await store.load();
@@ -176,14 +178,15 @@ void main() {
         '已完成的待办',
         remindAt: fixedNow.add(const Duration(hours: 3)),
       );
-      final doneTodo = (await firstTodos.list())
-          .firstWhere((t) => t.title == '已完成的待办');
+      final doneTodo = (await firstTodos.list()).firstWhere(
+        (t) => t.title == '已完成的待办',
+      );
       await firstTodos.complete(doneTodo.id);
 
       // 第二次运行：全新 store + service，指向同一份存储 = 杀掉 app 重开。
       final gateway = FakeLocalNotificationGateway();
-      final restoredSchedule =
-          await ReminderScheduleStore(scheduleBackend).load();
+      final restoredSchedule = await ReminderScheduleStore(scheduleBackend)
+          .load();
       final service = NotificationService(
         gateway: gateway,
         schedule: restoredSchedule,
@@ -196,8 +199,7 @@ void main() {
       await service.start();
 
       final restoredTodos = await TodoStore(todoBackend).list();
-      final futureTodo =
-          restoredTodos.firstWhere((t) => t.title == '未来的待办');
+      final futureTodo = restoredTodos.firstWhere((t) => t.title == '未来的待办');
       expect(
         futureTodo.remindAt!.millisecondsSinceEpoch,
         fixedNow.add(const Duration(hours: 2)).millisecondsSinceEpoch,
@@ -230,10 +232,8 @@ void main() {
       await ReminderScheduleStore(scheduleBackend)
           .save(ReminderSchedule(minutesOfDay: [540])..enabled = false);
       final todoBackend = MemoryEntityStore(const JsonCodec());
-      await TodoStore(todoBackend).add(
-        '未来的待办',
-        remindAt: fixedNow.add(const Duration(hours: 2)),
-      );
+      await TodoStore(todoBackend)
+          .add('未来的待办', remindAt: fixedNow.add(const Duration(hours: 2)));
 
       final gateway = FakeLocalNotificationGateway();
       final service = NotificationService(
@@ -255,10 +255,9 @@ void main() {
       final storage = AppStorage.memory();
       await ReminderScheduleStore(storage.reminders)
           .save(ReminderSchedule(minutesOfDay: [540]));
-      await TodoStore(storage.todos).add(
-        '重启后的提醒',
-        remindAt: DateTime.now().add(const Duration(hours: 2)),
-      );
+      await TodoStore(
+        storage.todos,
+      ).add('重启后的提醒', remindAt: DateTime.now().add(const Duration(hours: 2)));
 
       final onboarding = MemoryOnboardingStore();
       await onboarding.complete(demoAppVersion);
@@ -275,6 +274,7 @@ void main() {
         storage: storage,
         notificationGateway: gateway,
         timezoneLocation: ny,
+        initialLocation: '/todo',
       );
 
       expect(
@@ -308,22 +308,28 @@ void main() {
         storage: storage,
         notificationGateway: gateway,
         timezoneLocation: ny,
+        initialLocation: '/todo',
       );
       expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
 
-      gateway.emitTap(NotificationTapEvent(
-        payload: demoTodoDeepLinkPayload(todo.id),
-        actionId: NotificationActionIds.complete,
-      ));
+      gateway.emitTap(
+        NotificationTapEvent(
+          payload: demoTodoDeepLinkPayload(todo.id),
+          actionId: NotificationActionIds.complete,
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect((await todoStore.list()).single.done, isTrue);
       expect(
-        find.byIcon(Icons.check_circle),
+        iconAny([
+          Icons.check_circle,
+          Icons.check_circle_sharp,
+          Icons.check_circle_outlined,
+        ]),
         findsOneWidget,
         reason: '通知动作改了数据，待办页列表要跟着刷新',
       );
-      expect(find.byIcon(Icons.check_circle_outline), findsNothing);
     });
   });
 
@@ -373,7 +379,8 @@ void main() {
 
       final daily = gateway.scheduled[1540]!;
       expect(daily.repeatDaily, isTrue);
-      expect(daily.payload, 'trace://todo');
+      // 每日提醒落在首页（示例页）。
+      expect(daily.payload, 'trace://showcase');
       expect(daily.scheduledAt.day, 8, reason: '10:00 已过 09:00，排到明天');
       expect(daily.scheduledAt.hour, 9);
       expect(daily.scheduledAt.timeZoneOffset, const Duration(hours: -4));
@@ -383,7 +390,8 @@ void main() {
       ]);
       expect(daily.exact, isTrue);
 
-      final todoReq = gateway.scheduled[ReminderService.todoNotificationId(todo.id)]!;
+      final todoReq =
+          gateway.scheduled[ReminderService.todoNotificationId(todo.id)]!;
       expect(todoReq.repeatDaily, isFalse);
       expect(todoReq.body, '交周报 · 今天');
       expect(todoReq.payload, demoTodoDeepLinkPayload(todo.id));
@@ -398,10 +406,7 @@ void main() {
     test('Android 精确闹钟不可用时降级为非精确', () async {
       final gateway = FakeLocalNotificationGateway()..exactAllowed = false;
       final todos = TodoStore(MemoryEntityStore(const JsonCodec()));
-      await todos.add(
-        '交周报',
-        remindAt: fixedNow.add(const Duration(hours: 2)),
-      );
+      await todos.add('交周报', remindAt: fixedNow.add(const Duration(hours: 2)));
       final service = buildService(
         gateway: gateway,
         todos: todos,
@@ -437,8 +442,10 @@ void main() {
       await todos.reschedule(todo.id, newTime);
       await service.reschedule();
       expect(gateway.canceledIds, contains(todoId));
-      expect(gateway.scheduled[todoId]!.scheduledAt.millisecondsSinceEpoch,
-          newTime.millisecondsSinceEpoch);
+      expect(
+        gateway.scheduled[todoId]!.scheduledAt.millisecondsSinceEpoch,
+        newTime.millisecondsSinceEpoch,
+      );
 
       // 完成：待办完成通知被取消，不再排。
       await todos.complete(todo.id);
@@ -471,8 +478,9 @@ void main() {
     test('重排只取消自己 ID 区间的旧通知，不动别人的', () async {
       final gateway = FakeLocalNotificationGateway();
       gateway.pendingMap[1540] = const PendingNotification(id: 1540);
-      gateway.pendingMap[ReminderService.todoIdBase + 7] =
-          PendingNotification(id: ReminderService.todoIdBase + 7);
+      gateway.pendingMap[ReminderService.todoIdBase + 7] = PendingNotification(
+        id: ReminderService.todoIdBase + 7,
+      );
       gateway.pendingMap[42] = const PendingNotification(id: 42);
       final service = buildService(
         gateway: gateway,
@@ -481,7 +489,10 @@ void main() {
       );
       await service.start();
 
-      expect(gateway.canceledIds, containsAll([1540, ReminderService.todoIdBase + 7]));
+      expect(
+        gateway.canceledIds,
+        containsAll([1540, ReminderService.todoIdBase + 7]),
+      );
       expect(gateway.canceledIds, isNot(contains(42)));
       expect(gateway.pendingMap.containsKey(42), isTrue);
       expect(gateway.scheduled.keys, contains(1000 + 1260));

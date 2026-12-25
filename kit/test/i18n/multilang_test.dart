@@ -9,9 +9,18 @@ void main() {
     test('系统语言标签 → 四种语言，未知落简体', () {
       expect(AppLanguage.fromSystemLanguage('en-US'), AppLanguage.english);
       expect(AppLanguage.fromSystemLanguage('ja-JP'), AppLanguage.japanese);
-      expect(AppLanguage.fromSystemLanguage('zh-Hant'), AppLanguage.traditionalChinese);
-      expect(AppLanguage.fromSystemLanguage('zh-TW'), AppLanguage.traditionalChinese);
-      expect(AppLanguage.fromSystemLanguage('zh-HK'), AppLanguage.traditionalChinese);
+      expect(
+        AppLanguage.fromSystemLanguage('zh-Hant'),
+        AppLanguage.traditionalChinese,
+      );
+      expect(
+        AppLanguage.fromSystemLanguage('zh-TW'),
+        AppLanguage.traditionalChinese,
+      );
+      expect(
+        AppLanguage.fromSystemLanguage('zh-HK'),
+        AppLanguage.traditionalChinese,
+      );
       expect(AppLanguage.fromSystemLanguage('zh-CN'), AppLanguage.chinese);
       expect(AppLanguage.fromSystemLanguage('ko-KR'), AppLanguage.chinese);
       expect(AppLanguage.fromSystemLanguage(null), AppLanguage.chinese);
@@ -33,14 +42,20 @@ void main() {
         AppLanguage.traditionalChinese,
       );
       expect(AppLanguage.fromLocale(const Locale('ja')), AppLanguage.japanese);
-      expect(AppLanguage.fromLocale(const Locale('en', 'US')), AppLanguage.english);
+      expect(
+        AppLanguage.fromLocale(const Locale('en', 'US')),
+        AppLanguage.english,
+      );
     });
   });
 
   group('KitStrings 四种语言', () {
     test('forLanguage 取到对应文案，system 落简体', () {
       expect(KitStrings.forLanguage(AppLanguage.chinese).confirm, '确认');
-      expect(KitStrings.forLanguage(AppLanguage.traditionalChinese).confirm, '確認');
+      expect(
+        KitStrings.forLanguage(AppLanguage.traditionalChinese).confirm,
+        '確認',
+      );
       expect(KitStrings.forLanguage(AppLanguage.english).confirm, 'Confirm');
       expect(KitStrings.forLanguage(AppLanguage.japanese).confirm, '確認');
       expect(KitStrings.forLanguage(AppLanguage.system).confirm, '确认');
@@ -71,7 +86,7 @@ void main() {
       expect(ja.searchHint, '検索...');
       expect(ja.quotaAiMessage(5), contains('5 回'));
       expect(ja.notificationEmptyTitle, '通知はまだありません');
-      expect(ja.themeStyleName(ThemeStyle.macOS), 'Vibrancy');
+      expect(ja.themeStyleName(ThemeStyle.eInk), 'E-Ink');
     });
   });
 
@@ -84,7 +99,10 @@ void main() {
         '2026年10月14日',
       );
       expect(
-        KitDateFormat.weekdayNarrow(DateTime.monday, AppLanguage.traditionalChinese),
+        KitDateFormat.weekdayNarrow(
+          DateTime.monday,
+          AppLanguage.traditionalChinese,
+        ),
         '一',
       );
     });
@@ -94,9 +112,18 @@ void main() {
       expect(KitDateFormat.shortDate(date, AppLanguage.japanese), '10月14日');
       expect(KitDateFormat.fullDate(date, AppLanguage.japanese), '2026年10月14日');
       expect(KitDateFormat.monthShort(10, AppLanguage.japanese), '10月');
-      expect(KitDateFormat.weekdayNarrow(DateTime.sunday, AppLanguage.japanese), '日');
-      expect(KitDateFormat.weekdayNarrow(DateTime.monday, AppLanguage.japanese), '月');
-      expect(KitDateFormat.weekdayNarrow(DateTime.saturday, AppLanguage.japanese), '土');
+      expect(
+        KitDateFormat.weekdayNarrow(DateTime.sunday, AppLanguage.japanese),
+        '日',
+      );
+      expect(
+        KitDateFormat.weekdayNarrow(DateTime.monday, AppLanguage.japanese),
+        '月',
+      );
+      expect(
+        KitDateFormat.weekdayNarrow(DateTime.saturday, AppLanguage.japanese),
+        '土',
+      );
     });
   });
 

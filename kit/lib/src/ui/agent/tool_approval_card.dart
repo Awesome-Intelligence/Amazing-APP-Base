@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../components/buttons.dart';
 import '../components/feedback.dart';
 import '../../i18n/kit_strings.dart';
+import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 
 /// 工具审批卡 —— agent 想干危险的事时弹给用户看的那张卡。
@@ -51,7 +52,7 @@ class ToolApprovalCard extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: themedInsets(context, const EdgeInsets.all(16)),
       decoration: BoxDecoration(
         color: severity.background(tokens),
         borderRadius: tokens.shapes.medium,
@@ -61,18 +62,18 @@ class ToolApprovalCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(severity.icon, size: 20, color: fg),
-              const SizedBox(width: 8),
+              Icon(themedIcon(context, severity.icon), size: 20, color: fg),
+              SizedBox(width: themedSpace(context, 8)),
               Text(
                 title ?? strings.chatApprovalTitle,
                 style: tokens.textTheme.titleSmall?.copyWith(color: fg),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: themedSpace(context, 8)),
           Text(tool, style: tokens.textTheme.bodyMedium?.copyWith(color: fg)),
           if (args.trim().isNotEmpty) ...[
-            const SizedBox(height: 4),
+            SizedBox(height: themedSpace(context, 4)),
             Text(
               args,
               maxLines: 6,
@@ -81,10 +82,10 @@ class ToolApprovalCard extends StatelessWidget {
             ),
           ],
           if ((risk ?? '').trim().isNotEmpty) ...[
-            const SizedBox(height: 8),
+            SizedBox(height: themedSpace(context, 8)),
             Text(risk!, style: tokens.textTheme.bodySmall?.copyWith(color: fg)),
           ],
-          const SizedBox(height: 12),
+          SizedBox(height: themedSpace(context, 12)),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
@@ -92,12 +93,12 @@ class ToolApprovalCard extends StatelessWidget {
                 text: strings.chatApprovalDeny,
                 onPressed: onDeny,
               ),
-              const SizedBox(width: 8),
+              SizedBox(width: themedSpace(context, 8)),
               SmallSecondaryButton(
                 text: strings.chatApprovalAllowAlways,
                 onPressed: onAllowAlways,
               ),
-              const SizedBox(width: 8),
+              SizedBox(width: themedSpace(context, 8)),
               SmallSecondaryButton(
                 text: strings.chatApprovalAllowOnce,
                 onPressed: onAllowOnce,

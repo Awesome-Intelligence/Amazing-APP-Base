@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
+import '../../settings/theme_enums.dart';
+import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import '../../theme/theme_tokens.dart';
 import '../components/adaptive_grid.dart';
@@ -74,6 +76,7 @@ class KitListScreen<T> extends StatelessWidget {
     this.itemKey,
     this.listPadding = const EdgeInsets.all(16),
     this.itemSpacing = 8,
+    this.backgroundColor,
   });
 
   final String title;
@@ -140,12 +143,16 @@ class KitListScreen<T> extends StatelessWidget {
   /// 列表项间距。
   final double itemSpacing;
 
+  /// 模板底色。传 `Colors.transparent` 可以让页面透出外层的毛玻璃 / 纸纹背景
+  /// （见 `VibrancyBackdrop` / `PaperTexture`）；不传用主题底色。
+  final Color? backgroundColor;
+
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
 
     return ColoredBox(
-      color: tokens.extras.background,
+      color: backgroundColor ?? tokens.extras.background,
       child: Column(
         children: [
           Header(
@@ -154,7 +161,7 @@ class KitListScreen<T> extends StatelessWidget {
             title: isSearchActive ? '' : title,
             leading1: isSearchActive
                 ? IconButton(
-                    icon: const Icon(Icons.arrow_back, size: 24),
+                    icon: Icon(themedIcon(context, Icons.arrow_back), size: 24),
                     tooltip: KitStringsScope.of(context).back,
                     onPressed: () => onSearchActiveChange(false),
                   )
@@ -162,7 +169,7 @@ class KitListScreen<T> extends StatelessWidget {
             action1: isSearchActive
                 ? null
                 : IconButton(
-                    icon: const Icon(Icons.search, size: 24),
+                    icon: Icon(themedIcon(context, Icons.search), size: 24),
                     tooltip: KitStringsScope.of(context).search,
                     onPressed: onSearchClick,
                   ),
@@ -183,17 +190,26 @@ class KitListScreen<T> extends StatelessWidget {
         // 搜索 + 筛选区：底色用 surface，和列表区的 background 拉开一层，
         // 滚动时列表从下面穿过去也不会粘在一起。
         ColoredBox(
-          color: tokens.colorScheme.surface,
+          // iOS 26：筛选胶囊直接浮在干净底色上，不铺一条不透明白色横条。
+          color: tokens.themeStyle == ThemeStyle.ios26
+              ? Colors.transparent
+              : tokens.colorScheme.surface,
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: themedInsets(
+                  context,
+                  const EdgeInsets.symmetric(horizontal: 16),
+                ),
                 child: Column(
                   children: [
                     CollapsibleSection(
                       isVisible: isSearchActive,
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        padding: themedInsets(
+                          context,
+                          const EdgeInsets.symmetric(vertical: 8),
+                        ),
                         child: KitSearchBar(
                           query: searchQuery,
                           onQueryChange: onSearchQueryChange,
@@ -204,7 +220,10 @@ class KitListScreen<T> extends StatelessWidget {
                     CollapsibleSection(
                       isVisible: !isSearchActive,
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        padding: themedInsets(
+                          context,
+                          const EdgeInsets.symmetric(vertical: 8),
+                        ),
                         // 用 Row 而不是横向 ListView：筛选标签一般 3–6 个，
                         // 建一份懒列表不划算，还会因为拿不到确定高度而需要写死行高
                         // （写死就会把 Chip 的 48 触控区裁掉）。
@@ -212,8 +231,13 @@ class KitListScreen<T> extends StatelessWidget {
                           scrollDirection: Axis.horizontal,
                           child: Row(
                             children: [
-                              for (var i = 0; i < filterOptions.length; i++) ...[
-                                if (i > 0) const SizedBox(width: 8),
+                              for (
+                                var i = 0;
+                                i < filterOptions.length;
+                                i++
+                              ) ...[
+                                if (i > 0)
+                                  SizedBox(width: themedSpace(context, 8)),
                                 KitFilterChip(
                                   title: filterOptions[i],
                                   isSelected: selectedFilterIndex == i,
@@ -250,7 +274,7 @@ class KitListScreen<T> extends StatelessWidget {
                     }
                     return viewMode == ListViewMode.gallery
                         ? _gallery(context)
-                        : _list();
+                        : _list(context);
                   },
                 ),
         ),
@@ -259,17 +283,17 @@ class KitListScreen<T> extends StatelessWidget {
     );
   }
 
-  Widget _list() {
+  Widget _list(BuildContext context) {
     // 空列表走不到这里（上面已经分给空态），所以 items 非空。
     if (itemSpacing <= 0) {
       return ListView.builder(
-        padding: listPadding,
+        padding: themedInsets(context, listPadding),
         itemCount: items.length,
         itemBuilder: (context, i) => _item(items[i]),
       );
     }
     return ListView.separated(
-      padding: listPadding,
+      padding: themedInsets(context, listPadding),
       itemCount: items.length,
       separatorBuilder: (_, __) => SizedBox(height: itemSpacing),
       itemBuilder: (context, i) => _item(items[i]),
@@ -281,7 +305,7 @@ class KitListScreen<T> extends StatelessWidget {
       builder: (context, constraints) {
         final spacing = gridSpacingFor(constraints.maxWidth);
         return GridView.builder(
-          padding: EdgeInsets.all(spacing.margin),
+          padding: themedInsets(context, EdgeInsets.all(spacing.margin)),
           // 列数下限用调用方给的 galleryColumns：自适应算法在窄窗口下只保证 2 列，
           // 而两列的照片墙在平板上显得很空。
           gridDelegate: adaptiveGridDelegate(
@@ -333,11 +357,7 @@ class KitListItem {
 ///
 /// 只是「最朴素的那种条目」，业务页可以照它改。
 class KitListItemCard extends StatelessWidget {
-  const KitListItemCard({
-    super.key,
-    required this.item,
-    required this.onTap,
-  });
+  const KitListItemCard({super.key, required this.item, required this.onTap});
 
   final KitListItem item;
   final VoidCallback onTap;
@@ -372,7 +392,7 @@ class KitListItemCard extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: themedSpace(context, 12)),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -393,9 +413,12 @@ class KitListItemCard extends StatelessWidget {
             ),
           ),
           if (item.isEmergency) ...[
-            const SizedBox(width: 8),
+            SizedBox(width: themedSpace(context, 8)),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              padding: themedInsets(
+                context,
+                const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              ),
               decoration: BoxDecoration(
                 color: scheme.errorContainer,
                 borderRadius: tokens.shapes.small,

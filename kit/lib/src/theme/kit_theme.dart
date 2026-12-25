@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show ColorScheme;
 
 import '../settings/theme_enums.dart' show ThemeStyle;
 import 'kit_shapes.dart';
@@ -25,17 +26,22 @@ class KitTheme extends InheritedWidget {
   /// 系统是否关掉了动画（无障碍设置）。读系统开关是平台活，由各端启动时传进来。
   final bool reducedMotion;
 
-  /// 取当前 tokens。没有作用域时回落到 Mono 浅色，保证预览/单测不炸。
+  /// 取当前 tokens。没有作用域时回落到通用 M3 浅色，保证预览/单测不炸。
   static ThemeTokens of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<KitTheme>();
-    return scope?.tokens ?? monoThemeTokens(false);
+    return scope?.tokens ??
+        themeTokens(
+          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF6750A4)),
+          isDark: false,
+        );
   }
 
   static KitTheme? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<KitTheme>();
 
   static bool reducedMotionOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<KitTheme>()?.reducedMotion ?? false;
+      context.dependOnInheritedWidgetOfExactType<KitTheme>()?.reducedMotion ??
+      false;
 
   @override
   bool updateShouldNotify(KitTheme oldWidget) =>
@@ -74,42 +80,17 @@ BorderRadius themedCircleShape(BuildContext context) {
 
 /// 控件圆角（按钮 / 输入框）。
 ///
-/// macOS 毛玻璃规范：按钮 6px、输入框 6px —— 比卡片（10px）小一号。
-/// 其它风格沿用调用方给的默认。
+/// iOS 26 输入框 12px 连续圆角（按钮的胶囊形由按钮自己走 KitShapes.pill）；
+/// 直角风格走直角，其它风格沿用调用方给的默认。
 BorderRadius themedControlRadius(BuildContext context, BorderRadius fallback) {
   final tokens = KitTheme.of(context);
-  if (tokens.themeStyle == ThemeStyle.macOS) return BorderRadius.circular(6);
+  if (tokens.themeStyle == ThemeStyle.ios26) return BorderRadius.circular(12);
   if (tokens.cornerStyle == CornerStyle.square) return BorderRadius.zero;
   return fallback;
 }
 
-/// 描边宽度。
-///
-/// macOS 毛玻璃规范：「边框永远 1px」—— 再粗就变成描边强调了。
-double themedStrokeWidth(BuildContext context, double fallback) =>
-    KitTheme.of(context).themeStyle == ThemeStyle.macOS ? 1 : fallback;
-
-/// 装饰性圆形容器 —— 直角风格（瑞士 / 电子纸）下改成直角。
-///
-/// 头像/照片那种**图形本身**的圆形不走这里 —— 直接用圆形。
-BorderRadius themedCircleRadius(BuildContext context) {
-  final tokens = KitTheme.of(context);
-  return tokens.cornerStyle == CornerStyle.square
-      ? BorderRadius.zero
-      : KitShapes.pill;
-}
-
-/// 阴影高度 —— 瑞士规范写死「Elevation: None」，该主题下所有 elevation 归零。
-///
-/// Notion 同样是平铺文档（只有弹层允许阴影）；电子纸是纸面印刷；
-/// macOS 毛玻璃「层次靠背景深浅，不靠阴影」—— 这三档灰就是它的层级。
-double themedElevation(BuildContext context, double fallback) {
-  final tokens = KitTheme.of(context);
-  return switch (tokens.themeStyle) {
-    ThemeStyle.swiss || ThemeStyle.notion || ThemeStyle.eInk || ThemeStyle.macOS => 0,
-    ThemeStyle.mono => fallback,
-  };
-}
+/// 描边宽度（保留入口，当前各风格统一用调用方给定的宽度）。
+double themedStrokeWidth(BuildContext context, double fallback) => fallback;
 
 /// 禁用态文字色。
 ///
@@ -117,7 +98,8 @@ double themedElevation(BuildContext context, double fallback) {
 /// 瑞士改用 onSurfaceVariant（白底上 ≈8.9:1），降了对比但读得清。
 Color themedDisabledContentColor(BuildContext context) {
   final tokens = KitTheme.of(context);
-  if (tokens.themeStyle == ThemeStyle.swiss) return tokens.colorScheme.onSurfaceVariant;
+  if (tokens.themeStyle == ThemeStyle.swiss)
+    return tokens.colorScheme.onSurfaceVariant;
   return tokens.colorScheme.onSurface.withValues(alpha: 0.38);
 }
 
@@ -139,8 +121,8 @@ FontWeight themedFontWeight(BuildContext context, FontWeight fallback) {
 /// 网格版面里居中的标题会脱离左基线，看起来「没对齐」。
 TextAlign themedTextAlign(BuildContext context, TextAlign centered) =>
     KitTheme.of(context).themeStyle == ThemeStyle.swiss
-        ? TextAlign.start
-        : centered;
+    ? TextAlign.start
+    : centered;
 
 /// 主题化横向对齐（`Column.crossAxisAlignment`）。
 ///
@@ -148,10 +130,45 @@ TextAlign themedTextAlign(BuildContext context, TextAlign centered) =>
 CrossAxisAlignment themedCrossAxisAlignment(
   BuildContext context,
   CrossAxisAlignment centered,
-) =>
-    KitTheme.of(context).themeStyle == ThemeStyle.swiss
-        ? CrossAxisAlignment.start
-        : centered;
+) => KitTheme.of(context).themeStyle == ThemeStyle.swiss
+    ? CrossAxisAlignment.start
+    : centered;
 
 /// 取标签色（业务代码禁止硬编码标签色，统一走这里）。
-Color tagColor(BuildContext context, String name) => KitTheme.of(context).tagColor(name);
+Color tagColor(BuildContext context, String name) =>
+    KitTheme.of(context).tagColor(name);
+
+/// 间距按主题密度换算 —— 组件里别写死 `SizedBox(height: 12)`，走这里。
+///
+/// [value] 是「M3 节奏下的数值」：密度为 1 的主题原样返回，
+/// 瑞士收到 3/4、电子纸放到 5/4。写死的话换主题时节奏不变，
+/// 看起来就是「同一套界面换了皮」。
+double themedSpace(BuildContext context, double value) =>
+    KitTheme.of(context).spacing.of(value);
+
+/// 整组内边距按主题密度换算 —— 组件里别写死 `EdgeInsets.all(16)`，走这里。
+///
+/// 认得 `EdgeInsets` 与 `EdgeInsetsDirectional`（物理方向那套不换算，
+/// 那种写法本来就不该有）。密度为 1 时原样返回，不多分配一个对象。
+EdgeInsetsGeometry themedInsets(
+  BuildContext context,
+  EdgeInsetsGeometry value,
+) {
+  final density = KitTheme.of(context).spacing.density;
+  if (density == 1) return value;
+  return switch (value) {
+    final EdgeInsets v => EdgeInsets.fromLTRB(
+      v.left * density,
+      v.top * density,
+      v.right * density,
+      v.bottom * density,
+    ),
+    final EdgeInsetsDirectional v => EdgeInsetsDirectional.fromSTEB(
+      v.start * density,
+      v.top * density,
+      v.end * density,
+      v.bottom * density,
+    ),
+    _ => value,
+  };
+}

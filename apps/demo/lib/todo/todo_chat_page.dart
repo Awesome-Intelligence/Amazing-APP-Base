@@ -13,6 +13,7 @@ import '../capture/capture_preview_dialog.dart';
 import '../capture/todo_capture_parser.dart';
 import '../demo_billing.dart';
 import '../membership/upgrade_flow.dart';
+import 'todo_panel.dart';
 import 'todo_skill.dart';
 import 'todo_store.dart';
 
@@ -84,8 +85,9 @@ class _TodoChatPageState extends State<TodoChatPage> {
   late final AgentSession session;
 
   /// 「一句话转待办」的捕获管线：本地规则优先，不调模型。
-  late final CaptureResolver _capture =
-      CaptureResolver(local: LocalTodoCaptureParser());
+  late final CaptureResolver _capture = CaptureResolver(
+    local: LocalTodoCaptureParser(),
+  );
   final log = ChatLog();
   final inputC = TextEditingController();
   bool _busy = false;
@@ -114,7 +116,8 @@ class _TodoChatPageState extends State<TodoChatPage> {
     });
 
     skill = todoSkill(store);
-    final runtime = widget.agentRuntime ??
+    final runtime =
+        widget.agentRuntime ??
         createAgentRuntime(
           AgentMode.local,
           apiKey: const String.fromEnvironment(
@@ -196,27 +199,36 @@ class _TodoChatPageState extends State<TodoChatPage> {
   Future<void> _presentConsentDialog() async {
     if (_consentDialogOpen) return;
     _consentDialogOpen = true;
-    final agreed = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (c) => AlertDialog(
-        title: const Text('使用 AI 前请确认'),
-        content: const Text(
-          '你在对话里输入的内容和相关待办标题会发送给 AI 服务，用于生成回复和执行工具。'
-          '拒绝后仅 AI 对话不可用，本地待办、撤销与提醒照常使用。',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: const Text('拒绝'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: const Text('同意'),
-          ),
-        ],
-      ),
-    );
+    final isIos26 = ui.KitTheme.of(context).themeStyle == ThemeStyle.ios26;
+    final agreed = isIos26
+        ? await ui.ConfirmDialog.show(
+            context,
+            title: '使用 AI 前请确认',
+            message: '你在对话里输入的内容和相关待办标题会发送给 AI 服务，用于生成回复和执行工具。拒绝后仅 AI 对话不可用，本地待办、撤销与提醒照常使用。',
+            confirmText: '同意',
+            dismissText: '拒绝',
+          )
+        : await showDialog<bool>(
+            context: context,
+            barrierDismissible: false,
+            builder: (c) => AlertDialog(
+              title: const Text('使用 AI 前请确认'),
+              content: const Text(
+                '你在对话里输入的内容和相关待办标题会发送给 AI 服务，用于生成回复和执行工具。'
+                '拒绝后仅 AI 对话不可用，本地待办、撤销与提醒照常使用。',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(c, false),
+                  child: const Text('拒绝'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(c, true),
+                  child: const Text('同意'),
+                ),
+              ],
+            ),
+          );
     _consentDialogOpen = false;
     widget.aiConsent.resolve(agreed ?? false);
   }
@@ -297,8 +309,8 @@ class _TodoChatPageState extends State<TodoChatPage> {
     );
     if (text == null) return;
 
-    final intent = await _capture.resolve(RawCapture(text: text)) ??
-        plainTodoIntent(text);
+    final intent =
+        await _capture.resolve(RawCapture(text: text)) ?? plainTodoIntent(text);
     final draft = TodoCaptureDraft.fromIntent(intent);
     if (!mounted) return;
 
@@ -392,7 +404,13 @@ class _TodoChatPageState extends State<TodoChatPage> {
       initialTime: TimeOfDay.fromDateTime(base),
     );
     if (time == null || !mounted) return;
-    final at = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    final at = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      time.hour,
+      time.minute,
+    );
     if (!at.isAfter(DateTime.now())) {
       _toast('提醒时间需要晚于现在');
       return;
@@ -440,7 +458,7 @@ class _TodoChatPageState extends State<TodoChatPage> {
     _logSub.cancel();
     _todoSub.cancel();
     _consentSub.cancel();
-      final history = _history;
+    final history = _history;
     if (history != null) unawaited(history.dispose());
     inputC.dispose();
     log.dispose();
@@ -452,13 +470,10 @@ class _TodoChatPageState extends State<TodoChatPage> {
   /// 待办没有时间，所以都算「今天要做、没定几点」；底座不关心待办是什么，
   /// 只按 [BriefEntry] 的口径算。
   String get _briefText {
-    final brief = TodayBrief.from(
-      [
-        for (final todo in _todos)
-          BriefEntry(id: todo.id, title: todo.title, done: todo.done),
-      ],
-      now: DateTime.now(),
-    );
+    final brief = TodayBrief.from([
+      for (final todo in _todos)
+        BriefEntry(id: todo.id, title: todo.title, done: todo.done),
+    ], now: DateTime.now());
     return ui.todayBriefText(brief, ui.KitStringsScope.of(context));
   }
 
@@ -466,112 +481,6 @@ class _TodoChatPageState extends State<TodoChatPage> {
   ///
   /// 这份列表和 agent 用的是同一个 `TodoStore`：agent 调 `add_todo` 之后，
   /// 这里也会出现那一条（[`_reloadTodos`] 负责重读）。
-  Widget _todoPanel(BuildContext context) {
-    final tokens = ui.KitTheme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-      child: ui.AppCard(
-        padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
-        child: SizedBox(
-          height: 172,
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Row(
-                  children: [
-                    Text('待办', style: tokens.textTheme.titleSmall),
-                    const SizedBox(width: 8),
-                    // 今日摘要 —— 底座出文案，和通知 / 小组件用的是同一句。
-                    Expanded(
-                      child: Text(
-                        _briefText,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: tokens.textTheme.bodySmall
-                            ?.copyWith(color: tokens.colorScheme.onSurfaceVariant),
-                      ),
-                    ),
-                    ui.TextActionButton(
-                      text: '删最后一个',
-                      onPressed: _deleteLast,
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: ListView(
-                  padding: EdgeInsets.zero,
-                  children: [
-                    for (var i = 0; i < _todos.length; i++)
-                      ui.AppListItem(
-                        headlineText: _todos[i].title,
-                        supportingText: _todos[i].remindAt == null
-                            ? null
-                            : '提醒 ${_formatRemindAt(_todos[i].remindAt!)}',
-                        leadingBadge: i + 1,
-                        trailingContent: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              icon: Icon(
-                                _todos[i].hasReminder
-                                    ? Icons.alarm_on
-                                    : Icons.alarm_outlined,
-                                size: 20,
-                              ),
-                              tooltip: _todos[i].hasReminder ? '修改提醒' : '设置提醒',
-                              onPressed: () => _setTodoReminder(_todos[i]),
-                              constraints: const BoxConstraints.tightFor(
-                                width: 32,
-                                height: 32,
-                              ),
-                              padding: EdgeInsets.zero,
-                              visualDensity: VisualDensity.compact,
-                            ),
-                            IconButton(
-                              icon: Icon(
-                                _todos[i].done
-                                    ? Icons.check_circle
-                                    : Icons.check_circle_outline,
-                                size: 20,
-                              ),
-                              tooltip: '完成',
-                              onPressed: _todos[i].done
-                                  ? null
-                                  : () => _completeTodo(_todos[i]),
-                              constraints: const BoxConstraints.tightFor(
-                                width: 32,
-                                height: 32,
-                              ),
-                              padding: EdgeInsets.zero,
-                              visualDensity: VisualDensity.compact,
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline, size: 20),
-                              tooltip: '删除',
-                              onPressed: () => _deleteTodo(_todos[i]),
-                              constraints: const BoxConstraints.tightFor(
-                                width: 32,
-                                height: 32,
-                              ),
-                              padding: EdgeInsets.zero,
-                              visualDensity: VisualDensity.compact,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ui.AddListItem(text: '添加待办', onTap: _addTodo),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   void _toast(String text) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -581,6 +490,7 @@ class _TodoChatPageState extends State<TodoChatPage> {
   @override
   Widget build(BuildContext context) {
     final isFree = membership.plan.id == 'free';
+    final ios26 = ui.KitTheme.of(context).themeStyle == ThemeStyle.ios26;
     return Scaffold(
       body: Column(
         children: [
@@ -596,22 +506,44 @@ class _TodoChatPageState extends State<TodoChatPage> {
               tooltip: '$_planLabel · ${isFree ? '查看方案并升级' : '查看我的方案'}',
             ),
             menu: IconButton(
-              icon: const Icon(Icons.settings_outlined),
+              icon: Icon(ui.themedIcon(context, Icons.settings_outlined)),
               tooltip: '设置',
               onPressed: widget.onOpenSettings,
             ),
           ),
-          _todoPanel(context),
+          TodoPanel(
+            todos: _todos,
+            briefText: _briefText,
+            onAdd: _addTodo,
+            onComplete: (todo) => _completeTodo(todo),
+            onSetReminder: (todo) => _setTodoReminder(todo),
+            onDelete: (todo) => _deleteTodo(todo),
+            onDeleteLast: _deleteLast,
+          ),
           Expanded(
             child: ui.ChatMessageList(
               messages: ui.mapChatMessages(log.messages),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+              padding: ui.themedInsets(
+                context,
+                EdgeInsets.symmetric(horizontal: ios26 ? 16 : 8, vertical: 8),
+              ),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+            padding: ios26
+                ? EdgeInsets.fromLTRB(
+                    16,
+                    4,
+                    16,
+                    // 底栏顶边距屏幕底 = 安全区底部 + 8(底距) + 64(栏高) = safeBottom + 72。
+                    // 输入胶囊底边再抬高 14pt 到 safeBottom + 86，与玻璃底栏留出干净间隙。
+                    MediaQuery.paddingOf(context).bottom + 86,
+                  )
+                : const EdgeInsets.fromLTRB(8, 4, 8, 8),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+              crossAxisAlignment: ios26
+                  ? CrossAxisAlignment.center
+                  : CrossAxisAlignment.end,
               children: [
                 Expanded(
                   child: ui.ComposerField(
@@ -625,15 +557,15 @@ class _TodoChatPageState extends State<TodoChatPage> {
                     onSubmit: _send,
                   ),
                 ),
-                const SizedBox(width: 8),
+                SizedBox(width: ui.themedSpace(context, 8)),
                 ui.FilledIconButton(
-                  icon: Icons.send,
+                  icon: ios26 ? Icons.arrow_upward : Icons.send,
                   tooltip: '发送',
                   enabled: !_busy,
                   onPressed: _send,
                 ),
                 if (_busy) ...[
-                  const SizedBox(width: 8),
+                  SizedBox(width: ui.themedSpace(context, 8)),
                   const SizedBox(
                     width: 16,
                     height: 16,
@@ -667,7 +599,7 @@ class _UiApprover implements ToolApprover {
       context: ctx,
       builder: (c) => Dialog(
         child: Padding(
-          padding: const EdgeInsets.all(8),
+          padding: ui.themedInsets(ctx, const EdgeInsets.all(8)),
           child: ui.ToolApprovalCard(
             tool: toolName,
             args: jsonEncode(args),

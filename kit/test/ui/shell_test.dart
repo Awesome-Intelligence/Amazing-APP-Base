@@ -15,8 +15,14 @@ void main() {
         tester,
         Header(
           title: '待办',
-          leading1: IconButton(onPressed: () {}, icon: const Icon(Icons.arrow_back)),
-          action1: IconButton(onPressed: () {}, icon: const Icon(Icons.more_vert)),
+          leading1: IconButton(
+            onPressed: () {},
+            icon: const Icon(Icons.arrow_back),
+          ),
+          action1: IconButton(
+            onPressed: () {},
+            icon: const Icon(Icons.more_vert),
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -129,7 +135,13 @@ void main() {
     });
 
     testWidgets('选主题风格 → 回调收到新风格，且只关一层弹窗（回归：以前会连弹两层）', (tester) async {
-      final read = await pumpSettings(tester);
+      final read = await pumpSettings(
+        tester,
+        initial: const AppSettings(
+          language: AppLanguage.chinese,
+          themeStyle: ThemeStyle.eInk,
+        ),
+      );
 
       await tester.tap(find.text('主题风格'));
       await tester.pumpAndSettle();
@@ -198,7 +210,9 @@ void main() {
             onBackClick: () {},
             extraSections: const [
               SettingsSectionHeader(title: '账号'),
-              SettingsCard(children: [SizedBox(height: 8, key: ValueKey('app-extra'))]),
+              SettingsCard(
+                children: [SizedBox(height: 8, key: ValueKey('app-extra'))],
+              ),
             ],
           ),
         ),
@@ -220,7 +234,7 @@ void main() {
       );
     }
 
-    testWidgets('5 套风格都能落到 KitTheme', (tester) async {
+    testWidgets('3 套风格都能落到 KitTheme', (tester) async {
       for (final style in ThemeStyle.values) {
         await pumpShell(tester, AppSettings(themeStyle: style));
         await tester.pumpAndSettle();
@@ -238,8 +252,10 @@ void main() {
         final context = tester.element(find.text('内容'));
         final expected = mode == AppearanceMode.dark;
         expect(KitTheme.of(context).isDark, expected, reason: '$mode 未生效');
-        expect(Theme.of(context).brightness,
-            expected ? Brightness.dark : Brightness.light);
+        expect(
+          Theme.of(context).brightness,
+          expected ? Brightness.dark : Brightness.light,
+        );
       }
     });
 

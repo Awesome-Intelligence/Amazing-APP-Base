@@ -60,6 +60,84 @@
 正确的动作是**把该风格从「预设」升格为 app 层的独立组件集**，而不是回到「每种风格一组组件」
 —— 后者意味着所有风格都要重写一遍。
 
+## 后续补充（2026-12-25）：间距轴 + 动效策略
+
+原决策里的「四轴」只覆盖颜色 / 排版 / 形状 / 语义色，补两处后仍然只有一套组件：
+
+- **间距轴 `KitSpacing`**（`theme_tokens.dart` 的第五个字段）：密度 + 五档槽位。
+  组件不再写死 `EdgeInsets.all(16)` / `SizedBox(height: 12)`，改走 `themedInsets` / `themedSpace`。
+  预设密度：Mono / Notion / macOS = 1，Swiss = 0.75（紧网格），E-Ink = 1.25（留白与触控目标放大）。
+  代价照旧：底座组件全量改了一遍（约 190 处），app 层自己写的间距不会跟着变。
+- **动效按风格分发**（`motion.dart`）：`motionDisabled`（减动效 / Swiss 硬切 / E-Ink 不刷新）
+  与 `motionAllowsTransform`（只有 Mono 允许位移缩放；Notion / macOS 只变色）。
+  此前五套风格共用一套 M3 动效，「风格差异」只在静态画面上。
+
+字体族与图标集仍**没有**主题化（macOS 标题写了 `serif`，其余跟系统默认；图标全是同一套 Material），
+真要做就得打包字体 / 换图标集，代价与收益要单独评估。
+
+## 后续补充二（2026-12-25）：字体栈 + 图标变体 + 质感组件
+
+仍然只有一套组件，补的是「tokens 之外的表达手段」：
+
+- **字体栈**（`typography_tokens.dart`）：5 套预设各配一套**系统字体族**栈 —— Swiss 窄体无衬线
+  （Helvetica Neue → Arial → Roboto Condensed）、Notion / E-Ink 衬线（Songti SC → Noto Serif CJK → serif）、
+  macOS 只有 display / headline 衬线、Mono 不指定。在 `tokensFor` 里用 `applyFontStack` 套上。
+  其余 5 套不打包字体：找不到的字体族引擎静默跳过，字形因此取决于系统。
+  （后续更新：iOS 26 已打包 SF Pro 可变子集，见文末「后续补充四」。）
+- **图标变体**（`kit_icons.dart`）：`themedIcon(context, Icons.xxx)` 在 Material Icons 的
+  sharp（Swiss）/ rounded（macOS）/ outlined（Notion、E-Ink）之间挑，Mono 原样。
+  只覆盖底座用到的 19 个基础图标（表里没有的原样返回），不引入第二套图标字体。
+- **质感组件**（可选）：`VibrancyBackdrop`（毛玻璃）与 `PaperTexture`（电子纸网点）——
+  原决策里「tokens 表达不了就退化」的两项，现在以可选组件落地，app 自己挑；
+  配套给 `SettingsScreen` / `KitListScreen` / `KitFormScreen` 加了 `backgroundColor`，
+  让页面能透明、把质感层透出来。
+
+至此五套风格的差异覆盖：颜色 / 排版 / 形状 / 间距 / 动效 / 字体栈 / 图标变体 / 质感层。
+仍未主题化：打包字体（字形跨平台一致）、图标集整体更换。
+
+### 再补充：第 6 套预设 iOS 26（Liquid Glass）— 材质做成组件分支，不塞进 tokens
+
+`ThemeStyle.ios26` 加入枚举末尾（不动旧枚举顺序，`AppSettings` 按 name 持久化兼容），
+tokens 给齐苹果系统色 / SF Pro 字体栈与 HIG 字号 / 连续圆角桶 / 胶囊控件；**液态玻璃材质**
+（实时模糊、半透明染色、镜面边缘高光、按压回弹）放在可选组件 `LiquidGlass` 与 `LiquidGlassBackdrop`，
+由组件在 `themeStyle == ios26` 时分支调用，**仍不写第二套组件树**。
+
+同时按 Apple HIG 只让**功能浮层**用玻璃：悬浮胶囊底栏（自绘滑动气泡）、主按钮（蓝玻璃）与次按钮
+（无色玻璃蓝字）、弹窗外壳、磨砂页头、iOS 绿开关；**内容层** `AppCard` 用普通材质白卡。
+`kitThemeData` 在 `ios26` 下给整套 Material 原生控件换 iOS 子主题（无涟漪绿开关、胶囊按钮/底部弹层、
+0.5pt 分隔线）并全局换 `Ios26PageTransitionsBuilder`（右滑 + 28% 视差 + smooth-spring 曲线）。
+
+## 后续补充四：iOS 26 打包 SF Pro 与官方 SF Symbols（按纯 iOS 场景处理）
+
+- **SF Pro 打包**：`kit/assets/fonts/KitSfPro.ttf` / `KitSfPro-Italic.ttf` 从系统 `SFNS.ttf` / `SFNSItalic.ttf`
+  子集化（Latin + 常用标点）并钉住 `wdth=100`、保留 `wght`（100–900）与 `opsz`（17–96，默认 17）可变轴，
+  合计约 328 KB。`ios26TextTheme` 的 15 档样式直接指定 `packages/kit/KitSfPro` 与对应 `opsz` / `wght` 轴值，
+  中文回退首位为苹方 `PingFang SC`（苹方是 Apple 官方系统字体，无需打包中文字库）。
+- **SF Symbols 打包**：`KitSfSymbols.ttf` 用 AppKit `NSImage(systemSymbolName:)` 渲染最终合成符号后
+  potrace 矢量描边成字体（68 个符号，约 30 KB，白底遮罩镂空保留），`kSfSymbolIcons` 把 266 个
+  Material `Icons.*` 常量映射过去（含 `_rounded`/`_outlined`/`_sharp` 变体归并，选中态 `.fill` 实心、未选中线性）。
+  重新生成脚本在 `scripts/sf_assets/`（`render_sf_bitmaps.swift` + `build_sf_assets.py`）。
+- **作用域**：仅 `ThemeStyle.ios26` 生效（`themedIcon` 与 `ios26TextTheme`），其余 5 套主题字体与图标不变。
+  字体与符号仅限 Apple 平台 App 的 UI 使用，许可说明随包附在 `kit/assets/fonts/LICENSE-SF.txt`。
+
+## 后续补充五：iOS 26 液态玻璃精修（去塑料白渐变、去灰投影板、对齐真实 HIG 渲染）
+
+对照 Apple HIG `materials`（`materials-ios-liquid-glass-over-light/clear`）、`alerts`（`alert-ios`）、
+`toolbars`（`toolbars-icons-no-outline-correct`）与官方真机截图精修：
+
+- **玻璃材质**：去掉内部白色线性渐变水亮层与厚发光白圈；改为均匀半透明染色 + 模糊/饱和度合成滤镜 +
+  1pt 锐利镜面折射细边 + 底部内壁柔焦折射亮带；**彻底不画 `boxShadow`**（灰投影在胶囊下会形成脏灰底托）。
+  `LiquidGlass` 内部用 `Align(widthFactor: 1, heightFactor: 1)` 收缩包裹子项，避免 `Center` 在宽松约束下把胶囊拉满整行。
+- **背景**：`LiquidGlassBackdrop` 改为接近系统分组灰 `#F2F2F7` 的微冷环境底（深色近黑微蓝环境光），玻璃有微色可折射、
+  白分组卡依然像原生 iOS；不再用高饱和紫粉大色团染整页。
+- **细节形态**：主按钮/蓝圆钮为平坦 system blue（无白圈），次按钮与小号按钮为中性玻璃 + 黑字；
+  筛选/标签/答复 Chip 统一全胶囊形态（灰填充黑字 / 蓝填充白字）；弹窗按钮为 48pt 高 17pt w600 平坦实心胶囊（取消灰底黑字、
+  确认蓝底白字、破坏性灰底红字），`kitDialogShell` 自带 `Align` 居中；聊天气泡换 iOS Messages 蓝/灰不对称尾巴气泡。
+- **SF Symbols 光学尺寸**：`build_sf_assets.py` 把字形相对字身中心放大 1.25 倍，使 Flutter `Icon(size: S)` 对应真实符号
+  pointSize S；顶栏图标 19pt、返回 chevron 25pt、底栏图标 23pt。补齐 `rectangle.on.rectangle` / `arrow.up` / `lock` 等映射。
+- **悬浮避让**：`extendBody: true` 的 ios26 外壳下，聊天输入条底部留白 82pt、`templates` 新增 FAB 上移 76pt（配蓝色圆形
+  `floatingActionButtonTheme`），`PopupMenuButton` 也包成 44×44 玻璃圆钮。
+
 ## 备选方案与为什么不选
 
 | 方案 | 为什么不选 |
@@ -69,3 +147,19 @@
 | 用 Material `Theme.of` + `ComponentTheme` 承载扩展值 | 底色、扩展语义色、圆角风格、标签色板不在 `ThemeData` 槽位里，塞进去要动大量 `ComponentTheme`，还受 `MaterialApp` 覆盖影响 |
 | 用 `ThemeExtension` 在 `ThemeData` 里挂自定义字段 | 本质是同一思路的另一种实现，但要跟着 Material 的覆盖语义走；底座宁可自己持有一个 `InheritedWidget` |
 | 主题由一份 JSON / 设计 token 文件驱动 | 设计侧可改，但失去编译期检查，排错只能靠猜；且多一层构建步骤，与「底座零构建负担」相悖 |
+
+---
+
+### 后续修订（2026-12-25）：预设收敛为 3 套
+
+Mono（单色）、Notion（文档）、macOS（毛玻璃）三套预设已整体移除：`ThemeStyle` 只保留
+`swiss` / `eInk` / `ios26`；对应的 `monoThemeTokens` / `notionThemeTokens` / `macOSThemeTokens`
+及专属色板、排版、圆角桶一并删除。迁移要点：
+
+- `AppSettings` 默认风格改为 `ThemeStyle.swiss`（旧持久化配置里存了 `mono` / `notion` /
+  `macOS` 的，读取时匹配不到枚举名，自动回退默认风格）；`AppTheme` / `KitApp` 的 `style`
+  改为可空 `ThemeStyle?`（默认 `null`），默认走不套预设特判的中性 M3 tokens。
+- 自定义品牌入口 `themeTokens()` 的 `ThemeTokens.themeStyle` 改为可空（默认 `null`），
+  表示「不套任何预设的风格特判」，动效与标签色走通用 M3 基准（替代原先借用 `mono` 的做法）。
+- `VibrancyBackdrop` 作为**可选质感组件**保留导出（不再绑定某个主题枚举），`monoTextTheme`
+  作为基础 M3 排版常量保留（`themeTokens()` 默认排版）。

@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kit/kit.dart';
 import 'package:kit/kit_ui.dart';
 
 /// 更新弹窗的行为验证 —— 不只是「能渲染」，而是三种闸门分支都对：
@@ -8,7 +7,13 @@ import 'package:kit/kit_ui.dart';
 void main() {
   Future<void> pumpInApp(WidgetTester tester, Widget child) {
     return tester.pumpWidget(
-      KitApp(style: ThemeStyle.mono, home: Scaffold(body: child)),
+      KitApp(
+        tokens: themeTokens(
+          colorScheme: const ColorScheme.light(),
+          isDark: false,
+        ),
+        home: Scaffold(body: child),
+      ),
     );
   }
 
@@ -107,7 +112,9 @@ void main() {
         buildDialog(updateEnabled: false, onUpdate: () => updates++),
       );
 
-      final button = tester.widget<FilledButton>(find.byType(FilledButton).first);
+      final button = tester.widget<FilledButton>(
+        find.byType(FilledButton).first,
+      );
       expect(button.onPressed, isNull, reason: '灰掉的按钮不该有回调');
 
       await tester.tap(find.text('立即更新'), warnIfMissed: false);
@@ -121,7 +128,10 @@ void main() {
       UpdateChoice? choice;
       await tester.pumpWidget(
         KitApp(
-          style: ThemeStyle.mono,
+          tokens: themeTokens(
+            colorScheme: const ColorScheme.light(),
+            isDark: false,
+          ),
           home: Scaffold(
             body: Builder(
               builder: (context) => TextButton(
@@ -154,7 +164,10 @@ void main() {
       UpdateChoice? choice;
       await tester.pumpWidget(
         KitApp(
-          style: ThemeStyle.mono,
+          tokens: themeTokens(
+            colorScheme: const ColorScheme.light(),
+            isDark: false,
+          ),
           home: Scaffold(
             body: Builder(
               builder: (context) => TextButton(
@@ -183,7 +196,10 @@ void main() {
     testWidgets('allowSkip=false 时没有跳过按钮', (tester) async {
       await tester.pumpWidget(
         KitApp(
-          style: ThemeStyle.mono,
+          tokens: themeTokens(
+            colorScheme: const ColorScheme.light(),
+            isDark: false,
+          ),
           home: Scaffold(
             body: Builder(
               builder: (context) => TextButton(
@@ -210,7 +226,10 @@ void main() {
     testWidgets('强制更新时点外部关不掉', (tester) async {
       await tester.pumpWidget(
         KitApp(
-          style: ThemeStyle.mono,
+          tokens: themeTokens(
+            colorScheme: const ColorScheme.light(),
+            isDark: false,
+          ),
           home: Scaffold(
             body: Builder(
               builder: (context) => TextButton(

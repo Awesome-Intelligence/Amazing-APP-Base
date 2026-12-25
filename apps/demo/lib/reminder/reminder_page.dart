@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:kit/kit.dart' show ReminderSchedule;
+import 'package:kit/kit.dart' show ReminderSchedule, ThemeStyle;
 import 'package:kit/kit_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -30,7 +30,8 @@ class ReminderPage extends StatefulWidget {
   State<ReminderPage> createState() => _ReminderPageState();
 }
 
-class _ReminderPageState extends State<ReminderPage> with WidgetsBindingObserver {
+class _ReminderPageState extends State<ReminderPage>
+    with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
@@ -51,13 +52,15 @@ class _ReminderPageState extends State<ReminderPage> with WidgetsBindingObserver
     final permission = widget.permission;
     if (permission == null) return;
     final before = permission.status;
-    unawaited(permission.refresh().then((_) {
-      if (!mounted) return;
-      if (before != permission.status && permission.isGranted) {
-        widget.onChanged();
-      }
-      setState(() {});
-    }));
+    unawaited(
+      permission.refresh().then((_) {
+        if (!mounted) return;
+        if (before != permission.status && permission.isGranted) {
+          widget.onChanged();
+        }
+        setState(() {});
+      }),
+    );
   }
 
   Future<void> _askPermissionIfNeeded() async {
@@ -110,80 +113,101 @@ class _ReminderPageState extends State<ReminderPage> with WidgetsBindingObserver
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final permission = widget.permission;
-    return Scaffold(
-      appBar: AppBar(title: const Text('每日提醒')),
-      body: ListView(
-        padding: const EdgeInsets.only(top: 16, bottom: 24),
-        children: [
-          if (permission != null) ...[
-            NotificationPermissionCard(
-              permission: permission,
-              onGranted: widget.onChanged,
-            ),
-            const SizedBox(height: 16),
-          ],
+    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
+    final list = ListView(
+      padding: themedInsets(
+        context,
+        const EdgeInsets.only(top: 16, bottom: 24),
+      ),
+      children: [
+        if (permission != null) ...[
+          NotificationPermissionCard(
+            permission: permission,
+            onGranted: widget.onChanged,
+          ),
+          SizedBox(height: themedSpace(context, 16)),
+        ],
+        Padding(
+          padding: themedInsets(
+            context,
+            const EdgeInsets.symmetric(horizontal: 16),
+          ),
+          child: SettingsCard(
+            children: [
+              ToggleRow(
+                icon: Icons.alarm_outlined,
+                title: '每日提醒',
+                subtitle: '到点提醒查看今天的待办',
+                isChecked: widget.schedule.enabled,
+                onCheckedChange: (v) {
+                  widget.schedule.enabled = v;
+                  widget.onChanged();
+                  setState(() {});
+                  if (v) unawaited(_askPermissionIfNeeded());
+                },
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: themedSpace(context, 16)),
+        Padding(
+          padding: themedInsets(context, EdgeInsets.symmetric(horizontal: 16)),
+          child: SettingsSectionHeader(title: '提醒时间'),
+        ),
+        SizedBox(height: themedSpace(context, 8)),
+        if (widget.schedule.minutesOfDay.isEmpty)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: themedInsets(
+              context,
+              const EdgeInsets.symmetric(vertical: 24),
+            ),
+            child: Center(
+              child: Text(
+                '还没有设置提醒时间',
+                style: tokens.textTheme.bodyMedium?.copyWith(
+                  color: tokens.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          )
+        else
+          Padding(
+            padding: themedInsets(
+              context,
+              const EdgeInsets.symmetric(horizontal: 16),
+            ),
             child: SettingsCard(
               children: [
-                ToggleRow(
-                  icon: Icons.alarm_outlined,
-                  title: '每日提醒',
-                  subtitle: '到点提醒查看今天的待办',
-                  isChecked: widget.schedule.enabled,
-                  onCheckedChange: (v) {
-                    widget.schedule.enabled = v;
-                    widget.onChanged();
-                    setState(() {});
-                    if (v) unawaited(_askPermissionIfNeeded());
-                  },
-                ),
+                for (final m in widget.schedule.minutesOfDay)
+                  ListTile(
+                    leading: Icon(themedIcon(context, Icons.schedule_outlined)),
+                    title: Text(_format(m ~/ 60, m % 60)),
+                    trailing: IconButton(
+                      icon: Icon(themedIcon(context, Icons.delete_outline)),
+                      tooltip: '移除',
+                      onPressed: () => _removeTime(m),
+                    ),
+                  ),
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
-            child: SettingsSectionHeader(title: '提醒时间'),
-          ),
-          const SizedBox(height: 8),
-          if (widget.schedule.minutesOfDay.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 24),
-              child: Center(
-                child: Text(
-                  '还没有设置提醒时间',
-                  style: tokens.textTheme.bodyMedium?.copyWith(
-                    color: tokens.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            )
-          else
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: SettingsCard(
-                children: [
-                  for (final m in widget.schedule.minutesOfDay)
-                    ListTile(
-                      leading: const Icon(Icons.schedule_outlined),
-                      title: Text(_format(m ~/ 60, m % 60)),
-                      trailing: IconButton(
-                        icon: const Icon(Icons.delete_outline),
-                        tooltip: '移除',
-                        onPressed: () => _removeTime(m),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          const SizedBox(height: 16),
-          Center(
-            child: PrimaryButton(
-              text: '添加提醒时间',
-              onPressed: _addTime,
-            ),
-          ),
+        SizedBox(height: themedSpace(context, 16)),
+        Center(
+          child: PrimaryButton(text: '添加提醒时间', onPressed: _addTime),
+        ),
+      ],
+    );
+    if (!ios26) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('每日提醒')),
+        body: list,
+      );
+    }
+    return Scaffold(
+      body: Column(
+        children: [
+          const Header(title: '每日提醒'),
+          Expanded(child: list),
         ],
       ),
     );
