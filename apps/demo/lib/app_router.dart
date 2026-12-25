@@ -5,6 +5,7 @@ import 'package:kit/kit.dart'
     show MemoryStorageBackend, ReminderSchedule, StorageBackend;
 import 'package:kit/kit_ui.dart';
 import 'package:kit_agent/kit_agent.dart' show AgentRuntime;
+import 'package:kit_membership/membership.dart' show BillingProvider;
 import 'package:material_ui/material_ui.dart';
 
 import 'demo_store.dart';
@@ -39,6 +40,7 @@ GoRouter createDemoRouter(
   ReminderSchedule? reminderSchedule,
   StorageBackend? chatStorage,
   AgentRuntime? agentRuntime,
+  BillingProvider? billing,
   NotificationService? notificationService,
 }) {
   final notifications = notificationService ??
@@ -85,6 +87,7 @@ GoRouter createDemoRouter(
                   todos: store.todos,
                   membership: store.membership,
                   aiConsent: store.aiConsent,
+                  billing: billing,
                   agentRuntime: agentRuntime,
                   chatStorage: chatStorage,
                 ),

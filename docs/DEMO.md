@@ -15,7 +15,7 @@
 cd apps/demo && flutter run -d chrome    # 或 ios / android / macos / windows
 ```
 
-demo 是 Flutter 端的一个普通 app，可以跑在 Web / iOS / Android / macOS / Windows 上。**不需要**任何配置就能跑起来 —— 不配 `--dart-define` 时，AI 对话、**远程推送**（ntfy / FCM）、检查更新、支付这几条路是哑的，其余功能（待办增删/完成/撤销、单条待办提醒、每日提醒、本地通知、组件目录、模板屏、主题语言切换、引导）全都能玩。本地通知的定时排程依赖平台插件：Android / iOS / macOS / Windows 支持；Web 与 Linux 的插件不支持 `zonedSchedule`（异常被兜住，不排程，见下文「本地通知与提醒」）。
+demo 是 Flutter 端的一个普通 app，可以跑在 Web / iOS / Android / macOS / Windows 上。**不需要**任何配置就能跑起来 —— 不配 `--dart-define` 时，AI 对话、**远程推送**（ntfy / FCM）、检查更新这几条路是哑的；支付走本地假商店 `DemoBilling`（不联网、不扣费，真实商店插件 Play Billing / StoreKit 仍未接入），会员购买闭环能完整走通。其余功能（待办增删/完成/撤销、单条待办提醒、每日提醒、本地通知、组件目录、模板屏、主题语言切换、引导）全都能玩。本地通知的定时排程依赖平台插件：Android / iOS / macOS / Windows 支持；Web 与 Linux 的插件不支持 `zonedSchedule`（异常被兜住，不排程，见下文「本地通知与提醒」）。
 
 ### 可选的 `--dart-define`
 
@@ -324,11 +324,20 @@ agent 的 delete_todo ──┘        │
 
 | 你想找的 | 它在哪 | 为什么不在设置页 |
 |---|---|---|
-| 会员 / 订阅 | 待办页签页头的「升级」（免费档）或「档位」（已付费）按钮 → `UpgradeSheet` | 升级入口贴着「花钱」的地方（页头显示着「剩 N 次」），比塞进设置更深 |
+| 会员 / 订阅 | 待办页签页头的「升级」（免费档）或「档位」（已付费）按钮 → 先 `queryPaywallState` 查付费墙四态，再开 `UpgradeSheet` 或给提示 | 升级入口贴着「花钱」的地方（页头显示着「剩 N 次」），比塞进设置更深 |
 | 付费墙 | 额度用尽时自动弹 `QuotaPaywall`；组件页签也有静态样例 | 付费墙只回答「为什么被挡住」，档位对比属于升级面板 —— 两段分开是刻意的 |
 | 检查更新 | 启动时自动检查（`UpdateGate`），不是设置页里的按钮 | 更新检查不该打扰正在用 app 的人；没配 `--dart-define` 就完全不检查 |
 
-会员这块 demo 演示的是完整链路：`MembershipManager`（真 `MembershipManager` + `MembershipStore` + `UsageTracker`）+ 假商店 `DemoBilling`（价格文案来自商店、买完要验签、恢复购买是独立入口）。档位表写在代码里而不是服务器下发 —— 下发的话额度上限能被随便改。
+会员这块 demo 演示的是完整链路：`MembershipManager`（真 `MembershipManager` + `MembershipStore` + `UsageTracker`）+ 档位表 `demoPlanCatalog` + 商品目录 `demoProductCatalog`（高级 / 专业各月付、年付，外加专业终身；当前演示平台 `demoStorePlatform = googlePlay`）+ 假商店 `DemoBilling`（商品 id 与目录里的 Play 商店 id 对齐、价格文案来自商店、买完要验签、恢复购买是独立入口）。档位表写在代码里而不是服务器下发 —— 下发的话额度上限能被随便改。
+
+打开升级面板前先走 `queryPaywallState(catalog: demoProductCatalog, platform: demoStorePlatform, provider: billing)`，按返回的四态决定：
+
+- `available`：目录里本平台商品全查到，正常开 `UpgradeSheet`；
+- `partial`：只展示查得到的档位，并在面板说明里提示「部分方案当前地区不可售」；
+- `noneAvailable`：提示「当前地区暂不可购买」，不弹空面板；
+- `storeUnavailable`（查询抛异常 / 无网络）：提示「商店暂时不可用，请稍后重试」，和「地区不卖」区分开，也不弹空面板。
+
+`UpgradeSheet` 是档位级 UI，同档位的月付 / 年付 / 终身只展示一行（取舍：月付 > 年付 > 终身，标题和价格仍用商店给的本地化文案）。购买 / 恢复购买仍走真实 `MembershipManager` 闭环，但 `DemoBilling` 在返回 `PurchaseSuccess` 前把商店商品 id 映射回 `planId` —— 因为 `MembershipManager` 目前直接把 `PurchaseResult.productId` 当 planId 激活，这是假商店的简化，接真实商店时应由权益解析层（`resolveEntitlement` / `ProductCatalog`）映射。**真实商店插件（Play Billing / StoreKit）仍未接入，真机支付也未验证。**
 
 ---
 
@@ -342,7 +351,7 @@ agent 的 delete_todo ──┘        │
 | Web 端持久化 | `StorageBackend` / `EntityStore` 接口 | Web 没有文件系统，`app_storage_factory_web.dart` 全退化成内存 → 刷新后待办 / 通知 / 引导 / 会员 / 提醒计划都会丢 | 自己实现 `window.localStorage` 版后端，接进 `app_storage_factory_web.dart` |
 | 远程推送（ntfy / FCM） | kit 的 `NtfyClient` + 数据层；app 层的 `PushService` | 没配 `--dart-define` 时**远程推送**整条路是哑的（代码在，但不跑）；本地提醒通知不依赖它，已做 | 配 `--dart-define`；FCM 还要真实 Firebase 项目 |
 | 检查更新 | `UpdateChecker` / `HttpUpdateSource` / `GitHubReleaseSource` / `UpdateDialog` | 不配 `UPDATE_MANIFEST_URL` / `UPDATE_GITHUB_REPO` 就完全不检查 | 配 `--dart-define`（清单源才支持强制更新） |
-| 真实支付 | `BillingProvider` 接口 | `DemoBilling` 是假商店：价格写死、恒 `verified = true` | 接 Play Billing / StoreKit，实现 `BillingProvider` |
+| 真实支付 | `BillingProvider` 接口 + `kit-membership` 的商品目录 / 权益解析 / 升降档策略 / 付费墙四态 | `DemoBilling` 是假商店：商品列表从 `demoProductCatalog` 的 Play 条目派生、本地价格写死、恒 `verified = true`；`queryPaywallState` 的 `storeUnavailable` / `partial` 分支只在测试里用注入的假 provider 触发，没接真实商店，也没做真实地区过滤 / 真机支付验证 | 接 Play Billing / StoreKit，实现 `BillingProvider`（查询异常归 `storeUnavailable`、地区缺商品归 `partial` / `noneAvailable`；回执验签后把商店商品 id 解析回档位） |
 | 捕获管线 | `RawCapture` / `CaptureIntent` / `CaptureParser` / `CaptureResolver`（本地优先、模型兜底） | **完全没接** —— demo 的「一句话变待办」走的是 agent 工具，不是捕获管线 | 写一个 `CaptureParser` 实现，喂 `CaptureResolver.resolve()` |
 | 语音 / 剪贴板 / 截图捕获 | `CaptureSource.speech` / `clipboard` / `image` | 麦克风按钮只弹一句「语音输入暂未接入」 | 转写/读剪贴板是平台能力，归 app 层 |
 | 通知动作的真机验证 | 已接 Android / iOS / macOS 动作按钮（代码 + Fake gateway 测试） | 真机弹通知 / 权限弹框 / 动作点击没有实机验证；Web / Linux 无定时，Linux / Windows 未配动作按钮 | 有真机时按上文「平台支持」表逐端走查 |
@@ -382,7 +391,9 @@ agent 的 delete_todo ──┘        │
 | `apps/demo/lib/platform/chat_log_storage_factory.dart`（+ `_io` / `_web`） | 聊天记录落盘后端：移动端 / 桌面 `FileStorageBackend`，Web 内存 |
 | `kit-agent/lib/src/chat_log_persistence.dart` | 聊天消息序列化（`ChatLogCodec`）+ 落盘恢复（`ChatLogPersistence`） |
 | `apps/demo/lib/platform/push_service.dart` | ntfy / FCM 远程推送 → 站内消息 + 经 `NotificationService` 弹系统通知（需配置） |
-| `apps/demo/lib/demo_billing.dart` | 假商店 |
+| `apps/demo/lib/demo_billing.dart` | 假商店（商品与 `demoProductCatalog` 的 Play 条目对齐） |
+| `apps/demo/lib/demo_membership.dart` | demo 档位表 + 商品目录（逻辑商品 / Play 与 App Store 商店 id）+ 假商店平台 |
+| `kit-membership/lib/src/paywall_state.dart` | 付费墙四态 `buildPaywallState` / `queryPaywallState`（纯 Dart，UI 直接照状态渲染） |
 | `apps/demo/lib/theme/ios26_theme.dart` · `ios26_app_shell.dart` | demo 自带的 iOS26 主题与外壳（挂在 `macOS` 风格位上） |
 | `apps/demo/contract/actions.json` | 跨端契约（两端共享的黄金样例） |
 | `apps/demo/test/` | 钉住行为的单测（见下） |
@@ -403,7 +414,7 @@ agent 的 delete_todo ──┘        │
 | `test/onboarding_gate_test.dart` · `onboarding_content_test.dart` | 看过就不弹、版本变化才重弹；欢迎页四语言且不含未实现功能词 |
 | `test/ai_consent_test.dart` | AI 同意门：同意 / 拒绝 / 已同意落盘 / 坏文件 |
 | `test/reminder_page_test.dart` | 删掉提醒时间点能撤销 |
-| `test/membership_flow_test.dart` | 升级 → 买 → 档位和额度真的变 |
+| `test/membership_flow_test.dart` | 升级 → 查付费墙四态 → 买 → 档位和额度真的变；`partial` / `noneAvailable` / `storeUnavailable` 提示分支、假商店与目录对齐 |
 | `test/update_gate_test.dart` | 检查更新的交互（不联网） |
 | `test/chat_history_persistence_test.dart` | 杀掉 app 重开后聊天记录恢复、`FileStorageBackend` 文件恢复链路 |
 | `test/ios26_theme_test.dart` | 明暗两套 token 独立 |

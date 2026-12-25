@@ -6,6 +6,47 @@
 ## [未发布]
 
 ### 新增
+- **商店对接 S1：商品目录、权益解析、升降档策略、付费墙降级状态（2026-12-25）** ——
+  全部落在 `kit-membership`（纯 Dart、零新增依赖）与 `apps/demo` 示例接线；
+  **未接真实商店插件**（Play Billing / StoreKit 仍未接入，无真机支付验证）：
+  1. **商品目录**（`kit-membership/lib/src/product_catalog.dart`）：新增
+     `StoreProduct` / `ProductCatalog` / `BillingPeriod` / `StorePlatform`。
+     逻辑商品 id 与平台商店 id 分离（Google Play 订阅用 `订阅id:basePlanId`
+     区分月付 / 年付 base plan，App Store 用商品 id；平台 id 为 null = 该平台不上架）；
+     构造时校验重复逻辑 id / 档位+周期 / 同平台商店 id；按平台、档位+周期、
+     商店 id 查询。demo 在 `apps/demo/lib/demo_membership.dart` 声明示例目录
+     （高级 / 专业各月付、年付，加专业终身），补 `product_catalog_test.dart`。
+  2. **权益解析**（`kit-membership/lib/src/entitlement.dart`）：新增
+     `StorePurchaseStatus` / `StorePurchase` / `EffectiveEntitlement` 与纯函数
+     `resolveEntitlement`。多订阅取最高档、宽限期保留权益、过期 / 退款 / 暂停降回免费、
+     终身版永久且压过订阅、未知商品 id 忽略；按平台把商店 id 反查回逻辑商品。
+     补 `entitlement_test.dart`。
+  3. **升降档策略矩阵**（`kit-membership/lib/src/change_strategy.dart`）：新增
+     `PlanChangeType` / `ChangeTiming` / `PlayReplacementMode` /
+     `AppStoreChangeBehavior` / `ChangeBlocker` / `PlanChangeStrategy` 与纯函数
+     `planChangeStrategy`。覆盖新购、同档月升年、跨档升级 / 降级、订阅转终身、
+     同商品续订、不可变更；Play 升级用 `CHARGE_PRORATED_PRICE`（年付→更高档月付改用
+     `WITH_TIME_PRORATION`）、降级用 `DEFERRED`；App Store 升级立即按比例退款、
+     降级下周期生效、终身非消耗型不自动取消原订阅。补 `change_strategy_test.dart`。
+  4. **付费墙降级状态**（`kit-membership/lib/src/paywall_state.dart`）：
+     `PaywallAvailability` 四态（`available` / `partial` / `noneAvailable` /
+     `storeUnavailable`）+ `PaywallItem` / `PaywallState` + 纯函数
+     `buildPaywallState` + `queryPaywallState`。匹配按平台商店 id 优先、逻辑 id 兜底；
+     平台未上架商品不进 expected；商店多返回的未知商品忽略；`storeUnavailable` 时
+     即使传入非空商品也全部置灰；目录为空 / 本平台无商品归 `noneAvailable`；
+     `queryPaywallState` 把 provider 抛出的异常收成 `storeUnavailable`；`items` 只读；
+     提供 `selectableItems` / `unavailableItems` / `showUnavailableNotice` /
+     `showPartialNotice` / `byLogicalId` / `isSelectable`。
+     demo 接线（`apps/demo/lib/todo/todo_chat_page.dart`、`demo_billing.dart`）：
+     打开 `UpgradeSheet` 前先 `queryPaywallState` 按四态决定开面板或给区分提示；
+     `DemoBilling.products()` 与 `demoProductCatalog` 的 Play 商店 id 对齐并给本地价格，
+     默认走 `available`；升级面板是档位级 UI，同档月付 / 年付 / 终身只出一行
+     （月付 > 年付 > 终身）；购买闭环仍走真实 `MembershipManager`，假商店把商店商品 id
+     映射回 planId 返回（`MembershipManager` 目前把 `PurchaseResult.productId` 当 planId
+     激活，注释写明这是假商店简化）。新增 `kit-membership/test/paywall_state_test.dart`
+     与 demo 的 `partial` / `noneAvailable` / `storeUnavailable` 提示分支测试。
+  - **边界**：S1 只做纯 Dart 数据模型与 demo 假商店接线；Play Billing / StoreKit
+    真实插件、真实回执验签 / 地区过滤、真机支付验证都不在本次范围内。
 - **批次 A：demo 产品外壳收尾（2026-12-24 ~ 2026-12-25）** —— 六件事真正落到 demo，
   只改 `apps/demo/` 与文档，没改底座公开 API：
   1. **数据落盘**：新增 `AppStorage` + 条件导出工厂（移动端 / 桌面 `FileEntityStore` /

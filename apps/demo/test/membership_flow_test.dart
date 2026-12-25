@@ -1,5 +1,9 @@
+import 'package:demo/demo_billing.dart';
+import 'package:demo/demo_membership.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kit/kit_ui.dart';
+import 'package:kit_membership/membership.dart'
+    show BillingProvider, Product, PurchaseCancelled, PurchaseResult;
 import 'package:material_ui/material_ui.dart' show Key;
 
 import 'support.dart';
@@ -9,7 +13,8 @@ import 'support.dart';
 /// 走的是真实路径（真实 `MembershipManager` + 假商店 `DemoBilling`），
 /// 只把「平台支付通道」换成假的 —— 这和真机的差别只在网络那一段。
 void main() {
-  Future<void> pumpShell(WidgetTester tester) => pumpDemoApp(tester);
+  Future<void> pumpShell(WidgetTester tester, {BillingProvider? billing}) =>
+      pumpDemoApp(tester, billing: billing);
 
   /// 假商店有两处 `Future.delayed(300ms)`，pump 到足够长再 settle。
   Future<void> settlePurchase(WidgetTester tester) async {
@@ -123,4 +128,79 @@ void main() {
 
     expect(find.textContaining('已恢复购买：高级版'), findsOneWidget);
   });
+
+  test('假商店商品与 demo 商品目录的当前平台条目一一对齐', () async {
+    final products = await DemoBilling().products();
+    final expected = [
+      for (final p in demoProductCatalog.productsFor(demoStorePlatform))
+        p.storeId(demoStorePlatform)!,
+    ];
+
+    expect(products.map((p) => p.id).toList(), expected);
+    expect(products.map((p) => p.id), contains('premium:monthly'));
+    expect(products.every((p) => p.title.isNotEmpty), isTrue);
+    expect(products.every((p) => p.price.isNotEmpty), isTrue);
+  });
+
+  testWidgets('partial：只展示查得到的档位并提示部分方案不可售', (tester) async {
+    await pumpShell(
+      tester,
+      billing: _FakeBilling(
+        storeProducts: const [
+          Product(id: 'premium:monthly', title: '高级版', price: '¥28 / 月'),
+          Product(id: 'premium:yearly', title: '高级版', price: '¥268 / 年'),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    await openUpgrade(tester);
+
+    expect(find.byType(UpgradeSheet), findsOneWidget);
+    expect(find.text('高级版'), findsOneWidget);
+    expect(find.text('¥28 / 月'), findsOneWidget);
+    // 专业版在假商店里查不到 → 不展示这一行，也不重复出月付/年付两行。
+    expect(find.text('专业版'), findsNothing);
+    expect(find.textContaining('部分方案当前地区不可售'), findsOneWidget);
+  });
+
+  testWidgets('noneAvailable：提示当前地区暂不可购买，不弹空面板', (tester) async {
+    await pumpShell(tester, billing: _FakeBilling(storeProducts: const []));
+    await tester.pumpAndSettle();
+    await openUpgrade(tester);
+
+    expect(find.byType(UpgradeSheet), findsNothing);
+    expect(find.text('当前地区暂不可购买'), findsOneWidget);
+    expect(find.textContaining('稍后重试'), findsNothing);
+  });
+
+  testWidgets('storeUnavailable：提示稍后重试，和地区不卖区分', (tester) async {
+    await pumpShell(tester, billing: _FakeBilling(throwOnProducts: true));
+    await tester.pumpAndSettle();
+    await openUpgrade(tester);
+
+    expect(find.byType(UpgradeSheet), findsNothing);
+    expect(find.text('商店暂时不可用，请稍后重试'), findsOneWidget);
+    expect(find.text('当前地区暂不可购买'), findsNothing);
+  });
+}
+
+/// 可注入的假商店：只控商品查询结果（空列表 = 地区没商品，抛异常 = 商店不可用）。
+class _FakeBilling implements BillingProvider {
+  _FakeBilling({this.storeProducts = const [], this.throwOnProducts = false});
+
+  final List<Product> storeProducts;
+  final bool throwOnProducts;
+
+  @override
+  Future<List<Product>> products() async {
+    if (throwOnProducts) throw StateError('商店不可用');
+    return storeProducts;
+  }
+
+  @override
+  Future<PurchaseResult> purchase(String productId) async =>
+      const PurchaseCancelled();
+
+  @override
+  Future<PurchaseResult> restorePurchases() async => const PurchaseCancelled();
 }

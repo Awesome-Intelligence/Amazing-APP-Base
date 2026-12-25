@@ -13,6 +13,7 @@ import 'package:kit/kit.dart'
         ReminderSchedule,
         StorageBackend;
 import 'package:kit_agent/kit_agent.dart' show AgentRuntime;
+import 'package:kit_membership/membership.dart' show BillingProvider;
 import 'package:timezone/timezone.dart' as tz;
 
 /// 起一个完整的 demo app（带路由），返回它的 store。
@@ -26,6 +27,7 @@ Future<DemoStore> pumpDemoApp(
   DemoStore? store,
   AiConsentController? aiConsent,
   AgentRuntime? agentRuntime,
+  BillingProvider? billing,
   AppStorage? storage,
   ReminderSchedule? reminderSchedule,
   LocalNotificationGateway? notificationGateway,
@@ -46,6 +48,7 @@ Future<DemoStore> pumpDemoApp(
       storage: storage,
       chatStorage: chatStorage,
       agentRuntime: agentRuntime,
+      billing: billing,
       reminderSchedule: reminderSchedule,
       notificationGateway: notificationGateway,
       timezoneLocation: timezoneLocation,

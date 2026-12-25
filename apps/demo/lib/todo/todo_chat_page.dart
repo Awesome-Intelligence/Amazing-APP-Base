@@ -30,6 +30,7 @@ class TodoChatPage extends StatefulWidget {
     required this.todos,
     required this.membership,
     required this.aiConsent,
+    this.billing,
     this.agentRuntime,
     this.chatStorage,
   });
@@ -53,6 +54,9 @@ class TodoChatPage extends StatefulWidget {
   /// AI 同意门（首次使用 AI 前弹窗；选择落盘）。
   final AiConsentController aiConsent;
 
+  /// 测试注入的假商店；null 时用 [DemoBilling]（与 demo 商品目录对齐的假数据）。
+  final BillingProvider? billing;
+
   /// 测试注入的假运行时；null 时按 `--dart-define` 创建真实运行时。
   final AgentRuntime? agentRuntime;
 
@@ -68,8 +72,8 @@ class _TodoChatPageState extends State<TodoChatPage> {
   TodoStore get store => widget.todos;
   MembershipManager get membership => widget.membership;
 
-  /// 假商店。真机上是 Play Billing / StoreKit 的实现。
-  final billing = DemoBilling();
+  /// 假商店。真机上是 Play Billing / StoreKit 的实现；测试可注入自己的 provider。
+  late final BillingProvider billing = widget.billing ?? DemoBilling();
   late final SkillDefinition skill;
   late final AgentSession session;
   final log = ChatLog();
@@ -154,26 +158,102 @@ class _TodoChatPageState extends State<TodoChatPage> {
     if (mounted) setState(() => _todos = list);
   }
 
+  /// 从可选商品里为某个档位挑一个代表商品。
+  ///
+  /// [ui.UpgradeSheet] 是档位级 UI（按 `plan.id` 购买），同一档位的月付 / 年付 /
+  /// 终身不能各出一行。优先级：月付 > 年付 > 终身 —— 月付起步价最低、决策门槛
+  /// 最低，也保持原付费墙的展示；同优先级按目录声明顺序取第一个。
+  PaywallItem? _representativeItem(PaywallState state, String planId) {
+    int rank(BillingPeriod period) => switch (period) {
+      BillingPeriod.monthly => 0,
+      BillingPeriod.yearly => 1,
+      BillingPeriod.lifetime => 2,
+    };
+    PaywallItem? best;
+    var bestRank = 3;
+    for (final item in state.selectableItems) {
+      if (item.product.planId != planId) continue;
+      final r = rank(item.product.period);
+      if (best == null || r < bestRank) {
+        best = item;
+        bestRank = r;
+      }
+    }
+    return best;
+  }
+
+  /// 把付费墙状态里的可买商品翻成档位级选项：只收可点的商品，每个档位一行，
+  /// 标题和价格用商店给的本地化文案。
+  List<PlanOption> _planOptionsFromPaywall(PaywallState state) {
+    final options = <PlanOption>[];
+    for (final plan in demoPlanCatalog.paid) {
+      final item = _representativeItem(state, plan.id);
+      if (item == null) continue;
+      final storeProduct = item.storeProduct!;
+      options.add(
+        PlanOption(
+          plan: plan,
+          title: storeProduct.title,
+          price: storeProduct.price,
+          features: defaultFeatures(plan),
+        ),
+      );
+    }
+    return options;
+  }
+
   /// 打开升级面板。
   ///
-  /// 档位列表从**商店**取（`planOptions`），不是从 catalog 直接拼 ——
-  /// 只有商店里真的买得到的档位才会出现，价格文案也用商店给的。
+  /// 先查 `PaywallState`（四态），再决定开面板还是给提示：
+  /// - available：正常开面板；
+  /// - partial：只展示查得到的档位，并提示部分方案当前地区不可售；
+  /// - noneAvailable：整体提示当前地区暂不可购买，不弹空面板；
+  /// - storeUnavailable：整体提示商店暂时不可用稍后重试，和地区不卖分开。
   Future<void> _openUpgrade() async {
-    final options = await billing.planOptions(demoPlanCatalog);
+    final paywall = await queryPaywallState(
+      catalog: demoProductCatalog,
+      platform: demoStorePlatform,
+      provider: billing,
+    );
     if (!mounted) return;
+
+    switch (paywall.availability) {
+      case PaywallAvailability.noneAvailable:
+        _toast('当前地区暂不可购买');
+        return;
+      case PaywallAvailability.storeUnavailable:
+        _toast('商店暂时不可用，请稍后重试');
+        return;
+      case PaywallAvailability.available:
+      case PaywallAvailability.partial:
+        break;
+    }
+
+    final options = _planOptionsFromPaywall(paywall);
     if (options.isEmpty) {
+      // available / partial 理论上至少有一个可买商品；目录和档位表对不上时兜底，
+      // 不弹一个没有档位的空面板。
       _toast('商店里没有可购买的档位');
       return;
     }
+
+    final note = [
+      '当前方案：$_planLabel · '
+          '${_remaining == null ? '不限次' : '今天还剩 $_remaining 次'}',
+      if (paywall.showPartialNotice) '部分方案当前地区不可售',
+    ].join('\n');
 
     await ui.UpgradeSheet.show(
       context,
       options: options,
       currentPlanId: membership.plan.id,
-      note: '当前方案：$_planLabel · '
-          '${_remaining == null ? '不限次' : '今天还剩 $_remaining 次'}',
-      onPurchase: (id) async {
-        final result = await membership.purchase(billing, id);
+      note: note,
+      onPurchase: (planId) async {
+        final item = _representativeItem(paywall, planId);
+        // 传给商店的是代表商品的商店 id（如 `premium:monthly`）；
+        // DemoBilling 会把它映射回 planId 返回（假商店简化，见其注释）。
+        final productId = item?.storeProduct?.id ?? planId;
+        final result = await membership.purchase(billing, productId);
         if (!mounted) return;
         // 面板本身是一个路由，pop 一次就关掉它（下面的页面不受影响）。
         // 面板弹在根导航器上（见 kit 的 UpgradeSheet.show），关它也要走根导航器。

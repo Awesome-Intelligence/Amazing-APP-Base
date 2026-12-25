@@ -12,7 +12,7 @@ import 'package:kit/kit.dart'
         StorageBackedOnboardingStore;
 import 'package:kit_agent/kit_agent.dart' show AgentRuntime;
 import 'package:kit_membership/membership.dart'
-    show MembershipManager, MembershipStore, UsageTracker;
+    show BillingProvider, MembershipManager, MembershipStore, UsageTracker;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'ai/ai_consent.dart';
@@ -72,6 +72,7 @@ class DemoApp extends StatefulWidget {
     this.storage,
     this.chatStorage,
     this.agentRuntime,
+    this.billing,
     this.reminderSchedule,
     this.notificationGateway,
     this.timezoneLocation,
@@ -89,6 +90,9 @@ class DemoApp extends StatefulWidget {
 
   /// 测试注入的假 agent 运行时（不联网）；null 时按 `--dart-define` 建真运行时。
   final AgentRuntime? agentRuntime;
+
+  /// 测试注入的假商店；null 时用 [DemoBilling]（商品与目录对齐的假数据）。
+  final BillingProvider? billing;
 
   /// 启动前已从磁盘读出的提醒计划；null 时 DemoApp 自己异步恢复。
   final ReminderSchedule? reminderSchedule;
@@ -126,6 +130,7 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
     appVersion: demoAppVersion,
     chatStorage: _chatStorage,
     agentRuntime: widget.agentRuntime,
+    billing: widget.billing,
     notificationService: _notifications,
   );
 

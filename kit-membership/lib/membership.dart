@@ -16,3 +16,4 @@ export 'src/plan_option.dart';
 export 'src/product_catalog.dart';
 export 'src/entitlement.dart';
 export 'src/change_strategy.dart';
+export 'src/paywall_state.dart';
