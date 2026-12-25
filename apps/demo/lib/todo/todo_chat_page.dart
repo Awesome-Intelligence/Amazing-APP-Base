@@ -75,8 +75,9 @@ class _TodoChatPageState extends State<TodoChatPage> {
 
   /// 假商店。真机上是 Play Billing / StoreKit 的实现；测试可注入自己的 provider。
   ///
-  /// `--dart-define=USE_REAL_BILLING=true` 时切到 Google Play 真通道；
-  /// 默认仍是假商店，现有流程与测试不受影响。
+  /// `--dart-define=USE_REAL_BILLING=true` 时按平台切到真通道（Android →
+  /// Google Play，iOS / macOS → App Store）；默认仍是假商店，现有流程与测试
+  /// 不受影响。
   static const bool _useRealBilling = bool.fromEnvironment(
     'USE_REAL_BILLING',
     defaultValue: false,
@@ -84,17 +85,25 @@ class _TodoChatPageState extends State<TodoChatPage> {
 
   late final BillingProvider billing = widget.billing ?? _defaultBilling();
 
-  /// 自己创建的真 provider（注入的 billing 不归本页释放）。
-  GooglePlayBillingProvider? _ownedRealBilling;
+  /// 自己创建的真 provider 的释放钩子（注入的 billing 不归本页释放）。
+  Future<void> Function()? _disposeOwnedBilling;
 
   BillingProvider _defaultBilling() {
     if (!_useRealBilling) return DemoBilling();
+    if (demoStorePlatform == StorePlatform.appStore) {
+      final provider = AppStoreBillingProvider(
+        catalog: demoProductCatalog,
+        planCatalog: demoPlanCatalog,
+      );
+      _disposeOwnedBilling = provider.dispose;
+      return provider;
+    }
     final provider = GooglePlayBillingProvider(
       catalog: demoProductCatalog,
       planCatalog: demoPlanCatalog,
       packageName: demoAndroidPackageName,
     );
-    _ownedRealBilling = provider;
+    _disposeOwnedBilling = provider.dispose;
     return provider;
   }
   late final SkillDefinition skill;
@@ -526,7 +535,7 @@ class _TodoChatPageState extends State<TodoChatPage> {
     _logSub.cancel();
     _todoSub.cancel();
     _consentSub.cancel();
-    unawaited(_ownedRealBilling?.dispose());
+    unawaited(_disposeOwnedBilling?.call());
     final history = _history;
     if (history != null) unawaited(history.dispose());
     inputC.dispose();

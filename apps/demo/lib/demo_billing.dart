@@ -12,33 +12,41 @@ import 'demo_membership.dart';
 /// 3. **恢复购买是独立入口**，换设备/重装后靠它把已买的拿回来。
 ///
 /// 商品列表从 [demoProductCatalog] 的当前平台条目（[demoStorePlatform]）派生，
-/// id 用平台商店 id（Play 是 `订阅id:basePlanId`）—— 和商品目录对齐，
-/// 付费墙查商品时默认就是 `available`，不会因为 id 对不上全变 `noneAvailable`。
+/// id 用平台商店 id（Play 是 `订阅id:basePlanId`，App Store 是反向域名 id）——
+/// 和商品目录对齐，付费墙查商品时默认就是 `available`，不会因为 id 对不上
+/// 全变 `noneAvailable`。
 class DemoBilling implements BillingProvider {
+  DemoBilling({StorePlatform? platform})
+    : platform = platform ?? demoStorePlatform;
+
+  /// 假商店模拟的平台（按运行时平台自动选；测试可显式指定）。
+  final StorePlatform platform;
+
   /// 假商店「已经买过」的档位 id —— 恢复购买读它。
   String? _owned;
 
-  /// 商店侧的本地化文案，按商店商品 id 索引。
+  /// 商店侧的本地化文案，按**逻辑商品 id** 索引。
   ///
-  /// 列表本身跟着目录走；这里只补「这个商店商品叫什么、卖多少钱」。
+  /// 列表本身跟着目录走；这里只补「这个商品叫什么、卖多少钱」。逻辑 id
+  /// 跨平台不变，卖出的商店 id 按当前平台从目录取。
   static const _offers =
       <String, ({String title, String price, String description})>{
-        'premium:monthly': (
+        'premium_monthly': (
           title: '高级版',
           price: '¥28 / 月',
           description: '每天 100 次 AI，解锁导出',
         ),
-        'premium:yearly': (
+        'premium_yearly': (
           title: '高级版',
           price: '¥268 / 年',
           description: '每天 100 次 AI，解锁导出，按年付费',
         ),
-        'pro:monthly': (
+        'pro_monthly': (
           title: '专业版',
           price: '¥68 / 月',
           description: '每天 300 次 AI，解锁导出与全部主题',
         ),
-        'pro:yearly': (
+        'pro_yearly': (
           title: '专业版',
           price: '¥648 / 年',
           description: '每天 300 次 AI，解锁导出与全部主题，按年付费',
@@ -52,14 +60,14 @@ class DemoBilling implements BillingProvider {
 
   @override
   Future<List<Product>> products() async => [
-    for (final product in demoProductCatalog.productsFor(demoStorePlatform))
-      _productFor(product.storeId(demoStorePlatform)!),
+    for (final product in demoProductCatalog.productsFor(platform))
+      _productFor(product),
   ];
 
-  Product _productFor(String storeId) {
-    final offer = _offers[storeId]!;
+  Product _productFor(StoreProduct product) {
+    final offer = _offers[product.id]!;
     return Product(
-      id: storeId,
+      id: product.storeId(platform)!,
       title: offer.title,
       price: offer.price,
       description: offer.description,
@@ -95,7 +103,7 @@ class DemoBilling implements BillingProvider {
   }
 
   int? _expiresAtFor(String storeId) {
-    final product = demoProductCatalog.byStoreId(demoStorePlatform, storeId);
+    final product = demoProductCatalog.byStoreId(platform, storeId);
     if (product?.isLifetime ?? false) return null;
     return DateTime.now().add(const Duration(days: 365)).millisecondsSinceEpoch;
   }

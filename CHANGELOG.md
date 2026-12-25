@@ -6,6 +6,32 @@
 ## [未发布]
 
 ### 新增
+- **商店对接 S3：App Store 真支付接入与 demo 接线（2026-12-25）** ——
+  1. **`AppStoreBillingProvider`**（`kit/lib/kit_billing.dart`，kit 的 Flutter 层；
+     `kit-membership` 保持纯 Dart 零依赖）：用官方 `in_app_purchase` 的 StoreKit 侧
+     （`in_app_purchase_storekit`）实现 `BillingProvider`，与 Play 版同层导出。
+     `products()` 按商品目录 `appStoreId` 查询、本地化价格、查不到缺席不报错，
+     商店报错抛出交给付费墙 `storeUnavailable`；`purchase()` 订阅与终身版统一
+     `buyNonConsumable`，订阅组内升降档按 `planChangeStrategy` 的 App Store 行为
+     （升级立即生效、降级下周期生效；不构造 Play 式替换参数，注释写明差异与
+     终身版不自动取消原订阅）；`purchaseStream` 处理 pending（不激活、不 finish）、
+     purchased/restored 验签后调 `completePurchase` 确认交易（不确认会重复投递）、
+     canceled/error 映射 `PurchaseResult` 并 finish 失败交易；`restorePurchases()`
+     恢复后喂 `resolveEntitlement`；提供 `appStoreSubscriptionManagementUri` /
+     `subscriptionManagementUri` 构造 App Store 订阅管理 URL；非 iOS / macOS
+     平台构造不崩、查价抛明错、购买/恢复返回失败；StoreKit 2 透传 `expirationDate`；
+     沙盒 / 生产环境差异（沙盒账号、交易环境字段、服务端验签）注释写明。
+  2. **demo 接线**（`apps/demo`）：按平台自动选 provider（Android → Play，
+     iOS / macOS → App Store），`USE_REAL_BILLING` 开关保持，默认 `DemoBilling`
+     假商店不变（商品文案按逻辑 id 索引，按当前平台输出商店 id）；
+     `demoStorePlatform` 按运行时平台选目录。
+  3. **测试**：新增 `kit/test/billing/app_store_billing_provider_test.dart`
+     （假平台接口：查价缺席、购买确认交易、pending 不激活、取消/错误映射、
+     降级保留旧订阅、恢复取最高档、URL 构造）。
+  - **边界**：**真机 App Store 沙盒购买未验证**；回执默认信任商店本地回调
+    （可注入 `verifyReceipt`，未接服务端验签）；StoreKit 1 不暴露到期时间 /
+    续订标记，StoreKit 2 透传 `expirationDate`，`grace` / `onHold` 与交易环境
+    （Sandbox / Production）需服务端按 JWS 核对。
 - **商店对接 S2：Google Play 真支付接入与 demo 接线（2026-12-25）** ——
   1. **`GooglePlayBillingProvider`**（`kit/lib/kit_billing.dart`，kit 的 Flutter 层；
      `kit-membership` 保持纯 Dart 零依赖）：用官方 `in_app_purchase` 实现

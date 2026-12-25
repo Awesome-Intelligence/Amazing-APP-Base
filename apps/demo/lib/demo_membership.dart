@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:kit_membership/membership.dart';
 
 /// demo 的档位表：免费档每天 3 次 AI；高级 / 专业档解锁更多次数与权益。
@@ -74,8 +76,17 @@ final ProductCatalog demoProductCatalog = ProductCatalog([
   ),
 ]);
 
-/// demo 假商店模拟的平台（真实实现按运行时平台选）。
-const StorePlatform demoStorePlatform = StorePlatform.googlePlay;
+/// 按运行时平台选商店：Android → Google Play；iOS / macOS → App Store。
+///
+/// 其余平台（桌面 / Web / 测试默认）继续走 Google Play 目录，保持现有
+/// 假商店流程与测试不变。
+StorePlatform demoStorePlatformFor(TargetPlatform platform) =>
+    platform == TargetPlatform.iOS || platform == TargetPlatform.macOS
+        ? StorePlatform.appStore
+        : StorePlatform.googlePlay;
+
+/// demo 当前运行平台对应的商店（测试环境默认返回 Google Play）。
+StorePlatform get demoStorePlatform => demoStorePlatformFor(defaultTargetPlatform);
 
 /// Android 应用包名（与 `apps/demo/android/app/build.gradle.kts` 的
 /// `applicationId` 对齐）—— Google Play 管理订阅页 URL 要用。
