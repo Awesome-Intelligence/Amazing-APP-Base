@@ -31,6 +31,9 @@ dependencies:
   # 订阅升降档要构造 GooglePlayPurchaseParam / ChangeSubscriptionParam，主包不导出
   # Android 专属类型，必须直接依赖实现包。
   in_app_purchase_android: ^0.5.5
+  # App Store 真支付实现（S3）：AppStorePurchaseParam / AppStorePurchaseDetails
+  # 等 StoreKit 专属类型同样由实现包提供。
+  in_app_purchase_storekit: ^0.4.17
 
 dev_dependencies:
   flutter_test:

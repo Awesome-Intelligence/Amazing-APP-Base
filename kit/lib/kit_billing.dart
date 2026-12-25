@@ -7,7 +7,9 @@
 ///
 /// 当前实现：
 /// - `GooglePlayBillingProvider` —— Google Play Billing（S2）；
-/// - `googlePlaySubscriptionManagementUri` —— 订阅管理页 URL 构造。
+/// - `googlePlaySubscriptionManagementUri` —— Play 订阅管理页 URL 构造；
+/// - `AppStoreBillingProvider` —— App Store StoreKit（S3）；
+/// - `appStoreSubscriptionManagementUri` —— App Store 订阅管理页 URL 构造。
 ///
 /// 类型（`BillingProvider` / `ProductCatalog` / `PlanCatalog` 等）来自
 /// `kit_membership`，这里只导出适配层本身。
@@ -29,4 +31,5 @@ export 'package:kit_membership/membership.dart'
         StorePlatform,
         StoreProduct;
 
+export 'src/billing/app_store_billing_provider.dart';
 export 'src/billing/google_play_billing_provider.dart';
