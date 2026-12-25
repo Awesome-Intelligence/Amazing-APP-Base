@@ -66,31 +66,17 @@ class DemoBilling implements BillingProvider {
     );
   }
 
-  /// 把商店商品 id 映射回档位 id。
-  ///
-  /// **假商店简化**：真实回执带的是商店商品 id（`premium:monthly`），应由
-  /// `resolveEntitlement` / `ProductCatalog` 反查回逻辑商品再取 `planId`；
-  /// 但 `MembershipManager` 目前直接把 `PurchaseSuccess.productId` 当 planId
-  /// 激活（`catalog.byId(productId)`）。所以这里在假商店边界先映射回 planId，
-  /// 让购买 / 恢复购买能驱动 demo 的档位与额度。接真实商店时这是权益解析层的活，
-  /// 不该由商店实现代劳。
-  String _planIdFor(String productId) {
-    final hit = demoProductCatalog.byStoreId(demoStorePlatform, productId);
-    return hit?.planId ?? productId;
-  }
-
   @override
   Future<PurchaseResult> purchase(String productId) async {
     // 假装走了一趟支付 —— 真实现这里 await 平台通道，几秒到几十秒。
     await Future<void>.delayed(const Duration(milliseconds: 300));
-    final planId = _planIdFor(productId);
-    _owned = planId;
+    _owned = productId;
     return PurchaseSuccess(
-      productId: planId,
-      // 订阅一年。真实现用商店返回的到期时间。
-      expiresAt: DateTime.now()
-          .add(const Duration(days: 365))
-          .millisecondsSinceEpoch,
+      // 回执带的是商店商品 id（如 `premium:monthly`），由 MembershipManager
+      // 经商品目录 + 权益解析映射到档位；商店实现不代劳。
+      productId: productId,
+      // 订阅一年；终身买断没有到期时间。真实现用商店返回的到期时间。
+      expiresAt: _expiresAtFor(productId),
       // 真实现是回执验签 / 服务端核对。这里恒真。
       verified: true,
     );
@@ -103,10 +89,14 @@ class DemoBilling implements BillingProvider {
     if (owned == null) return const PurchaseFailed('没有可恢复的购买');
     return PurchaseSuccess(
       productId: owned,
-      expiresAt: DateTime.now()
-          .add(const Duration(days: 365))
-          .millisecondsSinceEpoch,
+      expiresAt: _expiresAtFor(owned),
       verified: true,
     );
+  }
+
+  int? _expiresAtFor(String storeId) {
+    final product = demoProductCatalog.byStoreId(demoStorePlatform, storeId);
+    if (product?.isLifetime ?? false) return null;
+    return DateTime.now().add(const Duration(days: 365)).millisecondsSinceEpoch;
   }
 }

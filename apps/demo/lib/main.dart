@@ -142,6 +142,8 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
           catalog: demoPlanCatalog,
           store: MembershipStore(_storage.membership),
           usage: UsageTracker(_storage.membershipUsage),
+          productCatalog: demoProductCatalog,
+          platform: demoStorePlatform,
         ),
         aiConsent: AiConsentController(_storage.aiConsent),
       );

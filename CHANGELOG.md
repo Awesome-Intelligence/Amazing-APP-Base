@@ -6,6 +6,29 @@
 ## [未发布]
 
 ### 新增
+- **商店对接 S2：Google Play 真支付接入与 demo 接线（2026-12-25）** ——
+  1. **`GooglePlayBillingProvider`**（`kit/lib/kit_billing.dart`，kit 的 Flutter 层；
+     `kit-membership` 保持纯 Dart 零依赖）：用官方 `in_app_purchase` 实现
+     `BillingProvider`。`products()` 按商品目录查询、查不到的商品缺席不报错、
+     商店报错抛出交给付费墙 `storeUnavailable`；订阅查询用产品 id，回执还原
+     `订阅id:basePlanId`；`purchase()` 走 `buyNonConsumable`（订阅 / 终身都非消耗型），
+     已有订阅时按 `planChangeStrategy` 传新 API 的 `replacementMode`（不传旧
+     `prorationMode`，两者同传会抛异常）；purchaseStream 处理 pending（不激活、不确认）、
+     purchased/restored 调 `completePurchase` 确认发货、error / canceled 映射到对应
+     `PurchaseResult`；`restorePurchases()` 收齐后用 `resolveEntitlement` 选最高档；
+     提供 `googlePlaySubscriptionManagementUri` / `subscriptionManagementUri` 构造
+     订阅管理页 URL（包名参数化）；非 Android 平台构造不崩、查价抛明错、购买/恢复返回失败；
+     可注入 `verifyReceipt` 做服务端校验（默认信任商店本地回调，见下方边界）。
+  2. **demo 接线与权益映射修正**（`apps/demo`）：`--dart-define=USE_REAL_BILLING=true`
+     切真 provider，默认仍 `DemoBilling`；`MembershipManager` 新增可选
+     `productCatalog` / `platform`，配置后不再把 `PurchaseResult.productId` 当 `planId`，
+     改走商品目录 + `resolveEntitlement` 映射（`DemoBilling` 回执也改回商店商品 id）。
+  3. **测试**：新增 `kit/test/billing/google_play_billing_provider_test.dart`
+     （假平台接口：查价缺席、购买确认发货、pending 不激活、取消/错误映射、
+     升档替换参数只传一套、恢复取最高档、URL 构造）与 MembershipManager 映射用例；
+     `scripts/checks/verify_exports.py` 登记 `kit_billing.dart` 入口。
+  - **边界**：**真机 Play 购买未验证**（demo 没有 Play 后台商品）；未接服务端回执验签；
+    Play 插件不返回到期时间 / 宽限期（`grace` / `onHold` 需服务端补齐）；App Store 在 S3。
 - **商店对接 S1：商品目录、权益解析、升降档策略、付费墙降级状态（2026-12-25）** ——
   全部落在 `kit-membership`（纯 Dart、零新增依赖）与 `apps/demo` 示例接线；
   **未接真实商店插件**（Play Billing / StoreKit 仍未接入，无真机支付验证）：

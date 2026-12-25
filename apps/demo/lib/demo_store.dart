@@ -32,6 +32,8 @@ class DemoStore extends ChangeNotifier {
               usage: mship.UsageTracker(
                 mship.MemoryStorageBackend(),
               ),
+              productCatalog: demoProductCatalog,
+              platform: demoStorePlatform,
             ),
         aiConsent =
             aiConsent ?? AiConsentController(MemoryStorageBackend());

@@ -4,6 +4,7 @@ import 'dart:convert' show jsonEncode;
 import 'package:kit_agent/kit_agent.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kit/kit.dart' hide MemoryStorageBackend;
+import 'package:kit/kit_billing.dart';
 import 'package:kit/kit_ui.dart' as ui;
 import 'package:kit_membership/membership.dart' hide StorageBackend;
 
@@ -73,7 +74,29 @@ class _TodoChatPageState extends State<TodoChatPage> {
   MembershipManager get membership => widget.membership;
 
   /// 假商店。真机上是 Play Billing / StoreKit 的实现；测试可注入自己的 provider。
-  late final BillingProvider billing = widget.billing ?? DemoBilling();
+  ///
+  /// `--dart-define=USE_REAL_BILLING=true` 时切到 Google Play 真通道；
+  /// 默认仍是假商店，现有流程与测试不受影响。
+  static const bool _useRealBilling = bool.fromEnvironment(
+    'USE_REAL_BILLING',
+    defaultValue: false,
+  );
+
+  late final BillingProvider billing = widget.billing ?? _defaultBilling();
+
+  /// 自己创建的真 provider（注入的 billing 不归本页释放）。
+  GooglePlayBillingProvider? _ownedRealBilling;
+
+  BillingProvider _defaultBilling() {
+    if (!_useRealBilling) return DemoBilling();
+    final provider = GooglePlayBillingProvider(
+      catalog: demoProductCatalog,
+      planCatalog: demoPlanCatalog,
+      packageName: demoAndroidPackageName,
+    );
+    _ownedRealBilling = provider;
+    return provider;
+  }
   late final SkillDefinition skill;
   late final AgentSession session;
   final log = ChatLog();
@@ -250,8 +273,8 @@ class _TodoChatPageState extends State<TodoChatPage> {
       note: note,
       onPurchase: (planId) async {
         final item = _representativeItem(paywall, planId);
-        // 传给商店的是代表商品的商店 id（如 `premium:monthly`）；
-        // DemoBilling 会把它映射回 planId 返回（假商店简化，见其注释）。
+        // 传给商店的是代表商品的商店 id（如 `premium:monthly`）；回执也带
+        // 商店商品 id，由 MembershipManager 经商品目录 + 权益解析映射到档位。
         final productId = item?.storeProduct?.id ?? planId;
         final result = await membership.purchase(billing, productId);
         if (!mounted) return;
@@ -503,6 +526,7 @@ class _TodoChatPageState extends State<TodoChatPage> {
     _logSub.cancel();
     _todoSub.cancel();
     _consentSub.cancel();
+    unawaited(_ownedRealBilling?.dispose());
     final history = _history;
     if (history != null) unawaited(history.dispose());
     inputC.dispose();
