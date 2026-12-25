@@ -22,15 +22,18 @@ apps/*  →  kit  →  kit-agent / kit-membership
 
 ---
 
-## 二、开始动手前，按这个顺序读
+## 二、开始动手前读什么（分级，省上下文）
 
-| # | 读什么 | 为什么 |
-|---|---|---|
-| 1 | `rules/KIT-NOTES.md` | **最重要** —— 边界在哪、为什么这么取舍、踩过什么坑 |
-| 2 | `docs/GETTING-STARTED.md` | 按你的角色该读哪几份 |
-| 3 | `rules/CLAUDE.template.md` | 写代码的规范全文（给新 app 抄的模板） |
-| 4 | `docs/PRODUCT-SHELL.md` | 判断某个能力该不该进底座的三条判据 |
-| 5 | `docs/adr/` | 需要历史包袱的时候再翻 |
+**必读只有本文件**（硬约束和设计纪律都在第三节）。其余按需查，**不要整份读大文档**——先 `grep -n` 定位相关章节，只读那一节。
+
+| 什么时候 | 读什么 |
+|---|---|
+| 改底座机制、拿不准边界 | `rules/KIT-NOTES.md` 的相关章节（grep 关键词定位） |
+| 判断能力该不该进底座 | `docs/PRODUCT-SHELL.md` 三条判据 |
+| 新 app 抄规范 / 写代码风格拿不准 | `rules/CLAUDE.template.md` 相关节 |
+| demo 现状、刻意没做的 | `docs/DEMO-STATUS.md`（摘要；细节再翻 `docs/DEMO.md` 对应节） |
+| 第一次来、不知道从哪下手 | `docs/GETTING-STARTED.md` |
+| 需要历史包袱 | `docs/adr/` |
 
 ---
 
@@ -78,17 +81,21 @@ apps/*  →  kit  →  kit-agent / kit-membership
 | 加一道自己的门禁 | 往 `scripts/checks/` 放个 `.sh`，退出码非 0 = 失败。**不用改 `ci.sh`，也不用改 workflow** |
 | 加一个微信小程序端 | `python scripts/new_miniprogram.py <name>` → 写动作表 → `bash scripts/ci.sh contract` |
 | 加一条平台能力 | 归 app 层，底座只留契约接缝（见 `rules/KIT-NOTES.md` 〇.k） |
-| 改完准备提交 | `bash scripts/ci.sh all` |
+| 改完准备提交 | 按第五节分级门禁跑，不要默认全量 |
 
 ---
 
-## 五、门禁
+## 五、门禁（分级跑，不要默认全量）
 
-```bash
-bash scripts/ci.sh all        # 提交前跑这个（bootstrap + analyze + verify + test + contract + backend）
-bash scripts/ci.sh build      # 构建 demo（Web + Android debug）
-bash scripts/ci.sh base-guard # 改了底座路径就失败（fork 必跑）
-```
+改动范围决定跑什么；全量 `all` 只在 push 前 / 发版前跑，或由验收方独立重跑。命令输出加 `2>&1 | tail -20`，只让结论进上下文，不让日志进。
+
+| 改动范围 | 跑什么 |
+|---|---|
+| 单个包内 | 该包 `flutter analyze` + 该包测试（纯 Dart 包用 `dart test`） |
+| 跨包 / 改公开导出 / 改契约 | 上面 + `bash scripts/ci.sh verify`（契约改动再加 `contract`） |
+| push 前 / 发版前 | `bash scripts/ci.sh all`（bootstrap + analyze + verify + test + contract + backend） |
+| 改了构建配置 | `bash scripts/ci.sh build`（Web + Android debug） |
+| 下游 fork | `bash scripts/ci.sh base-guard`（改了底座路径就失败） |
 
 **门禁逻辑只写在 `scripts/ci.sh` 里**，`.github/workflows/` 只负责声明「在什么环境跑哪道门禁」。
 加门禁放 `scripts/checks/`，不要改 workflow —— 改了会跟上游冲突。
