@@ -215,7 +215,7 @@ await history.attach(); // 启动时：恢复历史 + 开始自动落盘
 **代码在哪**
 `apps/demo/lib/todo/todo_chat_page.dart` 的 `_send()`；`apps/demo/lib/todo/todo_skill.dart`；`apps/demo/lib/todo/todo_store.dart`。
 
-**一处要分清**：demo 里「一句话变待办」走的是 **agent 工具**，不是底座的**捕获管线**（`CaptureResolver` / `CaptureIntent`）。捕获管线（打字 / 语音 / 剪贴板 / 截图 / 外部入口 → 一条解析管线 → 一个意图）在 kit 里是有的，demo 没接 —— 底座的立场是「本地规则优先、模型兜底」，等你真有「一句话解析成结构化字段」的需求时再接（见后文「demo 刻意没做的」）。
+**一处要分清**：demo 的「添加待办」输入框走的是底座的**捕获管线**（`CaptureResolver` / `CaptureIntent` + `LocalTodoCaptureParser` 本地规则，不调模型），解析结果预览确认后才创建；底部对话输入框仍走 agent 工具。两边最终都调同一个 `TodoStore.add`。
 
 ### 主线 B · 写操作有退路：删除有撤销，**agent 删的也能撤**
 
@@ -352,13 +352,11 @@ agent 的 delete_todo ──┘        │
 | 远程推送（ntfy / FCM） | kit 的 `NtfyClient` + 数据层；app 层的 `PushService` | 没配 `--dart-define` 时**远程推送**整条路是哑的（代码在，但不跑）；本地提醒通知不依赖它，已做 | 配 `--dart-define`；FCM 还要真实 Firebase 项目 |
 | 检查更新 | `UpdateChecker` / `HttpUpdateSource` / `GitHubReleaseSource` / `UpdateDialog` | 不配 `UPDATE_MANIFEST_URL` / `UPDATE_GITHUB_REPO` 就完全不检查 | 配 `--dart-define`（清单源才支持强制更新） |
 | 真实支付 | `BillingProvider` 接口 + `kit-membership` 的商品目录 / 权益解析 / 升降档策略 / 付费墙四态 + `GooglePlayBillingProvider` / `AppStoreBillingProvider` | 默认 `DemoBilling` 是假商店（本地价格写死、恒 `verified = true`）；`--dart-define=USE_REAL_BILLING=true` 才按平台切真通道（Android → Play，iOS / macOS → App Store）。**真机 Play / App Store 沙盒购买未验证**；回执默认信任商店本地回调，未接服务端验签与到期时间核对 | 配后台商品真机走购买 / 升降档 / 恢复；接服务端回执验签、到期时间与交易环境区分 |
-| 捕获管线 | `RawCapture` / `CaptureIntent` / `CaptureParser` / `CaptureResolver`（本地优先、模型兜底） | **完全没接** —— demo 的「一句话变待办」走的是 agent 工具，不是捕获管线 | 写一个 `CaptureParser` 实现，喂 `CaptureResolver.resolve()` |
 | 语音 / 剪贴板 / 截图捕获 | `CaptureSource.speech` / `clipboard` / `image` | 麦克风按钮只弹一句「语音输入暂未接入」 | 转写/读剪贴板是平台能力，归 app 层 |
 | 通知动作的真机验证 | 已接 Android / iOS / macOS 动作按钮（代码 + Fake gateway 测试） | 真机弹通知 / 权限弹框 / 动作点击没有实机验证；Web / Linux 无定时，Linux / Windows 未配动作按钮 | 有真机时按上文「平台支持」表逐端走查 |
 | 通知文案本地化 | 通知标题 / 正文 / 动作按钮目前是中文硬编码 | 跟 demo 页面一样只做了中文；底座 `KitStrings` 在 UI 层，通知调度层没有 context | 把文案从 app 层配置注入调度层，再按当前语言取 |
 | 桌面小组件 / 锁屏实时活动 / 快捷指令 | `todayBriefText` 设计的下游投影 | 底座没实现，demo 也没有 | 各端自己做投影，**文案仍调同一句** |
 | 全屏分页引导 | `OnboardingFlow` / `OnboardingPage` | demo 选的是半屏 `FeatureIntroSheet` | 想换就换，两者都在 kit_ui |
-| 会员权益实际生效 | 档位表里有 `export` / `themes` 权益 | demo 里权益只影响额度数字和提示文案，**没有真的锁住主题或导出** | 在入口处查 `membership.has('export')` |
 | 写操作撤销的多种 UI 形态 | `UndoRegistry` + `showUndoableResult` / `showUndoableActionToast` | demo 只用了「一条提示条 + 撤销」这一种形态 | 组件直接用。<br>（注意别和 kit 的 `UndoHistory` 搞混 —— 那是**文本编辑器**的撤销/重做，存的是「文本 + 光标」快照，跟写操作撤销是两回事） |
 
 **demo 之外还有一份客户端**：`apps/demo/miniprogram/` 是一套完整的**微信小程序端**（`logic/store.js` 业务逻辑、`logic/actions.js` 动作表、`logic/storage.js` 存储适配、4 语言的 `i18n/`、`test/contract.test.js`）。它跑的是**同一份** `apps/demo/contract/actions.json`，所以两端行为和文案不会分叉；它**不含 agent 底座**（小程序没有 DOM/Skiko，见 `rules/MULTI-CLIENT.md`）。

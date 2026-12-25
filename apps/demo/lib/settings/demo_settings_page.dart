@@ -1,0 +1,213 @@
+import 'dart:async';
+
+import 'package:go_router/go_router.dart';
+import 'package:kit/kit.dart';
+import 'package:kit/kit_ui.dart' as ui;
+import 'package:kit_membership/membership.dart' show BillingProvider, Membership;
+import 'package:material_ui/material_ui.dart';
+
+import '../backup/demo_backup_service.dart';
+import '../demo_store.dart';
+import '../membership/upgrade_flow.dart';
+import '../onboarding/demo_onboarding.dart';
+import '../platform/app_storage.dart';
+import '../platform/backup_file_gateway.dart';
+
+/// demo 的设置页：底座通用设置 + 数据备份 + 帮助。
+///
+/// 权益真锁定在这里落地：
+/// - 导出查 `membership.has('export')`；
+/// - 主题风格由 `SettingsScreen.canChangeThemeStyle` 查 `membership.has('themes')`；
+/// - 拦住时直接弹现有 `UpgradeSheet`（不新造付费墙）。
+/// - 导入**不锁**：用户拿回自己的备份不该收费。
+class DemoSettingsPage extends StatefulWidget {
+  const DemoSettingsPage({
+    super.key,
+    required this.store,
+    required this.storage,
+    required this.billing,
+    required this.files,
+    required this.onBackClick,
+    this.onBackupRestored,
+  });
+
+  final DemoStore store;
+  final AppStorage storage;
+  final BillingProvider billing;
+  final BackupFileGateway files;
+  final VoidCallback onBackClick;
+  final Future<void> Function()? onBackupRestored;
+
+  @override
+  State<DemoSettingsPage> createState() => _DemoSettingsPageState();
+}
+
+class _DemoSettingsPageState extends State<DemoSettingsPage> {
+  late final BackupService _backup = createDemoBackupService(
+    store: widget.store,
+    storage: widget.storage,
+  );
+  late final StreamSubscription<Membership> _membershipSub;
+
+  DemoStore get store => widget.store;
+
+  @override
+  void initState() {
+    super.initState();
+    store.addListener(_onChanged);
+    _membershipSub = store.membership.membership.listen((_) => _onChanged());
+  }
+
+  @override
+  void dispose() {
+    store.removeListener(_onChanged);
+    unawaited(_membershipSub.cancel());
+    super.dispose();
+  }
+
+  void _onChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _toast(String text) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _openUpgrade() async {
+    await showDemoUpgradePanel(
+      context,
+      membership: store.membership,
+      billing: widget.billing,
+      onNotice: _toast,
+      onResult: _toast,
+      onChanged: () {
+        if (mounted) setState(() {});
+      },
+    );
+  }
+
+  Future<void> _export() async {
+    // 导出权益：免费档点导出直接弹现有升级面板。
+    if (!store.membership.has('export')) {
+      await _openUpgrade();
+      return;
+    }
+    try {
+      final json = await _backup.exportJson();
+      final now = DateTime.now();
+      String two(int n) => n.toString().padLeft(2, '0');
+      final fileName = 'todo-backup-${now.year}${two(now.month)}${two(now.day)}'
+          '-${two(now.hour)}${two(now.minute)}${two(now.second)}.json';
+      final location = await widget.files.saveExport(
+        fileName: fileName,
+        content: json,
+      );
+      if (!mounted || location == null) return;
+      _toast('已导出备份：$location');
+    } catch (e) {
+      if (mounted) _toast('导出失败：$e');
+    }
+  }
+
+  Future<void> _import() async {
+    // 导入不查会员权益：备份是用户自己的数据，拿回来不该收费。
+    String? raw;
+    try {
+      raw = await widget.files.pickImport();
+    } catch (e) {
+      if (mounted) _toast('读取文件失败：$e');
+      return;
+    }
+    if (raw == null || !mounted) return;
+
+    // 先完整校验（版本 / appId / 各数据域）—— 坏文件在这里报错，现有数据不动。
+    final BackupSnapshot snapshot;
+    try {
+      snapshot = await _backup.parse(raw);
+    } on BackupFormatException catch (e) {
+      if (mounted) _toast('导入失败：${e.message}');
+      return;
+    } catch (_) {
+      if (mounted) _toast('导入失败：备份文件已损坏');
+      return;
+    }
+    if (!mounted) return;
+
+    final ok = await ui.ConfirmDialog.show(
+      context,
+      title: '导入备份',
+      message: '将用备份覆盖当前的待办、通知、设置与会员状态，确定继续吗？',
+      confirmText: '覆盖导入',
+    );
+    if (!ok || !mounted) return;
+
+    try {
+      await _backup.restore(snapshot);
+      await store.reloadNotifications();
+      await widget.onBackupRestored?.call();
+      if (mounted) _toast('导入完成');
+    } catch (e) {
+      if (mounted) _toast('导入失败：$e');
+    }
+  }
+
+  void _replayOnboarding() {
+    final onboarding = demoOnboardingFor(context);
+    ui.FeatureIntroSheet.show(
+      context,
+      title: onboarding.title,
+      items: onboarding.items,
+      appIcon: demoFeatureAppIcon,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canExport = store.membership.has('export');
+    return ui.SettingsScreen(
+      settings: store.settings,
+      onSettingsChange: store.updateSettings,
+      onBackClick: widget.onBackClick,
+      canChangeThemeStyle: () => store.membership.has('themes'),
+      onThemeStyleBlocked: _openUpgrade,
+      extraSections: [
+        const ui.SettingsSectionHeader(title: '数据'),
+        ui.SettingsCard(
+          children: [
+            ui.AppSettingsRow(
+              icon: Icons.ios_share_outlined,
+              title: '导出备份',
+              subtitle: canExport ? '分享或保存待办、通知、设置与会员数据' : '高级版及以上解锁',
+              onClick: _export,
+            ),
+            ui.AppSettingsRow(
+              icon: Icons.file_open_outlined,
+              title: '导入备份',
+              subtitle: '选择备份文件，确认后覆盖当前数据',
+              onClick: _import,
+            ),
+          ],
+        ),
+        const ui.SettingsSectionHeader(title: '帮助'),
+        ui.SettingsCard(
+          children: [
+            ui.AppSettingsRow(
+              icon: Icons.tour_outlined,
+              title: '重新查看引导',
+              subtitle: '再看一次首次启动的功能介绍',
+              onClick: _replayOnboarding,
+            ),
+            ui.AppSettingsRow(
+              icon: Icons.alarm_outlined,
+              title: '每日提醒',
+              subtitle: '设置每天提醒查看待办的时间',
+              onClick: () => context.push('/settings/reminders'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}

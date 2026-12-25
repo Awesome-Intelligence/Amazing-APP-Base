@@ -8,18 +8,22 @@ import 'package:kit_agent/kit_agent.dart' show AgentRuntime;
 import 'package:kit_membership/membership.dart' show BillingProvider;
 import 'package:material_ui/material_ui.dart';
 
+import 'demo_billing.dart';
 import 'demo_store.dart';
 import 'gallery/gallery_page.dart';
 import 'home_shell.dart';
 import 'notifications/notification_page.dart';
 import 'onboarding/demo_onboarding.dart';
 import 'onboarding/onboarding_gate.dart';
+import 'platform/app_storage.dart';
+import 'platform/backup_file_gateway.dart';
 import 'platform/local_notification_gateway.dart';
 import 'platform/notification_service.dart';
 import 'platform/reminder_schedule_store.dart';
 import 'platform/update_gate.dart';
 import 'reminder/reminder_page.dart';
 import 'route_transition.dart';
+import 'settings/demo_settings_page.dart';
 import 'templates/templates_page.dart';
 import 'todo/todo_chat_page.dart';
 
@@ -42,7 +46,12 @@ GoRouter createDemoRouter(
   AgentRuntime? agentRuntime,
   BillingProvider? billing,
   NotificationService? notificationService,
+  AppStorage? storage,
+  BackupFileGateway? backupFiles,
 }) {
+  final effectiveStorage = storage ?? AppStorage.memory();
+  final effectiveBilling = billing ?? createDemoBilling();
+  final effectiveBackupFiles = backupFiles ?? createBackupFileGateway();
   final notifications = notificationService ??
       NotificationService(
         gateway: PluginLocalNotificationGateway(),
@@ -87,7 +96,7 @@ GoRouter createDemoRouter(
                   todos: store.todos,
                   membership: store.membership,
                   aiConsent: store.aiConsent,
-                  billing: billing,
+                  billing: effectiveBilling,
                   agentRuntime: agentRuntime,
                   chatStorage: chatStorage,
                 ),
@@ -144,32 +153,24 @@ GoRouter createDemoRouter(
           transitionDuration: motionDuration(context, M3Motion.medium2),
           reverseTransitionDuration: motionDuration(context, M3Motion.medium2),
           transitionsBuilder: buildRouteTransition,
-          child: ListenableBuilder(
-            listenable: store,
-            builder: (context, _) => SettingsScreen(
-              settings: store.settings,
-              onSettingsChange: store.updateSettings,
-              onBackClick: () => context.pop(),
-              extraSections: [
-                const SettingsSectionHeader(title: '帮助'),
-                SettingsCard(
-                  children: [
-                    AppSettingsRow(
-                      icon: Icons.tour_outlined,
-                      title: '重新查看引导',
-                      subtitle: '再看一次首次启动的功能介绍',
-                      onClick: () => _replayOnboarding(context),
-                    ),
-                    AppSettingsRow(
-                      icon: Icons.alarm_outlined,
-                      title: '每日提醒',
-                      subtitle: '设置每天提醒查看待办的时间',
-                      onClick: () => context.push('/settings/reminders'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+          child: DemoSettingsPage(
+            store: store,
+            storage: effectiveStorage,
+            billing: effectiveBilling,
+            files: effectiveBackupFiles,
+            onBackClick: () => context.pop(),
+            onBackupRestored: () async {
+              final loaded =
+                  await ReminderScheduleStore(effectiveStorage.reminders).load();
+              schedule.enabled = loaded.enabled;
+              for (final m in [...schedule.minutesOfDay]) {
+                schedule.removeTime(m ~/ 60, m % 60);
+              }
+              for (final m in loaded.minutesOfDay) {
+                schedule.addTime(m ~/ 60, m % 60);
+              }
+              await notifications.updateSchedule();
+            },
           ),
         ),
       ),
@@ -188,17 +189,3 @@ GoRouter createDemoRouter(
 
 /// 打开设置页 —— 所有页面的设置入口都走这里，逻辑只有一份。
 void openSettings(BuildContext context) => context.push('/settings');
-
-/// 从设置页重看功能介绍：直接在当前页面上弹同一张 sheet。
-///
-/// 不复用 OnboardingGate：那个是「启动时按完成状态决定」的一次性闸门，
-/// 这里用户主动要看，绕过状态判断、也不改完成标记，语义更清楚。
-void _replayOnboarding(BuildContext context) {
-  final onboarding = demoOnboardingFor(context);
-  FeatureIntroSheet.show(
-    context,
-    title: onboarding.title,
-    items: onboarding.items,
-    appIcon: demoFeatureAppIcon,
-  );
-}

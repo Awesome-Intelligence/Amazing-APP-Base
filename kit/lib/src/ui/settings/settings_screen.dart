@@ -23,6 +23,8 @@ class SettingsScreen extends StatelessWidget {
     required this.onSettingsChange,
     required this.onBackClick,
     this.extraSections = const [],
+    this.canChangeThemeStyle,
+    this.onThemeStyleBlocked,
   });
 
   final AppSettings settings;
@@ -33,6 +35,13 @@ class SettingsScreen extends StatelessWidget {
   ///
   /// 传 `[SettingsSectionHeader('账号'), SettingsCard([...])]` 这种现成 widget 即可。
   final List<Widget> extraSections;
+
+  /// 切主题风格前的闸门；返回 false 时不打开选择框，改为调 [onThemeStyleBlocked]。
+  /// app 用它接会员权益（底座不认识 entitlement 名字）。
+  final bool Function()? canChangeThemeStyle;
+
+  /// 被 [canChangeThemeStyle] 拦住时的回调（例：弹升级面板）。
+  final VoidCallback? onThemeStyleBlocked;
 
   @override
   Widget build(BuildContext context) {
@@ -103,6 +112,11 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Future<void> _pickStyle(BuildContext context) async {
+    final can = canChangeThemeStyle;
+    if (can != null && !can()) {
+      onThemeStyleBlocked?.call();
+      return;
+    }
     final strings = KitStringsScope.of(context);
     final picked = await SelectDialog.show(
       context,

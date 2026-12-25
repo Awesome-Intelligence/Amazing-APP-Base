@@ -149,6 +149,29 @@ class TodoStore {
     return ActionResult.text('已添加：$t');
   }
 
+  /// 整份替换待办（备份恢复用）：保留 id / 字段 / 提醒时间，清掉旧实体。
+  Future<void> replaceAll(Iterable<Todo> todos) async {
+    for (final id in await _store.listIds(_subdir)) {
+      await _store.delete(_subdir, id);
+    }
+    for (final todo in todos) {
+      await _store.write(
+        _subdir,
+        StoredEntity(
+          id: todo.id,
+          fields: _fieldsOf(
+            todo.title,
+            todo.done,
+            todo.remindAt,
+            priority: todo.priority,
+            tags: todo.tags,
+          ),
+        ),
+      );
+    }
+    _notifyChanged();
+  }
+
   /// 业务动作：完成。完成 / 删除 / 改期都会触发 [changes]，调度层据此同步通知。
   Future<ActionResult> complete(String id) async {
     final target = _find(await list(), id);

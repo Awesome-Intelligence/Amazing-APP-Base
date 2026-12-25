@@ -39,6 +39,8 @@ dependencies:
   # 每日重复提醒要按本地时区排程（zonedSchedule），时区数据来自这个包。
   # flutter_local_notifications 只把它当传递依赖，直接 import 就必须自己声明。
   timezone: ^0.11.2
+  # Web 端备份导出下载 / <input type=file> 选择文件用的浏览器 DOM 绑定。
+  web: ^1.1.2
 
 dev_dependencies:
   flutter_test:

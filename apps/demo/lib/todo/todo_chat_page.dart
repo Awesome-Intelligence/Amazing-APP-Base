@@ -4,7 +4,6 @@ import 'dart:convert' show jsonEncode;
 import 'package:kit_agent/kit_agent.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kit/kit.dart' hide MemoryStorageBackend;
-import 'package:kit/kit_billing.dart';
 import 'package:kit/kit_ui.dart' as ui;
 import 'package:kit_membership/membership.dart' hide StorageBackend;
 
@@ -12,7 +11,7 @@ import '../ai/ai_consent.dart';
 import '../capture/capture_preview_dialog.dart';
 import '../capture/todo_capture_parser.dart';
 import '../demo_billing.dart';
-import '../demo_membership.dart';
+import '../membership/upgrade_flow.dart';
 import 'todo_skill.dart';
 import 'todo_store.dart';
 
@@ -75,39 +74,7 @@ class _TodoChatPageState extends State<TodoChatPage> {
   TodoStore get store => widget.todos;
   MembershipManager get membership => widget.membership;
 
-  /// 假商店。真机上是 Play Billing / StoreKit 的实现；测试可注入自己的 provider。
-  ///
-  /// `--dart-define=USE_REAL_BILLING=true` 时按平台切到真通道（Android →
-  /// Google Play，iOS / macOS → App Store）；默认仍是假商店，现有流程与测试
-  /// 不受影响。
-  static const bool _useRealBilling = bool.fromEnvironment(
-    'USE_REAL_BILLING',
-    defaultValue: false,
-  );
-
-  late final BillingProvider billing = widget.billing ?? _defaultBilling();
-
-  /// 自己创建的真 provider 的释放钩子（注入的 billing 不归本页释放）。
-  Future<void> Function()? _disposeOwnedBilling;
-
-  BillingProvider _defaultBilling() {
-    if (!_useRealBilling) return DemoBilling();
-    if (demoStorePlatform == StorePlatform.appStore) {
-      final provider = AppStoreBillingProvider(
-        catalog: demoProductCatalog,
-        planCatalog: demoPlanCatalog,
-      );
-      _disposeOwnedBilling = provider.dispose;
-      return provider;
-    }
-    final provider = GooglePlayBillingProvider(
-      catalog: demoProductCatalog,
-      planCatalog: demoPlanCatalog,
-      packageName: demoAndroidPackageName,
-    );
-    _disposeOwnedBilling = provider.dispose;
-    return provider;
-  }
+  late final BillingProvider billing = widget.billing ?? createDemoBilling();
   late final SkillDefinition skill;
   late final AgentSession session;
 
@@ -173,11 +140,7 @@ class _TodoChatPageState extends State<TodoChatPage> {
     }
   }
 
-  String get _planLabel => switch (membership.plan.id) {
-        'premium' => '高级版',
-        'pro' => '专业版',
-        _ => '免费版',
-      };
+  String get _planLabel => demoPlanLabel(membership.plan.id);
 
   Future<void> _initMembership() async {
     await membership.refresh();
@@ -196,132 +159,17 @@ class _TodoChatPageState extends State<TodoChatPage> {
     if (mounted) setState(() => _todos = list);
   }
 
-  /// 从可选商品里为某个档位挑一个代表商品。
-  ///
-  /// [ui.UpgradeSheet] 是档位级 UI（按 `plan.id` 购买），同一档位的月付 / 年付 /
-  /// 终身不能各出一行。优先级：月付 > 年付 > 终身 —— 月付起步价最低、决策门槛
-  /// 最低，也保持原付费墙的展示；同优先级按目录声明顺序取第一个。
-  PaywallItem? _representativeItem(PaywallState state, String planId) {
-    int rank(BillingPeriod period) => switch (period) {
-      BillingPeriod.monthly => 0,
-      BillingPeriod.yearly => 1,
-      BillingPeriod.lifetime => 2,
-    };
-    PaywallItem? best;
-    var bestRank = 3;
-    for (final item in state.selectableItems) {
-      if (item.product.planId != planId) continue;
-      final r = rank(item.product.period);
-      if (best == null || r < bestRank) {
-        best = item;
-        bestRank = r;
-      }
-    }
-    return best;
-  }
-
-  /// 把付费墙状态里的可买商品翻成档位级选项：只收可点的商品，每个档位一行，
-  /// 标题和价格用商店给的本地化文案。
-  List<PlanOption> _planOptionsFromPaywall(PaywallState state) {
-    final options = <PlanOption>[];
-    for (final plan in demoPlanCatalog.paid) {
-      final item = _representativeItem(state, plan.id);
-      if (item == null) continue;
-      final storeProduct = item.storeProduct!;
-      options.add(
-        PlanOption(
-          plan: plan,
-          title: storeProduct.title,
-          price: storeProduct.price,
-          features: defaultFeatures(plan),
-        ),
-      );
-    }
-    return options;
-  }
-
-  /// 打开升级面板。
-  ///
-  /// 先查 `PaywallState`（四态），再决定开面板还是给提示：
-  /// - available：正常开面板；
-  /// - partial：只展示查得到的档位，并提示部分方案当前地区不可售；
-  /// - noneAvailable：整体提示当前地区暂不可购买，不弹空面板；
-  /// - storeUnavailable：整体提示商店暂时不可用稍后重试，和地区不卖分开。
-  Future<void> _openUpgrade() async {
-    final paywall = await queryPaywallState(
-      catalog: demoProductCatalog,
-      platform: demoStorePlatform,
-      provider: billing,
-    );
-    if (!mounted) return;
-
-    switch (paywall.availability) {
-      case PaywallAvailability.noneAvailable:
-        _toast('当前地区暂不可购买');
-        return;
-      case PaywallAvailability.storeUnavailable:
-        _toast('商店暂时不可用，请稍后重试');
-        return;
-      case PaywallAvailability.available:
-      case PaywallAvailability.partial:
-        break;
-    }
-
-    final options = _planOptionsFromPaywall(paywall);
-    if (options.isEmpty) {
-      // available / partial 理论上至少有一个可买商品；目录和档位表对不上时兜底，
-      // 不弹一个没有档位的空面板。
-      _toast('商店里没有可购买的档位');
-      return;
-    }
-
-    final note = [
-      '当前方案：$_planLabel · '
-          '${_remaining == null ? '不限次' : '今天还剩 $_remaining 次'}',
-      if (paywall.showPartialNotice) '部分方案当前地区不可售',
-    ].join('\n');
-
-    await ui.UpgradeSheet.show(
+  /// 打开升级面板（逻辑与设置页权益拦截共用同一份 `showDemoUpgradePanel`）。
+  Future<void> _openUpgrade() {
+    return showDemoUpgradePanel(
       context,
-      options: options,
-      currentPlanId: membership.plan.id,
-      note: note,
-      onPurchase: (planId) async {
-        final item = _representativeItem(paywall, planId);
-        // 传给商店的是代表商品的商店 id（如 `premium:monthly`）；回执也带
-        // 商店商品 id，由 MembershipManager 经商品目录 + 权益解析映射到档位。
-        final productId = item?.storeProduct?.id ?? planId;
-        final result = await membership.purchase(billing, productId);
-        if (!mounted) return;
-        // 面板本身是一个路由，pop 一次就关掉它（下面的页面不受影响）。
-        // 面板弹在根导航器上（见 kit 的 UpgradeSheet.show），关它也要走根导航器。
-        Navigator.of(context, rootNavigator: true).pop();
-        await _loadRemaining();
-        if (!mounted) return;
-        setState(() {});
-        log.system(switch (result) {
-          PurchaseSuccess() => '已开通 $_planLabel：AI 额度提升到每天 '
-              '${membership.plan.limits['ai']?.limit} 次'
-              '${membership.has('export') ? '，已解锁导出' : ''}',
-          PurchaseCancelled() => '已取消购买',
-          PurchasePending() => '购买处理中，稍后会到账',
-          PurchaseFailed(:final reason) => '购买失败：$reason',
-        });
-      },
-      onRestore: () async {
-        final result = await membership.restore(billing);
-        if (!mounted) return;
-        // 面板弹在根导航器上（见 kit 的 UpgradeSheet.show），关它也要走根导航器。
-        Navigator.of(context, rootNavigator: true).pop();
-        await _loadRemaining();
-        if (!mounted) return;
-        setState(() {});
-        log.system(switch (result) {
-          PurchaseSuccess() => '已恢复购买：$_planLabel',
-          PurchaseCancelled() => '已取消恢复',
-          PurchasePending() => '恢复处理中',
-          PurchaseFailed(:final reason) => '恢复失败：$reason',
-        });
+      membership: membership,
+      billing: billing,
+      onNotice: _toast,
+      onResult: log.system,
+      onChanged: () {
+        if (mounted) setState(() {});
+        unawaited(_loadRemaining());
       },
     );
   }
@@ -570,8 +418,7 @@ class _TodoChatPageState extends State<TodoChatPage> {
     _logSub.cancel();
     _todoSub.cancel();
     _consentSub.cancel();
-    unawaited(_disposeOwnedBilling?.call());
-    final history = _history;
+      final history = _history;
     if (history != null) unawaited(history.dispose());
     inputC.dispose();
     log.dispose();

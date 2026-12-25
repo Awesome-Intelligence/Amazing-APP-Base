@@ -124,6 +124,16 @@ class NotificationStore {
 
   /// 删除一条。
   Future<bool> remove(String id) => _store.delete(subdir, id);
+
+  /// 整份替换通知（备份恢复用）：先删旧实体再逐条写入，保留 id / 已读 / 时间。
+  Future<void> replaceAll(Iterable<AppNotification> notifications) async {
+    for (final id in await _store.listIds(subdir)) {
+      await _store.delete(subdir, id);
+    }
+    for (final n in notifications) {
+      await _store.write(subdir, _encode(n));
+    }
+  }
 }
 
 StoredEntity _encode(AppNotification n) => StoredEntity(

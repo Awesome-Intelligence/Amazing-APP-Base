@@ -8,6 +8,7 @@
 /// 数据层导出（平台无关）：
 /// - 存储抽象：`EntityStore` / `StoreCodec` / `StoredEntity`
 /// - 编解码：`JsonCodec` / `MarkdownCodec`
+/// - 备份：版本化 JSON 信封 `BackupEnvelope` + `BackupService` / `BackupCodec`
 /// - 字段取值：`Fields` extension
 /// - 内存实现：`MemoryEntityStore` / `MemoryStorageBackend`
 /// - 设置：`AppSettings` / `SettingsStore` / `AppLanguage` / `ThemeStyle` / `AppearanceMode`
@@ -31,6 +32,7 @@ export 'src/storage/markdown_codec.dart';
 export 'src/storage/fields.dart';
 export 'src/storage/memory_entity_store.dart';
 export 'src/storage/storage_backend.dart';
+export 'src/storage/backup_service.dart';
 
 export 'src/settings/app_language.dart';
 export 'src/settings/theme_enums.dart';

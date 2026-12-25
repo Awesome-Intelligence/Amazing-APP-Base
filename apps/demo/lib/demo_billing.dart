@@ -1,4 +1,4 @@
-import 'package:kit_membership/membership.dart';
+import 'package:kit/kit_billing.dart';
 
 import 'demo_membership.dart';
 
@@ -107,4 +107,35 @@ class DemoBilling implements BillingProvider {
     if (product?.isLifetime ?? false) return null;
     return DateTime.now().add(const Duration(days: 365)).millisecondsSinceEpoch;
   }
+}
+
+
+/// 创建 demo 当前使用的支付通道。
+///
+/// `--dart-define=USE_REAL_BILLING=true` 时按平台切真通道（Android → Google Play，
+/// iOS / macOS → App Store）；默认仍是 [DemoBilling] 假商店。
+/// [onDispose] 拿到真 provider 的释放钩子，由持有方在退出时调用。
+BillingProvider createDemoBilling({
+  void Function(Future<void> Function())? onDispose,
+}) {
+  const useRealBilling = bool.fromEnvironment(
+    'USE_REAL_BILLING',
+    defaultValue: false,
+  );
+  if (!useRealBilling) return DemoBilling();
+  if (demoStorePlatform == StorePlatform.appStore) {
+    final provider = AppStoreBillingProvider(
+      catalog: demoProductCatalog,
+      planCatalog: demoPlanCatalog,
+    );
+    onDispose?.call(provider.dispose);
+    return provider;
+  }
+  final provider = GooglePlayBillingProvider(
+    catalog: demoProductCatalog,
+    planCatalog: demoPlanCatalog,
+    packageName: demoAndroidPackageName,
+  );
+  onDispose?.call(provider.dispose);
+  return provider;
 }

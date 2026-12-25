@@ -6,6 +6,23 @@
 ## [未发布]
 
 ### 新增
+- **批次 B：备份导出/导入 + 权益真锁定；一句话转待办走捕获管线（2026-12-25）** ——
+  1. **kit 通用备份**：`BackupEnvelope` / `BackupCodec` / `BackupService`
+     （版本化 JSON 信封：formatVersion / exportedAt / appId / app 注册的数据域
+     payload；底座不认识业务字段）；导入先校验版本 / appId / 全部数据域再写回，
+     坏文件明确抛 `BackupFormatException`、不覆盖现有数据。
+  2. **demo 备份接线**：设置页「导出备份 / 导入备份」，覆盖待办 / 通知 / 设置 /
+     会员 / 额度 / 提醒 / 引导 / AI 同意 / 聊天记录；导出走平台通道（Android SAF、
+     iOS 分享、macOS 保存面板，Web 下载），导入选文件 → 校验 → 确认后覆盖；
+     权益锁定：导出查 `export`、主题风格查 `themes`（`SettingsScreen` 新增
+     可选闸门回调），免费档直接弹现有升级面板；导入不锁（拿回自己的数据不收费）。
+  3. **一句话转待办**：新增 `LocalTodoCaptureParser` 接 `CaptureResolver`，
+     本地解析日期 / 时刻 / 相对时间 / 优先级 / `#标签`，解析不出结构化字段时
+     降级纯标题待办（不调模型）；创建前弹出识别结果预览（标题可改、可取消）；
+     `TodoStore.add` 增加 `priority` / `tags` 并落盘，与 agent 工具共用。
+  4. **测试**：kit 备份信封往返 / 版本拒绝 / 坏文件不覆盖；demo 备份往返、
+     权益锁定（免费 / 高级 / 专业）与导入不锁、坏文件不覆盖；捕获规则每类 +
+     组合句 + 纯标题 + 空标题、预览取消/确认。
 - **商店对接 S4：上架清单文档（2026-12-25）** ——
   新增 `docs/STORE-LAUNCH-CHECKLIST.md`，把 Google Play / App Store / 通用侧
   真实踩过的坑写成可勾选清单（base plan 周期、可售国家送审、升降档参数、

@@ -50,6 +50,8 @@ void main() {
 
   testWidgets('从设置页切主题：Mono 圆角 → Swiss 直角，返回后仍然生效', (tester) async {
     final store = await pumpShell(tester);
+    // 主题切换需要 themes 权益（专业版）；免费档会弹升级面板（见权益锁定测试）。
+    await store.membership.activate('pro');
     await tester.pumpAndSettle();
 
     ThemeTokens tokensNow() =>

@@ -18,10 +18,12 @@ import 'package:timezone/timezone.dart' as tz;
 import 'ai/ai_consent.dart';
 import 'app_router.dart';
 import 'deep_link_routes.dart';
+import 'demo_billing.dart';
 import 'demo_membership.dart';
 import 'demo_store.dart';
 import 'platform/app_storage.dart';
 import 'platform/app_storage_factory.dart';
+import 'platform/backup_file_gateway.dart';
 import 'platform/local_notification_gateway.dart';
 import 'platform/notification_service.dart';
 import 'platform/push_service.dart';
@@ -76,6 +78,7 @@ class DemoApp extends StatefulWidget {
     this.reminderSchedule,
     this.notificationGateway,
     this.timezoneLocation,
+    this.backupFiles,
   });
 
   /// 塞一个自己的 [DemoStore] 进来（测试断言设置变化时用）。
@@ -103,6 +106,9 @@ class DemoApp extends StatefulWidget {
   /// 测试注入的时区位置；null 时由原生通道 / 偏移匹配解析。
   final tz.Location? timezoneLocation;
 
+  /// 测试注入的备份文件读写网关；null 时按平台建（原生通道 / Web 下载）。
+  final BackupFileGateway? backupFiles;
+
   @override
   State<DemoApp> createState() => _DemoAppState();
 }
@@ -113,6 +119,11 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
   late final StorageBackend _chatStorage =
       widget.chatStorage ?? _storage.chatHistory;
   late final DemoStore _store = widget.store ?? _buildStore();
+  Future<void> Function()? _disposeOwnedBilling;
+  late final BillingProvider _billing = widget.billing ??
+      createDemoBilling(onDispose: (d) => _disposeOwnedBilling = d);
+  late final BackupFileGateway _backupFiles =
+      widget.backupFiles ?? createBackupFileGateway();
   late final ReminderSchedule _schedule =
       widget.reminderSchedule ?? ReminderSchedule();
   late final NotificationService _notifications = NotificationService(
@@ -130,8 +141,10 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
     appVersion: demoAppVersion,
     chatStorage: _chatStorage,
     agentRuntime: widget.agentRuntime,
-    billing: widget.billing,
+    billing: _billing,
     notificationService: _notifications,
+    storage: _storage,
+    backupFiles: _backupFiles,
   );
 
   DemoStore _buildStore() => DemoStore(
@@ -183,6 +196,7 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
     _store.removeListener(_onStoreChanged);
     _notifications.dispose();
     if (widget.store == null) _store.dispose();
+    unawaited(_disposeOwnedBilling?.call());
     _push.dispose();
     _router.dispose();
     super.dispose();
