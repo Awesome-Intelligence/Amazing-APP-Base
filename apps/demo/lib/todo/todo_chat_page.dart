@@ -79,6 +79,7 @@ class _TodoChatPageState extends State<TodoChatPage> {
   List<Todo> _todos = const [];
   late final StreamSubscription<Membership> _membershipSub;
   late final StreamSubscription<List<ChatMessage>> _logSub;
+  late final StreamSubscription<void> _todoSub;
   late final StreamSubscription<bool> _consentSub;
   bool _consentDialogOpen = false;
 
@@ -93,6 +94,10 @@ class _TodoChatPageState extends State<TodoChatPage> {
     });
     unawaited(_initMembership());
     _reloadTodos();
+    // 通知动作（完成 / 稍后提醒）也会改待办；列表跟着数据层刷新，不显示旧状态。
+    _todoSub = store.changes.listen((_) {
+      if (mounted) unawaited(_reloadTodos());
+    });
 
     skill = todoSkill(store);
     final runtime = widget.agentRuntime ??
@@ -307,6 +312,79 @@ class _TodoChatPageState extends State<TodoChatPage> {
     await _reloadTodos();
   }
 
+  String _formatRemindAt(DateTime dt) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${dt.year}-${two(dt.month)}-${two(dt.day)} ${two(dt.hour)}:${two(dt.minute)}';
+  }
+
+  /// 完成待办：和通知动作「完成」走同一个 `TodoStore.complete`。
+  Future<void> _completeTodo(Todo todo) async {
+    final result = await store.complete(todo.id);
+    log.system(result.text);
+    await _reloadTodos();
+    if (!mounted || !result.canUndo) return;
+    ui.showUndoableResult(context, result, store.undo);
+  }
+
+  /// 设置 / 修改 / 取消单条待办的提醒时间。
+  /// 改期后 `TodoStore.changes` 会通知调度层取消旧通知并重排新的。
+  Future<void> _setTodoReminder(Todo todo) async {
+    final existing = todo.remindAt;
+    if (existing != null) {
+      final choice = await showDialog<String>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('待办提醒'),
+          content: Text('当前提醒：${_formatRemindAt(existing)}'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, 'clear'),
+              child: const Text('取消提醒'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(c, 'edit'),
+              child: const Text('修改时间'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: const Text('关闭'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || choice == null) return;
+      if (choice == 'clear') {
+        final result = await store.reschedule(todo.id, null);
+        log.system(result.text);
+        await _reloadTodos();
+        return;
+      }
+    }
+
+    final now = DateTime.now();
+    final base = existing ?? now.add(const Duration(hours: 1));
+    final date = await showDatePicker(
+      context: context,
+      initialDate: base.isBefore(now) ? now : base,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: now.add(const Duration(days: 365 * 5)),
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(base),
+    );
+    if (time == null || !mounted) return;
+    final at = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    if (!at.isAfter(DateTime.now())) {
+      _toast('提醒时间需要晚于现在');
+      return;
+    }
+    final result = await store.reschedule(todo.id, at);
+    log.system(result.text);
+    await _reloadTodos();
+  }
+
   /// UI 的「删单条」：和 agent 的 delete_todo 工具调同一个 `store.remove`。
   /// 删完给一条「撤销」提示，给用户留退路。
   Future<void> _deleteTodo(Todo todo) async {
@@ -343,6 +421,7 @@ class _TodoChatPageState extends State<TodoChatPage> {
   void dispose() {
     _membershipSub.cancel();
     _logSub.cancel();
+    _todoSub.cancel();
     _consentSub.cancel();
     final history = _history;
     if (history != null) unawaited(history.dispose());
@@ -410,11 +489,59 @@ class _TodoChatPageState extends State<TodoChatPage> {
                     for (var i = 0; i < _todos.length; i++)
                       ui.AppListItem(
                         headlineText: _todos[i].title,
+                        supportingText: _todos[i].remindAt == null
+                            ? null
+                            : '提醒 ${_formatRemindAt(_todos[i].remindAt!)}',
                         leadingBadge: i + 1,
-                        trailingContent: IconButton(
-                          icon: const Icon(Icons.delete_outline, size: 20),
-                          tooltip: '删除',
-                          onPressed: () => _deleteTodo(_todos[i]),
+                        trailingContent: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: Icon(
+                                _todos[i].hasReminder
+                                    ? Icons.alarm_on
+                                    : Icons.alarm_outlined,
+                                size: 20,
+                              ),
+                              tooltip: _todos[i].hasReminder ? '修改提醒' : '设置提醒',
+                              onPressed: () => _setTodoReminder(_todos[i]),
+                              constraints: const BoxConstraints.tightFor(
+                                width: 32,
+                                height: 32,
+                              ),
+                              padding: EdgeInsets.zero,
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            IconButton(
+                              icon: Icon(
+                                _todos[i].done
+                                    ? Icons.check_circle
+                                    : Icons.check_circle_outline,
+                                size: 20,
+                              ),
+                              tooltip: '完成',
+                              onPressed: _todos[i].done
+                                  ? null
+                                  : () => _completeTodo(_todos[i]),
+                              constraints: const BoxConstraints.tightFor(
+                                width: 32,
+                                height: 32,
+                              ),
+                              padding: EdgeInsets.zero,
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.delete_outline, size: 20),
+                              tooltip: '删除',
+                              onPressed: () => _deleteTodo(_todos[i]),
+                              constraints: const BoxConstraints.tightFor(
+                                width: 32,
+                                height: 32,
+                              ),
+                              padding: EdgeInsets.zero,
+                              visualDensity: VisualDensity.compact,
+                            ),
+                          ],
                         ),
                       ),
                     ui.AddListItem(text: '添加待办', onTap: _addTodo),

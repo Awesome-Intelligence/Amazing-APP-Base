@@ -6,6 +6,52 @@
 ## [未发布]
 
 ### 新增
+- **批次 A：demo 产品外壳收尾（2026-12-24 ~ 2026-12-25）** —— 六件事真正落到 demo，
+  只改 `apps/demo/` 与文档，没改底座公开 API：
+  1. **数据落盘**：新增 `AppStorage` + 条件导出工厂（移动端 / 桌面 `FileEntityStore` /
+     `FileStorageBackend`，Web 退化成内存）；待办、通知、设置、引导、会员、额度、聊天记录、
+     AI 同意、提醒计划各用独立后端 / 文件；坏 JSON 与字段类型不对优雅降级；
+     `DemoStore` 改为持有共享 `TodoStore` / `MembershipManager`；补内存 / 文件往返与重启 widget 测试。
+  2. **聊天记录持久化**：`ChatLogPersistence` / `ChatLogCodec` + `chat_log_storage_factory`
+     落 `chat-history.json`，启动恢复、消息变化自动落盘（详见下条 2026-12-24 条目）。
+  3. **欢迎页文案诚实化 + 四种语言**：删掉未实现的自动归类 / 共享 / 标签等文案，换成
+     聊天建待办、删除可撤销、每日提醒、聊天记录重启保留；文案按当前界面语言取
+     （简中 / 繁中 / 英 / 日），不往底座 `KitStrings` 塞业务词；测试检查未实现功能词。
+  4. **AI 同意门**：新增 `AiConsentController` / `PersistedConsentStore`，首次发消息前说明
+     内容会发给 AI 服务并征得同意，选择落盘；拒绝时不扣额度、不调模型，本地待办 / 撤销 / 提醒照常；
+     坏同意文件按未同意处理。
+  5. **深链路由表**：新增 `apps/demo/lib/deep_link_routes.dart`：`AppDeepLink` 生成 / 解析 +
+     白名单路由表（`trace://todo` / `notifications` / `gallery` / `templates` / `settings` /
+     `settings/reminders` / `trace://todo/<id>`）；未知 / 损坏 / 穿越 payload 降级首页；
+     提醒通知、推送系统通知、冷启动与前台点击都经 `openDemoDeepLink` 跳转（接前五件的路由表，不另建一套）。
+  6. **本地通知系统收尾**：
+     - 新增 `NotificationService` 总编排 + `LocalNotificationGateway` 平台抽象
+       （`flutter_local_notifications` 实现 + 测试假实现）+ `ReminderScheduleStore`
+       （`reminders.json`，带版本，坏数据 / 版本不符回默认）+ `NotificationPermissionController` /
+       `NotificationPermissionCard`。
+     - 权限：冷启动、进通知 / 提醒页、回前台只查询状态不弹系统框；只在用户主动开启每日提醒、
+       添加时间、点「开启通知」/「重新授权」时请求；已授权不重复请求；被拒给「重新授权」+
+       「去系统设置」，系统设置打不开时给文字引导。
+     - 调度与恢复：每日时间点 + 单条待办 `remindAt`（存在待办实体字段里）；重启从磁盘恢复计划
+       并重排，过期 / 已完成的待办不排；重排只取消自己的 ID 区间（每日 `1000+分钟`、
+       待办 `10000+稳定哈希`、稍后提醒 `3000`）；Android 精确闹钟不可用时降级为
+       `inexactAllowWhileIdle`；按 IANA 时区用日历字段推进跨 DST（Android / iOS / macOS 原生
+       MethodChannel `demo/timezone`，其它平台按偏移 / 缩写兜底）。
+     - 待办变更同步：`TodoStore` 新增 `changes` 变化流与 `complete` / `reschedule`；
+       新建 / 改期 / 完成 / 删除 / 撤销自动取消或重排，待办页列表跟着刷新；不留孤儿通知。
+     - 通知动作：「完成」「稍后提醒」接通 `TodoStore.complete` / `reschedule` 与每日稍后通知；
+       冷启动动作同样处理；待办已删除后点「稍后提醒」不再生成孤儿通知。
+     - 原生配置：Android 清单补 `POST_NOTIFICATIONS` / `VIBRATE` / `RECEIVE_BOOT_COMPLETED` /
+       `SCHEDULE_EXACT_ALARM` 与定时 / 开机恢复 / 动作 receivers；Android `MainActivity`、
+       iOS `AppDelegate`、macOS `MainFlutterWindow` 提供时区通道。
+     - 测试：`notification_service_test`、`notification_actions_test`、`notification_permission_ui_test`、
+       `deeplink_routing_test`、`notification_page_test`、`data_persistence_test` 覆盖权限时机、
+       重启恢复、过期不误发、自动同步、动作按钮、深链跳转、已读未读落盘。
+     - **已知限制（诚实记录）**：Web 与 Linux 的插件不支持 `zonedSchedule`（异常被调度队列兜住，
+       不排程）；动作按钮只在 Android / iOS / macOS 配置，Linux / Windows 未配置；
+       真机弹通知 / 权限弹框 / 动作点击没有在当前环境实机验证，只到代码 + 单元 / widget 测试层；
+       通知标题 / 正文 / 动作按钮文案暂为中文硬编码；ntfy / FCM **远程推送**仍需 `--dart-define`，
+       未配置时不跑（与本地通知互不依赖）。
 - **聊天记录持久化（2026-12-24）**：
   - `kit-agent` 新增 `ChatLogPersistence` / `ChatLogCodec`（纯 Dart）：把已完成消息序列化成带版本的
     JSON 落盘并在启动时恢复；存储用与 `kit` 的 `StorageBackend` 同形的 `read` / `write` 回调注入
@@ -18,7 +64,7 @@
   - demo 已接：`apps/demo/lib/platform/chat_log_storage_factory.dart` 条件导出（移动端 / 桌面
     `FileStorageBackend` → `chat-history.json`，Web 退化为内存），`main.dart` 注入 `DemoApp` →
     `TodoChatPage`，启动恢复历史、消息变化自动落盘，杀掉 app 重开聊天记录仍在。
-    待办 / 通知 / 会员仍是内存实现（不在本次范围）。
+    （待办 / 通知 / 会员等随后在批次 A 接入 `AppStorage` 文件落盘，见上条。）
 - **底座新增「产品外壳契约」（2026-12-22）** —— 把 iOS 版 Trace 的产品经验剥成**通用机制**
   进底座（底座给机制，不给业务）：
   - `kit` 纯 Dart：`ActionResult`（写操作的一句话结果 + 撤销令牌）与 `UndoRegistry`
@@ -192,6 +238,11 @@
   动效令牌路径改正；`scripts/_template.py` 里没人用的 `escape_kotlin` 删除。
 
 ### 文档
+- **`docs/DEMO.md` 按批次 A 现状改写（2026-12-25）**：「demo 刻意没做的」表删掉已过时的
+  「数据落盘」「深链」两行，改为 Web 端持久化、远程推送（明确与本地通知分开）、通知动作真机验证、
+  通知文案本地化；新增「本地通知与提醒（已接）」小节（权限时机、调度落盘 / 重启恢复、待办同步、
+  动作按钮、平台支持表、权限区分与未实机验证说明）；更正引导 / 数据落盘 / 通知页仍用内存实现的
+  旧说法；更新文件与测试速查表。
 - **新增 `docs/` 文档体系**（2026-12-24）：把散在各处的说明性文档收成一份地图。
   - `docs/README.md` —— 文档地图（按「教程 / 怎么用 / 参考 / 为什么」四类分）。
   - `docs/GETTING-STARTED.md` —— **按角色的阅读路径** + 30 分钟上手时间表 + 最容易踩的坑。

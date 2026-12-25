@@ -15,7 +15,7 @@
 cd apps/demo && flutter run -d chrome    # 或 ios / android / macos / windows
 ```
 
-demo 是 Flutter 端的一个普通 app，可以跑在 Web / iOS / Android / macOS / Windows 上。**不需要**任何配置就能跑起来 —— 不配 `--dart-define` 时，AI 对话、推送、检查更新、支付这几条路是哑的，其余功能（待办增删、撤销、组件目录、模板屏、主题语言切换、引导、提醒设置）全都能玩。
+demo 是 Flutter 端的一个普通 app，可以跑在 Web / iOS / Android / macOS / Windows 上。**不需要**任何配置就能跑起来 —— 不配 `--dart-define` 时，AI 对话、**远程推送**（ntfy / FCM）、检查更新、支付这几条路是哑的，其余功能（待办增删/完成/撤销、单条待办提醒、每日提醒、本地通知、组件目录、模板屏、主题语言切换、引导）全都能玩。本地通知的定时排程依赖平台插件：Android / iOS / macOS / Windows 支持；Web 与 Linux 的插件不支持 `zonedSchedule`（异常被兜住，不排程，见下文「本地通知与提醒」）。
 
 ### 可选的 `--dart-define`
 
@@ -27,6 +27,8 @@ demo 是 Flutter 端的一个普通 app，可以跑在 Web / iOS / Android / mac
 | `GATEWAY_URL`（可选 `GATEWAY_TOKEN`） | 把 FCM token 登记到后端网关 | 网关不知道往哪儿推 | `apps/demo/lib/platform/push_service.dart` |
 | `UPDATE_MANIFEST_URL` | 检查更新（清单源，**支持最低版本强制更新**） | 完全不检查更新 | `apps/demo/lib/platform/update_gate.dart` |
 | `UPDATE_GITHUB_REPO` | 检查更新（GitHub Release 源） | 同上（两个都不配就不检查） | `apps/demo/lib/platform/update_gate.dart` |
+
+> 表里的 ntfy / FCM 是 **远程推送**，与本地提醒通知无关 —— 本地通知（每日提醒、单条待办提醒、通知动作按钮）不需要任何 `--dart-define` 就能用。
 
 带上推送与更新一起跑：
 
@@ -46,15 +48,15 @@ demo 里的当前版本号是常量 `demoAppVersion = '1.2.0'`（`apps/demo/lib/
 
 | 页面 | 演示了底座的哪块机制 | 代码位置 |
 |---|---|---|
-| 待办（页签 1） | agent 事件流 + 打字机、危险工具审批闸门、会员额度闸门、写操作撤销、今日摘要一句话、聊天记录持久化 | `apps/demo/lib/todo/todo_chat_page.dart` |
-| 通知（页签 2） | 站内消息数据层（`NotificationStore`）、未读数驱动底栏角标、点开即已读 | `apps/demo/lib/notifications/notification_page.dart` |
+| 待办（页签 1） | agent 事件流 + 打字机、危险工具审批闸门、会员额度闸门、写操作撤销、今日摘要一句话、聊天记录持久化、单条待办提醒 | `apps/demo/lib/todo/todo_chat_page.dart` |
+| 通知（页签 2） | 站内消息数据层（`NotificationStore`，已落盘）、未读数驱动底栏角标、点开即已读、全部已读 / 清空、通知权限引导卡 | `apps/demo/lib/notifications/notification_page.dart` |
 | 组件（页签 3） | kit 已迁移组件的全量清单 —— 切风格/深浅/语言后一眼看出谁没跟上主题 | `apps/demo/lib/gallery/gallery_page.dart` |
 | 模板（页签 4） | 页面结构范式：`KitListScreen`（搜索接管页头、筛选、三种视图、双空态）+ `KitFormScreen` | `apps/demo/lib/templates/templates_page.dart` |
 | 设置（浮在页签之上） | 通用设置（外观/动效/语言）+ app 自定义分区（`extraSections`） | `apps/demo/lib/app_router.dart` 的 `/settings` |
-| 每日提醒 | 提醒计划纯 Dart（时间点/去重/撤销）+ app 层系统调度 | `apps/demo/lib/reminder/reminder_page.dart`、`apps/demo/lib/platform/reminder_service.dart` |
+| 每日提醒 | 提醒计划纯 Dart（时间点/去重/撤销/序列化）+ 单条待办提醒 + app 层系统调度（权限 / 动作按钮 / 重启恢复） | `apps/demo/lib/reminder/reminder_page.dart`、`apps/demo/lib/platform/notification_service.dart`、`reminder_service.dart` |
 | 首次启动引导 | 半屏 `FeatureIntroSheet` 闸门，主界面照常可见 | `apps/demo/lib/onboarding/onboarding_gate.dart`、`apps/demo/lib/onboarding/demo_onboarding.dart` |
 
-底栏四个页签由 `StatefulShellRoute.indexedStack` 驱动（`apps/demo/lib/app_router.dart`）：**一个分支一个独立 Navigator**，切页签不重建页面、栈和滚动位置都留着，深链直接落到对应页签，web 上 URL 跟着页签走。设置页不在任何分支里 —— 它挂在根导航器上（`parentNavigatorKey: _rootNavigatorKey`），返回时回到原来的页签。
+底栏四个页签由 `StatefulShellRoute.indexedStack` 驱动（`apps/demo/lib/app_router.dart`）：**一个分支一个独立 Navigator**，切页签不重建页面、栈和滚动位置都留着，深链直接落到对应页签，web 上 URL 跟着页签走。设置页不在任何分支里 —— 它挂在根导航器上（`parentNavigatorKey: _rootNavigatorKey`），返回时回到原来的页签。通知 payload 统一走 `apps/demo/lib/deep_link_routes.dart` 的深链路由表（`AppDeepLink` 生成 / 解析）。
 
 ---
 
@@ -63,15 +65,15 @@ demo 里的当前版本号是常量 `demoAppVersion = '1.2.0'`（`apps/demo/lib/
 | 页签 | 标签 | 页面类 | 一句话 | 底座机制 |
 |---|---|---|---|---|
 | 1 | 待办 | `TodoChatPage` | 待办面板 + 对话区 + 输入框 | agent skill、工具审批、额度闸门、撤销、摘要 |
-| 2 | 通知 | `NotificationPage` | 站内消息列表 + 全部已读 | `NotificationStore` + `AppNotificationList` + 角标 |
+| 2 | 通知 | `NotificationPage` | 站内消息列表 + 全部已读 / 清空 + 通知权限引导 | `NotificationStore` + `AppNotificationList` + 角标 + 权限卡 |
 | 3 | 组件 | `GalleryPage` | kit 组件的可视化清单（按 20 个分组铺开） | `kit_ui` 的组件 + 主题 token 联动 |
 | 4 | 模板 | `TemplatesPage` | 列表页 + 表单页的页面结构范式 | `KitListScreen` / `KitFormScreen` |
 
 ### 页签 1 · 待办
 
-三层结构：页头（标题「待办助手」+ 档位徽标「免费版 · 剩 N 次」+ 「升级/档位」按钮 + 设置图标）→ 待办面板（列表 + 今日摘要一行 + 「删最后一个」）→ 对话区（`ChatMessageList`）+ 输入条（`ComposerField`）。
+三层结构：页头（标题「待办助手」+ 档位徽标「免费版 · 剩 N 次」+ 「升级/档位」按钮 + 设置图标）→ 待办面板（列表 + 单条提醒 / 完成 / 删除 + 今日摘要一行 + 「删最后一个」）→ 对话区（`ChatMessageList`）+ 输入条（`ComposerField`）。
 
-演示的六件事：
+演示的七件事：
 
 | 演示什么 | 怎么体现 | 底座机制 |
 |---|---|---|
@@ -79,10 +81,11 @@ demo 里的当前版本号是常量 `demoAppVersion = '1.2.0'`（`apps/demo/lib/
 | 危险工具要先批准 | agent 删待办时弹一张审批卡（显示工具名、参数、风险说明，可拒绝 / 允许一次 / 本任务免确认） | `SkillTool.requiresApproval` + `ToolApprover` + `ToolApprovalCard` |
 | 人和 agent 共用一份数据 | agent 加的待办立刻出现在面板列表里 | 同一个 `TodoStore` + `EntityStore` |
 | AI 有额度 | 免费档每天 3 次，超了弹额度付费墙 | `MembershipManager.consume('ai')` + `QuotaPaywall` |
-| 写操作有退路 | 删除后底部出现「撤销」提示条 | `ActionResult` + `UndoRegistry` + `showUndoableResult` |
+| 写操作有退路 | 删除 / 完成都给出「撤销」提示条 | `ActionResult` + `UndoRegistry` + `showUndoableResult` |
 | 聊天记录重启还在 | 聊过 / 操作过的消息落盘，杀掉 app 重开仍在 | `ChatLogPersistence` + `ChatLogCodec`（`kit-agent`）+ kit 的 `StorageBackend` |
+| 待办提醒与通知同步 | 列表行可设 / 改 / 取消提醒时间、完成待办；通知动作也走同一个 store，对应系统通知自动取消或重排 | `TodoStore.changes` → `NotificationService`（重排前按 ID 区间清旧通知） |
 
-面板上「添加待办」「删最后一个」和 agent 的 `add_todo` / `delete_todo` 工具，**调的是同一个函数**（详见主线 B）。
+面板上「添加待办」「完成」「删最后一个」和 agent 的 `add_todo` / `delete_todo` 工具，**调的是同一个函数**（详见主线 B）；通知动作的「完成」「稍后提醒」也调同一个 `TodoStore.complete` / `reschedule`。
 
 #### 聊天记录持久化（已接）
 
@@ -99,7 +102,8 @@ demo 里的当前版本号是常量 `demoAppVersion = '1.2.0'`（`apps/demo/lib/
 demo 怎么接的：
 
 - `apps/demo/lib/platform/chat_log_storage_factory.dart` 用条件导出分平台：移动端 / 桌面用 `FileStorageBackend`（`getApplicationSupportDirectory()/chat-history.json`），Web 退化成 `MemoryStorageBackend`（`dart:io` 不会进 Web 构建）。
-- `main.dart` 启动时解析出后端，注入 `DemoApp` → 路由 → `TodoChatPage`；页面 `initState` 调 `attach()` 恢复历史，`dispose` 收尾。待办 / 通知 / 会员仍是内存实现，不共用聊天记录这份 backend（单文件后端整份覆盖，必须各用各的文件）。
+- `main.dart` 启动时解析出后端，注入 `DemoApp` → 路由 → `TodoChatPage`；页面 `initState` 调 `attach()` 恢复历史，`dispose` 收尾。
+- 其余数据也各自落盘：`AppStorage` 给每类数据配一份后端 —— 待办 / 通知用 `FileEntityStore`（按 `todos/`、`notifications/` 子目录存实体）；设置 / 引导 / 会员 / 额度 / AI 同意 / 聊天记录 / 提醒计划各用独立的单文件 `FileStorageBackend`（单文件整份覆盖，不能共用一份）。坏的 JSON / 类型不对的字段优雅降级，不拦启动。Web 上统一退化成内存实现（刷新后丢）。
 
 下游 fork 的使用方式（一行都不用改 `ChatLog` 的事件处理）：
 
@@ -116,16 +120,49 @@ await history.attach(); // 启动时：恢复历史 + 开始自动落盘
 
 ### 页签 2 · 通知
 
-纯展示页。数据在 `DemoStore.notifications`（底座的 `NotificationStore`），底栏角标和这页列表读的是同一份未读数。
+消息中心 + 通知权限入口。数据在 `DemoStore.notifications`（底座的 `NotificationStore`，移动端 / 桌面用 `FileEntityStore` 落盘），底栏角标和这页列表读的是同一份未读数。
 
 | 演示什么 | 说明 |
 |---|---|
-| 站内消息数据层 | 落 `EntityStore`，内存实现给 demo，文件实现（`FileEntityStore`）给真机 |
+| 站内消息数据层 | 落 `EntityStore`；移动端 / 桌面是 `FileEntityStore`（重启保留），Web 退化成内存 |
 | 未读数 → 角标 | `store.unread` 同时喂给底栏 `badgeCount` 和页面 |
-| 点开即已读 / 全部已读 | `NotificationStore.markRead` / `markAllRead` |
-| 消息从哪来 | ① agent 每一轮回复自动落一条（「助手回复完成」）② ntfy / FCM 推来的（需 `--dart-define`） |
+| 点开即已读 / 全部已读 / 清空 | `NotificationStore.markRead` / `markAllRead` / `remove`，已读 / 未读状态重启后保留 |
+| 通知权限引导 | 页顶 `NotificationPermissionCard`：未开启给「开启通知」，被拒给「重新授权」+「去系统设置」；已授权不占地方、也不重复请求 |
+| 消息从哪来 | ① agent 每一轮回复自动落一条（「助手回复完成」）② 通知动作（每日提醒点「完成」）写一条确认反馈 ③ ntfy / FCM 远程推送（需 `--dart-define`） |
 
-> 这一页**不含平台推送**。FCM / 系统通知是平台能力，归 app 层（见 `rules/KIT-NOTES.md` 〇.k）。
+> **远程推送**（ntfy / FCM）仍需配置；**本地通知**（每日提醒 / 单条待办提醒、通知动作按钮）不需要配置，见下节。
+> 平台能力归 app 层（见 `rules/KIT-NOTES.md` 〇.k）。
+
+#### 本地通知与提醒（已接）
+
+`NotificationService`（`apps/demo/lib/platform/notification_service.dart`）是本地通知的总编排：权限、调度、点击跳转、动作按钮、推送弹系统通知都从这一处走。
+
+| 机制 | 现在的行为 | 代码 |
+|---|---|---|
+| 权限时机 | 冷启动、进通知页、回到前台**只查询状态**（不弹系统框）；真正请求只在用户主动打开每日提醒开关、添加提醒时间、点「开启通知」/「重新授权」时；已授权不再请求 | `notification_permission.dart`、`notification_permission_card.dart`、`reminder_page.dart` |
+| 被拒引导 | 通知页与提醒页都显示权限卡：被拒时有「重新授权」+「去系统设置」；打不开系统设置时给文字引导 | `NotificationPermissionCard` |
+| 调度与落盘 | 每日时间点存 `reminders.json`（`ReminderScheduleStore`，带版本，坏数据 / 版本不符回默认计划）；单条待办的 `remindAt` 存在待办实体字段里；启动时先恢复计划再重排，过期 / 已完成的待办不排 | `reminder_service.dart`、`reminder_schedule_store.dart`、`todo_store.dart` |
+| 待办变更同步 | 新建 / 改期 / 完成 / 删除 / 撤销都会发 `TodoStore.changes`，`NotificationService` 自动重排并取消对应旧通知；重排只取消自己的 ID 区间（每日 `1000+分钟`、待办 `10000+稳定哈希`、稍后提醒 `3000`），不动别的通知 | `notification_service.dart`、`todo_store.dart` |
+| 通知动作 | 「完成」→ 待办 `TodoStore.complete`（与列表按钮同一个函数，可撤销）；「稍后提醒」→ 待办改期到 10 分钟后并重排；每日提醒「完成」→ 记一条站内消息；每日提醒「稍后提醒」→ 排一条 10 分钟后的单次通知；冷启动点击 / 动作同样处理 | `notification_service.dart`、`local_notification_gateway.dart` |
+| 深链跳转 | 每日提醒 payload `trace://todo`；待办提醒 `trace://todo/<id>`（落到待办页）；推送系统通知 `trace://notifications`；点击经 `openDemoDeepLink` → 路由表解析，未知 / 损坏 / 穿越回首页；动作按钮不触发导航 | `deep_link_routes.dart`、`main.dart` |
+| 时区 / DST | 按 IANA 时区用日历字段推进下一次触发（跨夏令时不偏一小时）；Android / iOS / macOS 原生 MethodChannel `demo/timezone` 提供时区标识；其它平台按偏移 / 缩写兜底匹配 | `reminder_service.dart` + `MainActivity.kt` / `AppDelegate.swift` / `MainFlutterWindow.swift` |
+| Android 精确闹钟 | 有权限用 `exactAllowWhileIdle`；`canScheduleExactNotifications` 不可用时降级为 `inexactAllowWhileIdle` | `local_notification_gateway.dart`、`reminder_service.dart` |
+
+**平台支持要说清楚**（代码已按能力降级，不假装全平台都有）：
+
+| 平台 | 定时提醒（`zonedSchedule`） | 动作按钮（完成 / 稍后提醒） |
+|---|---|---|
+| Android | 支持；精确闹钟未授权时降级非精确 | 支持（`AndroidManifest` 声明权限与 receivers，动作唤起 app 主 isolate 处理） |
+| iOS | 支持 | 支持（Darwin notification category + `foreground` 选项） |
+| macOS | 支持 | 支持（同上） |
+| Windows | 插件支持 `zonedSchedule` | **未配置**动作按钮（没传 windows details） |
+| Linux | **不支持**：插件 `zonedSchedule` 抛 `UnimplementedError`，被调度队列兜住记日志，不排程 | **未配置**动作按钮 |
+| Web | **不支持**：插件 `zonedSchedule` 抛 `UnsupportedError`，被兜住，提醒不会按时弹 | 浏览器支持不一，且排程不可用，实际不出现 |
+
+两个诚实说明：
+
+- **权限状态区分**：iOS / macOS / Android 的查询接口只能判断「开 / 关」，分不清「还没问过」和「已拒绝」——重启后先显示「未开启」，用户点一次请求仍被拒才切到「已被关闭」并给系统设置入口。
+- **验证范围**：系统通知真的弹出、权限弹框、动作按钮点击、锁屏定时这些真机行为**没有在 CI / 当前环境实机验证**，只到代码 + 单元 / widget 测试层（Fake gateway 覆盖了调度、恢复、动作、跳转逻辑）。
 
 ### 页签 3 · 组件
 
@@ -172,7 +209,7 @@ await history.attach(); // 启动时：恢复历史 + 开始自动落盘
 | 事件流 | `AgentSession.send()` 返回 `Stream<AgentEvent>` | `ChatLog.onEvent` 把事件变成消息，UI 只认消息不认事件 |
 | 额度闸门 | `MembershipManager.consume('ai')` | **发消息之前**先扣额度；超了直接拦（不改计数），弹额度付费墙 |
 | 危险工具审批 | `SkillTool.requiresApproval` + `ToolApprover` | `delete_todo` 标了 `requiresApproval = true`，执行前弹审批卡 |
-| 数据落盘 | `EntityStore`（`StoredEntity` + `Fields`） | `TodoStore` 用 `MemoryEntityStore`，真机换 `FileEntityStore` |
+| 数据落盘 | `EntityStore`（`StoredEntity` + `Fields`） | `TodoStore` 由 `AppStorage` 注入 `FileEntityStore`（移动端 / 桌面；Web 内存），重启保留；`remindAt` 存在实体字段里 |
 | 结果文案 | `ActionResult.text` | 人看到的提示和模型看到的 `ToolOutput.text` 是**同一句** |
 
 **代码在哪**
@@ -257,7 +294,7 @@ agent 的 delete_todo ──┘        │
 |---|---|---|
 | 半屏功能介绍 | `FeatureIntroSheet` / `FeatureIntroItem`（图标组、标题、说明、着色） | `demo_onboarding.dart` 给内容（图标和颜色属于**内容**，由 app 给；底座只管排版、弹起、写盘） |
 | 一次性闸门 | `OnboardingStore` / `OnboardingState` | 按**版本**记（`completedVersion`）：大版本更新后想再介绍一次，换版本号即可，不用清数据 |
-| 完成状态持久化 | `MemoryOnboardingStore` / `StorageBackedOnboardingStore` | demo 用内存版（重启 app 会再弹一次）；真机用 `StorageBackedOnboardingStore` + `FileStorageBackend` |
+| 完成状态持久化 | `MemoryOnboardingStore` / `StorageBackedOnboardingStore` | demo 用 `StorageBackedOnboardingStore` + `AppStorage.onboarding`（移动端 / 桌面 `FileStorageBackend`，重启不重弹；Web 退化为内存） |
 
 **代码在哪**
 `apps/demo/lib/onboarding/onboarding_gate.dart`（app 层闸门 —— **它不替换 child**，sheet 的语义就是「主界面已经在那儿，顺带介绍几个点」）；`apps/demo/lib/onboarding/demo_onboarding.dart`（内容）。
@@ -281,7 +318,7 @@ agent 的 delete_todo ──┘        │
 | 帮助（demo 追加） | 重新查看引导 | 在当前页弹同一张引导 sheet | `apps/demo/lib/app_router.dart` |
 | 帮助（demo 追加） | 每日提醒 | 进 `/settings/reminders` → `ReminderPage` | `apps/demo/lib/reminder/reminder_page.dart` |
 
-**每日提醒页**做什么：总开关 + 每天若干个时间点（`ReminderSchedule` 纯 Dart 管时间点、去重、撤销、通知 ID）+ 「添加提醒时间」（`showTimePicker`）+ 删掉一个时间点后给一条**可撤销**的提示条。系统定时是 app 层（`ReminderService`：重排前先按 ID 区间取消旧的，不留残留；Web 上不支持系统定时，异常被兜住）。
+**每日提醒页**做什么：通知权限状态卡 + 总开关 + 每天若干个时间点（`ReminderSchedule` 纯 Dart 管时间点、去重、撤销、通知 ID 与序列化）+ 「添加提醒时间」（`showTimePicker`）+ 删掉一个时间点后给一条**可撤销**的提示条。系统定时是 app 层（`ReminderService` + `NotificationService`：重排前先按 ID 区间取消旧的、重启后从 `reminders.json` 恢复并重排、Android 精确闹钟不可用时降级；单条待办提醒在待办列表行里设置。Web / Linux 插件不支持 `zonedSchedule`，异常被兜住、不排程）。
 
 **三件不在设置页、但你一定会找的东西**：
 
@@ -302,13 +339,14 @@ agent 的 delete_todo ──┘        │
 | 能力 | 底座里有 | demo 里为什么看不到 | 接上要做什么 |
 |---|---|---|---|
 | 网关模式（agent 跑在后端） | `AgentMode.gateway` + `GatewayAgentRuntime` | demo 只用 `AgentMode.local`（本机 loop，工具跑在用户设备上） | 改 `createAgentRuntime` 的 mode，传 `baseUrl` / `gatewayToken`；UI 一行不改 |
-| 数据落盘（待办 / 通知 / 引导 / 会员） | `FileEntityStore` / `FileStorageBackend` / `StorageBackedOnboardingStore` | 这几块 demo 仍用内存实现（`MemoryEntityStore` / `MemoryStorageBackend` / `MemoryOnboardingStore`）→ **重启后待办、通知、引导状态都会丢**（**聊天记录已经接上文件落盘**，见上文「聊天记录持久化（已接）」） | 待办 / 通知 / 引导换掉 `apps/demo/lib/main.dart` 里对应的 backend；会员还涉及 `MembershipStore` / `UsageTracker` 的 backend |
-| ntfy / FCM 推送 | kit 的 `NtfyClient` + 数据层；app 层的 `PushService` | 没配 `--dart-define` 时整条路是哑的（代码在，但不跑） | 配 `--dart-define`；FCM 还要真实 Firebase 项目 |
+| Web 端持久化 | `StorageBackend` / `EntityStore` 接口 | Web 没有文件系统，`app_storage_factory_web.dart` 全退化成内存 → 刷新后待办 / 通知 / 引导 / 会员 / 提醒计划都会丢 | 自己实现 `window.localStorage` 版后端，接进 `app_storage_factory_web.dart` |
+| 远程推送（ntfy / FCM） | kit 的 `NtfyClient` + 数据层；app 层的 `PushService` | 没配 `--dart-define` 时**远程推送**整条路是哑的（代码在，但不跑）；本地提醒通知不依赖它，已做 | 配 `--dart-define`；FCM 还要真实 Firebase 项目 |
 | 检查更新 | `UpdateChecker` / `HttpUpdateSource` / `GitHubReleaseSource` / `UpdateDialog` | 不配 `UPDATE_MANIFEST_URL` / `UPDATE_GITHUB_REPO` 就完全不检查 | 配 `--dart-define`（清单源才支持强制更新） |
 | 真实支付 | `BillingProvider` 接口 | `DemoBilling` 是假商店：价格写死、恒 `verified = true` | 接 Play Billing / StoreKit，实现 `BillingProvider` |
 | 捕获管线 | `RawCapture` / `CaptureIntent` / `CaptureParser` / `CaptureResolver`（本地优先、模型兜底） | **完全没接** —— demo 的「一句话变待办」走的是 agent 工具，不是捕获管线 | 写一个 `CaptureParser` 实现，喂 `CaptureResolver.resolve()` |
 | 语音 / 剪贴板 / 截图捕获 | `CaptureSource.speech` / `clipboard` / `image` | 麦克风按钮只弹一句「语音输入暂未接入」 | 转写/读剪贴板是平台能力，归 app 层 |
-| 深链 | kit 的 `AppDeepLink` | demo 没接（提醒通知的 payload 写死成 `'/todo'` 字符串，但没有深链路由表） | 建一张路径 → 路由的表 |
+| 通知动作的真机验证 | 已接 Android / iOS / macOS 动作按钮（代码 + Fake gateway 测试） | 真机弹通知 / 权限弹框 / 动作点击没有实机验证；Web / Linux 无定时，Linux / Windows 未配动作按钮 | 有真机时按上文「平台支持」表逐端走查 |
+| 通知文案本地化 | 通知标题 / 正文 / 动作按钮目前是中文硬编码 | 跟 demo 页面一样只做了中文；底座 `KitStrings` 在 UI 层，通知调度层没有 context | 把文案从 app 层配置注入调度层，再按当前语言取 |
 | 桌面小组件 / 锁屏实时活动 / 快捷指令 | `todayBriefText` 设计的下游投影 | 底座没实现，demo 也没有 | 各端自己做投影，**文案仍调同一句** |
 | 全屏分页引导 | `OnboardingFlow` / `OnboardingPage` | demo 选的是半屏 `FeatureIntroSheet` | 想换就换，两者都在 kit_ui |
 | 会员权益实际生效 | 档位表里有 `export` / `themes` 权益 | demo 里权益只影响额度数字和提示文案，**没有真的锁住主题或导出** | 在入口处查 `membership.has('export')` |
@@ -322,23 +360,28 @@ agent 的 delete_todo ──┘        │
 
 | 文件 | 内容 |
 |---|---|
-| `apps/demo/lib/main.dart` | 根：设置状态 + 路由 + `PushService`，交给 `Ios26AppShell` 定主题/语言 |
+| `apps/demo/lib/main.dart` | 根：设置状态 + 路由 + `PushService` + `NotificationService`（启动恢复提醒计划），交给 `Ios26AppShell` 定主题/语言 |
 | `apps/demo/lib/app_router.dart` | 四个页签的分支 + 设置页 + 提醒页的路由 |
 | `apps/demo/lib/home_shell.dart` | 底栏 + 返回键三段语义 |
-| `apps/demo/lib/demo_store.dart` | 全局状态（设置 + 站内消息 + 未读数） |
-| `apps/demo/lib/todo/todo_store.dart` | 业务数据与业务动作（`add` / `remove` / `summary`） |
+| `apps/demo/lib/demo_store.dart` | 全局状态（设置 + 站内消息 + 待办 + 会员 + AI 同意 + 未读数） |
+| `apps/demo/lib/todo/todo_store.dart` | 业务数据与业务动作（`add` / `complete` / `reschedule` / `remove` / `summary` + `changes` 变化流） |
 | `apps/demo/lib/todo/todo_skill.dart` | agent 的 skill 定义与三个工具 |
 | `apps/demo/lib/todo/todo_actions.dart` | 契约动作表（Flutter 端实现） |
-| `apps/demo/lib/todo/todo_chat_page.dart` | 页签 1：待办 + 对话 |
-| `apps/demo/lib/notifications/notification_page.dart` | 页签 2：消息中心 |
+| `apps/demo/lib/todo/todo_chat_page.dart` | 页签 1：待办 + 对话 + 单条提醒 / 完成 |
+| `apps/demo/lib/notifications/notification_page.dart` · `notification_permission_card.dart` | 页签 2：消息中心 + 通知权限引导卡 |
+| `apps/demo/lib/deep_link_routes.dart` | 深链路由表白名单 + `AppDeepLink` payload 生成 / 解析 + 通知点击入口 |
 | `apps/demo/lib/gallery/gallery_page.dart` | 页签 3：组件目录 |
 | `apps/demo/lib/templates/templates_page.dart` | 页签 4：列表/表单模板 |
-| `apps/demo/lib/onboarding/onboarding_gate.dart` · `onboarding/demo_onboarding.dart` | 首次启动引导闸门与内容 |
-| `apps/demo/lib/reminder/reminder_page.dart` · `platform/reminder_service.dart` | 每日提醒（底座计划 + app 层系统调度） |
+| `apps/demo/lib/onboarding/onboarding_gate.dart` · `onboarding/demo_onboarding.dart` | 首次启动引导闸门与内容（四语言） |
+| `apps/demo/lib/reminder/reminder_page.dart` | 每日提醒设置页（权限卡 + 时间点增删撤销） |
+| `apps/demo/lib/platform/notification_service.dart` | 本地通知总编排：权限 / 调度 / 点击跳转 / 动作按钮 / 推送弹系统通知 |
+| `apps/demo/lib/platform/reminder_service.dart` · `reminder_schedule_store.dart` | 系统定时调度 + 提醒计划落盘（`reminders.json`） |
+| `apps/demo/lib/platform/local_notification_gateway.dart` · `notification_permission.dart` | 平台通知接口（`flutter_local_notifications` 实现 / 测试假实现）+ 权限状态控制器 |
+| `apps/demo/lib/platform/app_storage*.dart`（`app_storage_factory*.dart`） | 每类数据的落盘后端：移动端 / 桌面文件实现，Web 内存 |
 | `apps/demo/lib/platform/update_gate.dart` | 启动时检查更新 |
 | `apps/demo/lib/platform/chat_log_storage_factory.dart`（+ `_io` / `_web`） | 聊天记录落盘后端：移动端 / 桌面 `FileStorageBackend`，Web 内存 |
 | `kit-agent/lib/src/chat_log_persistence.dart` | 聊天消息序列化（`ChatLogCodec`）+ 落盘恢复（`ChatLogPersistence`） |
-| `apps/demo/lib/platform/push_service.dart` | ntfy / FCM → 站内消息 + 系统通知 |
+| `apps/demo/lib/platform/push_service.dart` | ntfy / FCM 远程推送 → 站内消息 + 经 `NotificationService` 弹系统通知（需配置） |
 | `apps/demo/lib/demo_billing.dart` | 假商店 |
 | `apps/demo/lib/theme/ios26_theme.dart` · `ios26_app_shell.dart` | demo 自带的 iOS26 主题与外壳（挂在 `macOS` 风格位上） |
 | `apps/demo/contract/actions.json` | 跨端契约（两端共享的黄金样例） |
@@ -350,16 +393,21 @@ agent 的 delete_todo ──┘        │
 | 测试文件 | 钉住了什么 |
 |---|---|
 | `test/todo_contract_test.dart` | 契约样例的返回文案必须包含 `expect` 片段 |
-| `test/todo_chat_page_test.dart` | 首屏渲染、主题切换不崩 |
+| `test/todo_chat_page_test.dart` | 首屏渲染、主题切换不崩、添加 / 删除待办 |
 | `test/templates_page_test.dart` | 搜索接管页头、筛选、视图切换、空态分支、表单回填 |
-| `test/notification_page_test.dart` | 空态、点开即已读、全部已读 |
-| `test/onboarding_gate_test.dart` | 看过就不弹、版本变化才重弹 |
+| `test/notification_page_test.dart` | 空态、点开即已读、全部已读、清空、权限引导卡 |
+| `test/notification_permission_ui_test.dart` | 权限请求时机、被拒引导、已授权不重复请求、回到前台刷新 |
+| `test/notification_service_test.dart` · `notification_actions_test.dart` | 权限状态、调度落盘与重启恢复（过期 / 完成不误发）、待办变更自动同步、深链 payload、完成 / 稍后动作（含冷启动与边界） |
+| `test/deeplink_routing_test.dart` | 深链路由表白名单、待办 id 深链、通知点击跳转（含冷启动）、未知 payload 降级首页 |
+| `test/data_persistence_test.dart` | 待办 / 通知已读未读 / 引导 / 会员 / 提醒计划内存与文件往返、杀掉 app 重开恢复 |
+| `test/onboarding_gate_test.dart` · `onboarding_content_test.dart` | 看过就不弹、版本变化才重弹；欢迎页四语言且不含未实现功能词 |
+| `test/ai_consent_test.dart` | AI 同意门：同意 / 拒绝 / 已同意落盘 / 坏文件 |
 | `test/reminder_page_test.dart` | 删掉提醒时间点能撤销 |
 | `test/membership_flow_test.dart` | 升级 → 买 → 档位和额度真的变 |
 | `test/update_gate_test.dart` | 检查更新的交互（不联网） |
 | `test/chat_history_persistence_test.dart` | 杀掉 app 重开后聊天记录恢复、`FileStorageBackend` 文件恢复链路 |
 | `test/ios26_theme_test.dart` | 明暗两套 token 独立 |
-| `test/support.dart` | 起一个完整 demo app 的公共脚手架 |
+| `test/support.dart` | 起一个完整 demo app 的公共脚手架（可注入假通知网关 / 时区 / 存储） |
 
 ---
 

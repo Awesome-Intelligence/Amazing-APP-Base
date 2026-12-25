@@ -92,10 +92,20 @@ class DemoStore extends ChangeNotifier {
     await reloadNotifications();
   }
 
+  /// 清空全部通知（逐条删，数据真的落到存储里）。
+  Future<void> clearNotifications() async {
+    final list = await notifications.list();
+    for (final n in list) {
+      await notifications.remove(n.id);
+    }
+    await reloadNotifications();
+  }
+
   @override
   void dispose() {
     membership.dispose();
     aiConsent.dispose();
+    todos.dispose();
     super.dispose();
   }
 }

@@ -6,12 +6,14 @@ import 'package:kit/kit.dart'
     show
         AppSettings,
         NotificationStore,
+        ReminderSchedule,
         SettingsStore,
         StorageBackend,
         StorageBackedOnboardingStore;
 import 'package:kit_agent/kit_agent.dart' show AgentRuntime;
 import 'package:kit_membership/membership.dart'
     show MembershipManager, MembershipStore, UsageTracker;
+import 'package:timezone/timezone.dart' as tz;
 
 import 'ai/ai_consent.dart';
 import 'app_router.dart';
@@ -20,7 +22,10 @@ import 'demo_membership.dart';
 import 'demo_store.dart';
 import 'platform/app_storage.dart';
 import 'platform/app_storage_factory.dart';
+import 'platform/local_notification_gateway.dart';
+import 'platform/notification_service.dart';
 import 'platform/push_service.dart';
+import 'platform/reminder_schedule_store.dart';
 import 'theme/ios26_app_shell.dart';
 import 'todo/todo_store.dart';
 
@@ -40,7 +45,14 @@ Future<void> main() async {
     // 拿不到私有目录也别拦住启动：整体退化成内存，重启丢数据而已。
     storage = AppStorage.memory();
   }
-  runApp(DemoApp(storage: storage));
+  // 提醒计划在首帧前恢复：重启后由 NotificationService 自动重排系统通知。
+  ReminderSchedule? schedule;
+  try {
+    schedule = await ReminderScheduleStore(storage.reminders).load();
+  } catch (_) {
+    schedule = null;
+  }
+  runApp(DemoApp(storage: storage, reminderSchedule: schedule));
 }
 
 /// demo 根：持有设置和路由，交给 `KitAppShell` 定主题/文案/语言。
@@ -60,6 +72,9 @@ class DemoApp extends StatefulWidget {
     this.storage,
     this.chatStorage,
     this.agentRuntime,
+    this.reminderSchedule,
+    this.notificationGateway,
+    this.timezoneLocation,
   });
 
   /// 塞一个自己的 [DemoStore] 进来（测试断言设置变化时用）。
@@ -75,21 +90,43 @@ class DemoApp extends StatefulWidget {
   /// 测试注入的假 agent 运行时（不联网）；null 时按 `--dart-define` 建真运行时。
   final AgentRuntime? agentRuntime;
 
+  /// 启动前已从磁盘读出的提醒计划；null 时 DemoApp 自己异步恢复。
+  final ReminderSchedule? reminderSchedule;
+
+  /// 测试注入的假通知网关；null 时用 `flutter_local_notifications` 实现。
+  final LocalNotificationGateway? notificationGateway;
+
+  /// 测试注入的时区位置；null 时由原生通道 / 偏移匹配解析。
+  final tz.Location? timezoneLocation;
+
   @override
   State<DemoApp> createState() => _DemoAppState();
 }
 
-class _DemoAppState extends State<DemoApp> {
+class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
   late final AppStorage _storage = widget.storage ?? AppStorage.memory();
   late final SettingsStore _settingsStore = SettingsStore(_storage.settings);
   late final StorageBackend _chatStorage =
       widget.chatStorage ?? _storage.chatHistory;
   late final DemoStore _store = widget.store ?? _buildStore();
+  late final ReminderSchedule _schedule =
+      widget.reminderSchedule ?? ReminderSchedule();
+  late final NotificationService _notifications = NotificationService(
+    gateway: widget.notificationGateway ?? PluginLocalNotificationGateway(),
+    schedule: _schedule,
+    scheduleStore: ReminderScheduleStore(_storage.reminders),
+    todoStore: _store.todos,
+    notifications: _store.notifications,
+    onOpenPayload: (payload) => openDemoDeepLink(_router, payload),
+    onNotificationsChanged: () => unawaited(_store.reloadNotifications()),
+    location: widget.timezoneLocation,
+  );
   late final GoRouter _router = createDemoRouter(
     _store,
     appVersion: demoAppVersion,
     chatStorage: _chatStorage,
     agentRuntime: widget.agentRuntime,
+    notificationService: _notifications,
   );
 
   DemoStore _buildStore() => DemoStore(
@@ -114,25 +151,57 @@ class _DemoAppState extends State<DemoApp> {
   late final PushService _push = PushService(
     store: _store.notifications,
     onChanged: _store.reloadNotifications,
-    onNotificationTap: (payload) => openDemoDeepLink(_router, payload),
+    notificationService: _notifications,
   );
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _store.addListener(_onStoreChanged);
     _restore();
     unawaited(_store.reloadNotifications());
     unawaited(_push.start());
+    // 首帧后再初始化通知插件：此时 router 已挂上树，冷启动点击能直接跳转；
+    // 初始化本身不请求权限（不弹系统框）。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_notifications.start());
+    });
+    unawaited(_restoreReminders());
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _store.removeListener(_onStoreChanged);
+    _notifications.dispose();
     if (widget.store == null) _store.dispose();
     _push.dispose();
     _router.dispose();
     super.dispose();
+  }
+
+  /// 用户去系统设置改了通知权限再回来时，重新查询状态（不请求、不弹框）。
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_notifications.permission.refresh());
+    }
+  }
+
+  /// 没在 main 预读时从存储恢复提醒计划，并触发一次重排。
+  Future<void> _restoreReminders() async {
+    if (widget.reminderSchedule != null) return;
+    final loaded = await ReminderScheduleStore(_storage.reminders).load();
+    if (!mounted) return;
+    _schedule.enabled = loaded.enabled;
+    for (final m in [..._schedule.minutesOfDay]) {
+      _schedule.removeTime(m ~/ 60, m % 60);
+    }
+    for (final m in loaded.minutesOfDay) {
+      _schedule.addTime(m ~/ 60, m % 60);
+    }
+    await _notifications.updateSchedule();
   }
 
   /// 读上次的设置。读到之前先按默认值渲染，读到了再刷 —— 不阻塞首帧。

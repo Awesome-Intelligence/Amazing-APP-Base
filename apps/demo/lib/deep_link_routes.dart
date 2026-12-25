@@ -30,10 +30,25 @@ String demoDeepLinkPayloadFor(String route) {
   return link?.toUri() ?? 'trace://todo';
 }
 
+/// 单个待办提醒的深链 payload：`trace://todo/<todoId>`。
+String demoTodoDeepLinkPayload(String todoId) =>
+    AppDeepLink('todo', [todoId], demoDeepLinkScheme).toUri();
+
+/// 从待办提醒 payload 里取回 todoId；不是待办深链返回 null。
+String? demoTodoIdFromPayload(String? payload) {
+  final raw = payload?.trim() ?? '';
+  if (raw.isEmpty) return null;
+  final link = AppDeepLink.parse(raw, scheme: demoDeepLinkScheme);
+  if (link == null || link.host != 'todo' || link.segments.length != 1) {
+    return null;
+  }
+  return link.segments.first;
+}
+
 /// 通知 payload → 应用内路由。
 ///
 /// 兼容两种写法：
-/// - 深链 URL：`trace://todo`、`trace://settings/reminders`
+/// - 深链 URL：`trace://todo`、`trace://settings/reminders`、`trace://todo/<id>`
 /// - 应用内路径：`/todo`、`/settings/reminders`
 ///
 /// 其余（空、未知、坏 URL、路径穿越）都降级首页，不抛异常。
@@ -47,7 +62,13 @@ String resolveDemoDeepLink(String? payload) {
   final key = link.segments.isEmpty
       ? link.host
       : '${link.host}/${link.segments.join('/')}';
-  return demoDeepLinkRoutes[key] ?? demoHomeRoute;
+  final exact = demoDeepLinkRoutes[key];
+  if (exact != null) return exact;
+  // 带实体 id 的待办深链（待办提醒）仍落到待办页。
+  if (link.host == 'todo' && link.segments.length == 1) {
+    return demoDeepLinkRoutes['todo'] ?? demoHomeRoute;
+  }
+  return demoHomeRoute;
 }
 
 /// 通知被点击后的统一入口：payload 经路由表解析后跳转，未知路径回首页。

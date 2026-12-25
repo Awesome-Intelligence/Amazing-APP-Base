@@ -1,84 +1,264 @@
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:kit/kit.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../deep_link_routes.dart';
+import '../todo/todo_store.dart';
+import 'local_notification_gateway.dart';
+import 'reminder_schedule_store.dart';
 
-/// 每日提醒的系统调度（**app 层** —— 平台能力归 app，见 `rules/KIT-NOTES.md` 〇.k）。
+/// 提醒调度（**app 层** —— 平台能力归 app，见 `rules/KIT-NOTES.md` 〇.k）。
 ///
-/// 计划本身（时间点、去重、撤销、ID）在 kit 的 [ReminderSchedule] 里，
-/// 这里只负责把它翻译成系统的每日重复通知：
-/// - `zonedSchedule` + `DateTimeComponents.time` 等价 iOS 的
-///   `UNCalendarNotificationTrigger(repeats: true)`；
-/// - 重排前先按 ID 区间取消自己之前排的，删掉时间点不留残留；
-/// - Web 上不支持系统定时，异常被兜住，不影响 App 其余功能。
+/// 计划本身（时间点 / 去重 / 撤销 / 序列化）在 kit 的 [ReminderSchedule]；
+/// 这里负责：
+/// - 把每日时间点和带 `remindAt` 的待办翻译成系统通知（经 [LocalNotificationGateway]）；
+/// - 每次重排先按自己的 ID 区间取消旧通知，待办完成 / 删除 / 改期后自动取消或重排，
+///   不留幽灵通知；
+/// - 时区用 IANA 位置算下一次触发时间（日期按日历推进，跨 DST 不偏移）；
+/// - Android 精确闹钟权限不可用时降级为 `inexactAllowWhileIdle`。
 class ReminderService {
   ReminderService({
+    required this.gateway,
     required this.schedule,
-    FlutterLocalNotificationsPlugin? plugin,
-  }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+    required this.store,
+    required this.todoStore,
+    DateTime Function()? now,
+    tz.Location? initialLocation,
+  })  : _now = now ?? DateTime.now,
+        _location = initialLocation;
 
-  /// 通知 ID 区间：1000 + 当天分钟数（0..1439），与时间点一一对应。
-  static const int idBase = 1000;
+  /// 每日提醒 ID 区间：`1000 + 当天分钟数`（0..1439），与时间点一一对应。
+  static const int dailyIdBase = 1000;
+  static const int dailyIdSpan = 24 * 60;
 
+  /// 单条待办提醒 ID 区间：`10000 + 稳定哈希(id) % 1_000_000`。
+  static const int todoIdBase = 10000;
+  static const int todoIdSpan = 1000000;
+
+  /// 每日提醒「稍后提醒」的一次性通知 ID（同时只有一个）。
+  static const int snoozeId = 3000;
+
+  static const Duration defaultSnooze = Duration(minutes: 10);
+
+  final LocalNotificationGateway gateway;
   final ReminderSchedule schedule;
-  final FlutterLocalNotificationsPlugin _plugin;
-  bool _initialized = false;
+  final ReminderScheduleStore store;
+  final TodoStore todoStore;
+  final DateTime Function() _now;
+  tz.Location? _location;
+  bool _tzReady = false;
+  bool _lastScheduledExact = false;
 
-  Future<void> _ensureInitialized() async {
-    if (_initialized) return;
-    tz_data.initializeTimeZones();
-    _initialized = true;
+  /// 最近一次重排是否用了精确闹钟（false = 已降级为非精确）。
+  bool get lastScheduledExact => _lastScheduledExact;
+
+  Future<void> _queue = Future<void>.value();
+
+  Future<void> _enqueue(Future<void> Function() job) {
+    _queue = _queue.then((_) async {
+      try {
+        await job();
+      } catch (e) {
+        KitLog.app.warning('提醒调度失败：${KitLog.redact(e.toString())}');
+      }
+    });
+    return _queue;
   }
 
-  /// 按当前 [schedule] 重建系统通知。
-  Future<void> reschedule() async {
-    try {
-      await _ensureInitialized();
-      final pending = await _plugin.pendingNotificationRequests();
-      final stale = pending
-          .where((r) => r.id >= idBase && r.id < idBase + 24 * 60)
-          .map((r) => r.id)
-          .toList();
-      for (final id in stale) {
-        await _plugin.cancel(id: id);
-      }
-      if (!schedule.enabled) return;
+  /// 等已排队的调度任务跑完（测试用）。
+  Future<void> get settled => _queue;
 
-      final now = DateTime.now();
-      const details = NotificationDetails(
-        android: AndroidNotificationDetails(
-          'daily_reminder',
-          '每日提醒',
-          channelDescription: '每天定时提醒查看待办',
-          importance: Importance.defaultImportance,
-          priority: Priority.defaultPriority,
-        ),
-        iOS: DarwinNotificationDetails(),
+  /// 初始化时区数据库并解析本地 IANA 时区。
+  Future<void> ensureReady() async {
+    if (_tzReady) return;
+    tz_data.initializeTimeZones();
+    _location ??= await resolveDeviceLocation();
+    _tzReady = true;
+  }
+
+  tz.Location get location => _location!;
+
+  /// 当前本地时区位置（默认用原生通道取 IANA 标识；失败时按当前偏移/缩写匹配）。
+  static Future<tz.Location> resolveDeviceLocation({DateTime? now}) async {
+    try {
+      const channel = MethodChannel('demo/timezone');
+      final name = await channel.invokeMethod<String>('getLocalTimezone');
+      if (name != null && name.trim().isNotEmpty) {
+        return tz.getLocation(name.trim());
+      }
+    } catch (_) {
+      // 测试 / 未实现通道的平台：走下面的兜底匹配。
+    }
+    return _bestEffortLocation(now ?? DateTime.now());
+  }
+
+  static tz.Location _bestEffortLocation(DateTime localNow) {
+    final millis = localNow.millisecondsSinceEpoch;
+    final offset = localNow.timeZoneOffset.inMilliseconds;
+    final abbr = localNow.timeZoneName.toUpperCase();
+    tz.Location? sameOffset;
+    for (final loc in tz.timeZoneDatabase.locations.values) {
+      final z = loc.timeZone(millis);
+      if (z.offset.inMilliseconds != offset) continue;
+      if (z.abbreviation.toUpperCase() == abbr) return loc;
+      sameOffset ??= loc;
+    }
+    return sameOffset ?? tz.UTC;
+  }
+
+  /// 下一条每日提醒的触发时刻。
+  ///
+  /// 用日历字段推进（`day + 1`）而不是 `+ Duration(days: 1)` ——
+  /// 夏令时切换那天 24 小时会变成 23 / 25 小时，绝对时长会把提醒偏一个小时。
+  static tz.TZDateTime nextDailyOccurrence(
+    tz.Location location,
+    DateTime now,
+    int minutesOfDay,
+  ) {
+    final localNow = tz.TZDateTime.from(now, location);
+    final hour = minutesOfDay ~/ 60;
+    final minute = minutesOfDay % 60;
+    var at = tz.TZDateTime(
+      location,
+      localNow.year,
+      localNow.month,
+      localNow.day,
+      hour,
+      minute,
+    );
+    if (!at.isAfter(localNow)) {
+      at = tz.TZDateTime(
+        location,
+        localNow.year,
+        localNow.month,
+        localNow.day + 1,
+        hour,
+        minute,
       );
-      for (final minutes in schedule.minutesOfDay) {
-        var at = DateTime(
-          now.year,
-          now.month,
-          now.day,
-          minutes ~/ 60,
-          minutes % 60,
-        );
-        if (!at.isAfter(now)) at = at.add(const Duration(days: 1));
-        await _plugin.zonedSchedule(
-          id: idBase + minutes,
+    }
+    return at;
+  }
+
+  /// 待办 id → 稳定的通知 ID（FNV-1a 32 位；同一个 id 每次得到同一个值）。
+  static int todoNotificationId(String todoId) =>
+      todoIdBase + (_fnv1a(todoId) % todoIdSpan);
+
+  static int _fnv1a(String input) {
+    var hash = 0x811c9dc5;
+    for (final unit in input.codeUnits) {
+      hash ^= unit;
+      hash = (hash * 0x01000193) & 0xFFFFFFFF;
+    }
+    return hash;
+  }
+
+  static bool _isDailyId(int id) =>
+      id >= dailyIdBase && id < dailyIdBase + dailyIdSpan;
+
+  static bool _isTodoId(int id) => id >= todoIdBase && id < todoIdBase + todoIdSpan;
+
+  Future<bool> _canScheduleExact() async {
+    try {
+      return await gateway.canScheduleExact();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// 保存计划并重排。
+  Future<void> updateSchedule() async {
+    await store.save(schedule);
+    await reschedule();
+  }
+
+  /// 按当前计划重建系统通知（先取消自己的旧通知，再排新的）。
+  Future<void> reschedule() => _enqueue(_rescheduleNow);
+
+  Future<void> _rescheduleNow() async {
+    await ensureReady();
+    final pending = await gateway.pending();
+    for (final p in pending) {
+      if (_isDailyId(p.id) || _isTodoId(p.id)) {
+        await gateway.cancel(p.id);
+      }
+    }
+    if (!schedule.enabled) {
+      // 关掉总开关时连「稍后提醒」一起取消。
+      await gateway.cancel(snoozeId);
+      return;
+    }
+
+    final exact = await _canScheduleExact();
+    _lastScheduledExact = exact;
+    final now = _now();
+
+    for (final minutes in schedule.minutesOfDay) {
+      await gateway.zonedSchedule(
+        ScheduledNotificationRequest(
+          id: dailyIdBase + minutes,
           title: '待办助手',
           body: '记得看看今天的待办',
           payload: demoDeepLinkPayloadFor(demoHomeRoute),
-          scheduledDate: tz.TZDateTime.from(at, tz.local),
-          notificationDetails: details,
-          matchDateTimeComponents: DateTimeComponents.time,
-          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        );
-      }
-    } catch (e) {
-      KitLog.app.warning('每日提醒重排失败：${KitLog.redact(e.toString())}');
+          scheduledAt: nextDailyOccurrence(location, now, minutes),
+          repeatDaily: true,
+          exact: exact,
+          actions: demoNotificationActions,
+          channelId: 'daily_reminder',
+          channelName: '每日提醒',
+          channelDescription: '每天定时提醒查看待办',
+        ),
+      );
     }
+
+    final todos = await todoStore.list();
+    for (final todo in todos) {
+      final remindAt = todo.remindAt;
+      if (todo.done || remindAt == null || !remindAt.isAfter(now)) continue;
+      await gateway.zonedSchedule(
+        ScheduledNotificationRequest(
+          id: todoNotificationId(todo.id),
+          title: '待办提醒',
+          body: todo.title,
+          payload: demoTodoDeepLinkPayload(todo.id),
+          scheduledAt: tz.TZDateTime.from(remindAt, location),
+          repeatDaily: false,
+          exact: exact,
+          actions: demoNotificationActions,
+          channelId: 'todo_reminder',
+          channelName: '待办提醒',
+          channelDescription: '单个待办的定时提醒',
+        ),
+      );
+    }
+  }
+
+  /// 每日提醒「稍后提醒」：排一条 N 分钟后的单次通知（payload / 动作保持一致）。
+  Future<void> snoozeDaily(String? payload, {Duration? duration}) async {
+    await _enqueue(() async {
+      await ensureReady();
+      final at = tz.TZDateTime.from(
+        _now().add(duration ?? defaultSnooze),
+        location,
+      );
+      final exact = await _canScheduleExact();
+      await gateway.zonedSchedule(
+        ScheduledNotificationRequest(
+          id: snoozeId,
+          title: '待办助手',
+          body: '记得看看今天的待办',
+          payload: payload ?? demoDeepLinkPayloadFor(demoHomeRoute),
+          scheduledAt: at,
+          repeatDaily: false,
+          exact: exact,
+          actions: demoNotificationActions,
+          channelId: 'daily_reminder',
+          channelName: '每日提醒',
+          channelDescription: '每天定时提醒查看待办',
+        ),
+      );
+    });
   }
 }

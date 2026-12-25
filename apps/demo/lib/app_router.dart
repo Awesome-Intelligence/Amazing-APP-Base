@@ -1,23 +1,26 @@
 import 'dart:async';
 
 import 'package:go_router/go_router.dart';
-import 'package:kit/kit.dart' show ReminderSchedule, StorageBackend;
+import 'package:kit/kit.dart'
+    show MemoryStorageBackend, ReminderSchedule, StorageBackend;
 import 'package:kit/kit_ui.dart';
+import 'package:kit_agent/kit_agent.dart' show AgentRuntime;
 import 'package:material_ui/material_ui.dart';
 
-import 'onboarding/demo_onboarding.dart';
 import 'demo_store.dart';
 import 'gallery/gallery_page.dart';
 import 'home_shell.dart';
 import 'notifications/notification_page.dart';
+import 'onboarding/demo_onboarding.dart';
 import 'onboarding/onboarding_gate.dart';
+import 'platform/local_notification_gateway.dart';
+import 'platform/notification_service.dart';
+import 'platform/reminder_schedule_store.dart';
+import 'platform/update_gate.dart';
 import 'reminder/reminder_page.dart';
-import 'platform/reminder_service.dart';
-import 'package:kit_agent/kit_agent.dart' show AgentRuntime;
 import 'route_transition.dart';
 import 'templates/templates_page.dart';
 import 'todo/todo_chat_page.dart';
-import 'platform/update_gate.dart';
 
 /// 根导航器：设置页浮在四个页签之上，不进任何页签的栈。
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -36,10 +39,18 @@ GoRouter createDemoRouter(
   ReminderSchedule? reminderSchedule,
   StorageBackend? chatStorage,
   AgentRuntime? agentRuntime,
+  NotificationService? notificationService,
 }) {
-  final schedule = reminderSchedule ?? ReminderSchedule();
-  final reminderService = ReminderService(schedule: schedule);
-  void onReminderChanged() => unawaited(reminderService.reschedule());
+  final notifications = notificationService ??
+      NotificationService(
+        gateway: PluginLocalNotificationGateway(),
+        schedule: reminderSchedule ?? ReminderSchedule(),
+        scheduleStore: ReminderScheduleStore(MemoryStorageBackend()),
+        todoStore: store.todos,
+        notifications: store.notifications,
+      );
+  final schedule = notifications.reminders.schedule;
+  void onReminderChanged() => unawaited(notifications.updateSchedule());
 
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
@@ -90,6 +101,8 @@ GoRouter createDemoRouter(
                     notifications: store.items,
                     onOpen: store.openNotification,
                     onMarkAll: store.markAllRead,
+                    onClear: store.clearNotifications,
+                    permission: notifications.permission,
                   ),
                 ),
               ),
@@ -162,6 +175,7 @@ GoRouter createDemoRouter(
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => ReminderPage(
           schedule: schedule,
+          permission: notifications.permission,
           onChanged: onReminderChanged,
         ),
       ),

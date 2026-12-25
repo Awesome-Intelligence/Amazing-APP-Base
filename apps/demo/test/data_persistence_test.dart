@@ -4,6 +4,7 @@ import 'package:demo/demo_membership.dart';
 import 'package:demo/demo_store.dart';
 import 'package:demo/main.dart';
 import 'package:demo/platform/app_storage.dart';
+import 'package:demo/platform/reminder_schedule_store.dart';
 import 'package:demo/todo/todo_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kit/kit.dart';
@@ -40,6 +41,38 @@ void main() {
       await second.remove(removed.id);
       final third = TodoStore(storage.todos);
       expect((await third.list()).map((t) => t.title), ['买牛奶']);
+    });
+
+    test('待办提醒时间：新增 / 改期 / 取消后新实例读回一致', () async {
+      final storage = AppStorage.memory();
+      final remindAt = DateTime(2026, 12, 26, 9, 30);
+
+      final first = TodoStore(storage.todos);
+      await first.add('交周报', remindAt: remindAt);
+      final todo = (await first.list()).single;
+      expect(todo.hasReminder, isTrue);
+
+      final second = TodoStore(storage.todos);
+      expect((await second.list()).single.remindAt, remindAt);
+
+      final later = remindAt.add(const Duration(hours: 2));
+      await second.reschedule(todo.id, later);
+      expect((await TodoStore(storage.todos).list()).single.remindAt, later);
+
+      await TodoStore(storage.todos).reschedule(todo.id, null);
+      expect((await TodoStore(storage.todos).list()).single.hasReminder, isFalse);
+    });
+
+    test('提醒计划：保存 / 关闭开关后新实例读回一致', () async {
+      final storage = AppStorage.memory();
+      await ReminderScheduleStore(storage.reminders).save(
+        ReminderSchedule(minutesOfDay: [540, 1260])..enabled = false,
+      );
+
+      final restored =
+          await ReminderScheduleStore(storage.reminders).load();
+      expect(restored.minutesOfDay, [540, 1260]);
+      expect(restored.enabled, isFalse);
     });
 
     test('通知：未读 / 已读 / 清空后新实例状态一致', () async {
@@ -124,16 +157,21 @@ void main() {
         ),
         chatHistory: FileStorageBackend(p('chat-history.json')),
         aiConsent: FileStorageBackend(p('ai-consent.json')),
+        reminders: FileStorageBackend(p('reminders.json')),
       );
     }
 
-    test('四次数据都能在磁盘上往返', () async {
+    test('各类数据都能在磁盘上往返', () async {
       final first = fileStorage();
-      await TodoStore(first.todos).add('写周报');
+      final remindAt = DateTime(2026, 12, 26, 9, 30);
+      await TodoStore(first.todos).add('写周报', remindAt: remindAt);
       final n = await NotificationStore(first.notifications)
           .add(title: '助手回复完成', body: '好的');
       await NotificationStore(first.notifications).markRead(n.id);
       await StorageBackedOnboardingStore(first.onboarding).complete(demoAppVersion);
+      await ReminderScheduleStore(first.reminders).save(
+        ReminderSchedule(minutesOfDay: [540, 1260])..enabled = false,
+      );
       final membership = storeOf(first).membership;
       await membership.activate('pro');
       await membership.consume('ai');
@@ -141,7 +179,9 @@ void main() {
 
       // 全新一组 file store 指向同一个目录 = 杀掉进程重开。
       final second = fileStorage();
-      expect((await TodoStore(second.todos).list()).single.title, '写周报');
+      final todo = (await TodoStore(second.todos).list()).single;
+      expect(todo.title, '写周报');
+      expect(todo.remindAt, remindAt);
       final notifications = await NotificationStore(second.notifications).list();
       expect(notifications.single.title, '助手回复完成');
       expect(notifications.single.read, isTrue);
@@ -150,6 +190,9 @@ void main() {
             .isCompleted(demoAppVersion),
         isTrue,
       );
+      final schedule = await ReminderScheduleStore(second.reminders).load();
+      expect(schedule.minutesOfDay, [540, 1260]);
+      expect(schedule.enabled, isFalse);
       final restored = storeOf(second).membership;
       await restored.refresh();
       expect(restored.plan.id, 'pro');
@@ -241,12 +284,13 @@ void main() {
     firstStore.dispose();
 
     // 第二次启动：全新 DemoStore，读同一份存储。
+    final secondStore = storeOf(
+      storage,
+      settings: const AppSettings(language: AppLanguage.chinese),
+    );
     await tester.pumpWidget(
       DemoApp(
-        store: storeOf(
-          storage,
-          settings: const AppSettings(language: AppLanguage.chinese),
-        ),
+        store: secondStore,
         storage: storage,
       ),
     );
@@ -255,6 +299,8 @@ void main() {
     expect(find.text('重启后还在'), findsOneWidget, reason: '待办应从磁盘恢复');
     expect(find.textContaining('剩 100 次'), findsOneWidget, reason: '会员档位应从磁盘恢复');
     expect(find.byType(FeatureIntroSheet), findsNothing, reason: '引导完成状态应从磁盘恢复');
+    expect(secondStore.unread, 0, reason: '已读状态重启后应保留（未读归零）');
+    expect(secondStore.items.single.read, isTrue);
 
     await tester.tap(find.text('通知'));
     await tester.pumpAndSettle();

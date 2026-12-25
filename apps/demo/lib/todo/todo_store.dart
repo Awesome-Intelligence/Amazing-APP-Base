@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:kit/kit.dart';
 
 /// 业务数据 + 业务动作。纯 Dart，不碰 UI。
@@ -5,13 +7,19 @@ import 'package:kit/kit.dart';
 /// 关键：**UI 的「删」按钮和 agent 的 `delete_todo` 工具调的是同一个 `remove`**，
 /// 连结果文案都是同一句（见 `todo_skill.dart` 的 `DeleteTodoTool`）。
 ///
-/// 存储走 `kit` 的 [EntityStore]（这里注入 [MemoryEntityStore]，可换文件实现），
-/// 每个待办是一个实体：`{id, fields: {title, done}, body: ""}`。
+/// 存储走 `kit` 的 [EntityStore]（文件实现 / 内存实现通用），
+/// 每个待办是一个实体：`{id, fields: {title, done, remindAt?}, body: ""}`。
 class Todo {
   final String id;
   final String title;
   final bool done;
-  Todo(this.id, this.title, [this.done = false]);
+
+  /// 单条待办的一次性提醒时间；null = 没设提醒。
+  final DateTime? remindAt;
+
+  Todo(this.id, this.title, [this.done = false, this.remindAt]);
+
+  bool get hasReminder => remindAt != null;
 }
 
 class TodoStore {
@@ -23,6 +31,13 @@ class TodoStore {
   /// 撤销登记表 —— 撤销闭包活得比那一屏 UI 长（见 kit 的 `UndoRegistry`）。
   final UndoRegistry undo = UndoRegistry();
 
+  final StreamController<void> _changes =
+      StreamController<void>.broadcast(sync: true);
+
+  /// 数据变化流（新增 / 删除 / 完成 / 改期 / 撤销）——
+  /// 通知调度层监听它来同步取消或重排待办提醒，不留幽灵通知。
+  Stream<void> get changes => _changes.stream;
+
   ActionResult? _lastAction;
 
   /// 最近一次可撤销的写操作。
@@ -31,31 +46,93 @@ class TodoStore {
   /// 结果落在同一个登记表里，UI 这边拿 [lastAction] 就能挂上撤销。
   ActionResult? get lastAction => _lastAction;
 
+  void _notifyChanged() {
+    if (!_changes.isClosed) _changes.add(null);
+  }
+
+  /// 关闭变化流（外壳销毁时调用）。
+  void dispose() {
+    if (!_changes.isClosed) _changes.close();
+  }
+
   /// 业务查询：返回不可变视图（按 id 排序）。
   Future<List<Todo>> list() async {
     final entities = await _store.loadAll(_subdir);
     entities.sort((a, b) => a.id.compareTo(b.id));
-    return entities
-        .map((e) => Todo(
-              e.id,
-              e.fields.strOrEmpty('title'),
-              e.fields.boolOr('done', false),
-            ))
-        .toList();
+    return entities.map(_todoOf).toList();
   }
+
+  Todo _todoOf(StoredEntity e) {
+    final millis = e.fields.longOrNull('remindAt');
+    return Todo(
+      e.id,
+      e.fields.strOrEmpty('title'),
+      e.fields.boolOr('done', false),
+      millis == null ? null : DateTime.fromMillisecondsSinceEpoch(millis),
+    );
+  }
+
+  Map<String, dynamic> _fieldsOf(String title, bool done, DateTime? remindAt) => {
+        'title': title,
+        'done': done,
+        if (remindAt != null) 'remindAt': remindAt.millisecondsSinceEpoch,
+      };
 
   /// 业务动作：新增。校验、结果文案都在这层。
   ///
   /// 返回 [ActionResult]：文案给人和模型看同一句；新增没有退路，所以没有令牌。
-  Future<ActionResult> add(String title) async {
+  Future<ActionResult> add(String title, {DateTime? remindAt}) async {
     final t = title.trim();
     if (t.isEmpty) return const ActionResult.text('标题不能为空');
     final id = DateTime.now().microsecondsSinceEpoch.toString();
     await _store.write(
       _subdir,
-      StoredEntity(id: id, fields: {'title': t, 'done': false}),
+      StoredEntity(id: id, fields: _fieldsOf(t, false, remindAt)),
     );
+    _notifyChanged();
     return ActionResult.text('已添加：$t');
+  }
+
+  /// 业务动作：完成。完成 / 删除 / 改期都会触发 [changes]，调度层据此同步通知。
+  Future<ActionResult> complete(String id) async {
+    final target = _find(await list(), id);
+    if (target == null) return const ActionResult.text('没找到这个待办');
+    if (target.done) return ActionResult.text('待办已完成：${target.title}');
+    await _store.write(
+      _subdir,
+      StoredEntity(id: target.id, fields: _fieldsOf(target.title, true, target.remindAt)),
+    );
+    _notifyChanged();
+    final result = undo.record('已完成：${target.title}', () async {
+      await _store.write(
+        _subdir,
+        StoredEntity(
+          id: target.id,
+          fields: _fieldsOf(target.title, false, target.remindAt),
+        ),
+      );
+      _notifyChanged();
+      return '已恢复';
+    });
+    _lastAction = result;
+    return result;
+  }
+
+  /// 业务动作：改期 / 设置 / 取消单条待办的提醒时间（null = 取消）。
+  Future<ActionResult> reschedule(String id, DateTime? remindAt) async {
+    final target = _find(await list(), id);
+    if (target == null) return const ActionResult.text('没找到这个待办');
+    await _store.write(
+      _subdir,
+      StoredEntity(
+        id: target.id,
+        fields: _fieldsOf(target.title, target.done, remindAt),
+      ),
+    );
+    _notifyChanged();
+    return ActionResult.text(
+      remindAt == null ? '已取消提醒：${target.title}' : '已设置提醒：${target.title}',
+    );
   }
 
   /// 业务动作：删除。UI 按钮与 agent 工具共用此函数。
@@ -66,11 +143,16 @@ class TodoStore {
     final target = _find(await list(), id);
     if (target == null) return const ActionResult.text('没找到要删的待办');
     await _store.delete(_subdir, id);
+    _notifyChanged();
     final result = undo.record('已删除', () async {
       await _store.write(
         _subdir,
-        StoredEntity(id: target.id, fields: {'title': target.title, 'done': target.done}),
+        StoredEntity(
+          id: target.id,
+          fields: _fieldsOf(target.title, target.done, target.remindAt),
+        ),
       );
+      _notifyChanged();
       return '已恢复';
     });
     _lastAction = result;

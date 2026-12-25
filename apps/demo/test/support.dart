@@ -1,6 +1,8 @@
 import 'package:demo/ai/ai_consent.dart';
 import 'package:demo/demo_store.dart';
 import 'package:demo/main.dart';
+import 'package:demo/platform/app_storage.dart';
+import 'package:demo/platform/local_notification_gateway.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kit/kit.dart'
     show
@@ -8,8 +10,10 @@ import 'package:kit/kit.dart'
         AppSettings,
         MemoryOnboardingStore,
         OnboardingStoreActions,
+        ReminderSchedule,
         StorageBackend;
 import 'package:kit_agent/kit_agent.dart' show AgentRuntime;
+import 'package:timezone/timezone.dart' as tz;
 
 /// 起一个完整的 demo app（带路由），返回它的 store。
 ///
@@ -22,6 +26,10 @@ Future<DemoStore> pumpDemoApp(
   DemoStore? store,
   AiConsentController? aiConsent,
   AgentRuntime? agentRuntime,
+  AppStorage? storage,
+  ReminderSchedule? reminderSchedule,
+  LocalNotificationGateway? notificationGateway,
+  tz.Location? timezoneLocation,
 }) async {
   // 引导是启动闸门，会盖住业务页；测试要测的是页面本身，先标成「已看过」。
   final onboarding = MemoryOnboardingStore();
@@ -33,7 +41,15 @@ Future<DemoStore> pumpDemoApp(
         aiConsent: aiConsent,
       );
   await tester.pumpWidget(
-    DemoApp(store: s, chatStorage: chatStorage, agentRuntime: agentRuntime),
+    DemoApp(
+      store: s,
+      storage: storage,
+      chatStorage: chatStorage,
+      agentRuntime: agentRuntime,
+      reminderSchedule: reminderSchedule,
+      notificationGateway: notificationGateway,
+      timezoneLocation: timezoneLocation,
+    ),
   );
   await tester.pumpAndSettle();
   return s;

@@ -3,11 +3,10 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:http/http.dart' as http;
 import 'package:kit/kit.dart';
 
-import '../deep_link_routes.dart';
+import 'notification_service.dart';
 
 /// 推送配置 —— 全部来自 `--dart-define`，代码里不写死。
 ///
@@ -74,13 +73,15 @@ class PushConfig {
 ///   代价是应用被杀时收不到（没有系统级唤醒）。
 /// - **FCM**：系统级推送。应用被杀也能到；没配 Firebase 就整条路是哑的。
 ///
-/// 收到之后：写 [NotificationStore]（角标 + 消息中心）+ 弹一条系统通知。
+/// 收到之后：写 [NotificationStore]（角标 + 消息中心）+ 经 [NotificationService]
+/// 弹一条系统通知。**不在这里初始化通知插件、也不请求权限** —— 那是
+/// NotificationService 与 UI（用户主动开启时）的事，避免冷启动弹权限框。
 class PushService {
   PushService({
     required this.store,
     required this.onChanged,
+    required this.notificationService,
     this.config = PushConfig.fromEnv,
-    this.onNotificationTap,
   });
 
   /// 站内消息仓库（底座的数据层）。
@@ -89,19 +90,16 @@ class PushService {
   /// 写完消息之后通知外面 —— 底栏角标要跟着变。
   final VoidCallback onChanged;
 
-  /// 点通知（或通知动作）时把 payload 交给外面 —— 外面经深链路由表跳转。
-  final void Function(String? payload)? onNotificationTap;
+  /// 系统通知统一入口（插件初始化 / 权限 / 点击跳转都在那里）。
+  final NotificationService notificationService;
 
   final PushConfig config;
-
-  final _plugin = FlutterLocalNotificationsPlugin();
 
   /// 已经收过的消息 id —— 重发不重复弹通知。
   final _seen = <String>{};
 
   Timer? _pollTimer;
   String? _since;
-  int _nextSystemId = 0;
 
   /// 启动。什么都没配就什么都不做（demo 默认状态）。
   Future<void> start() async {
@@ -109,7 +107,6 @@ class PushService {
     for (final n in await store.list()) {
       _seen.add(n.id);
     }
-    await _initSystemNotifications();
     await _startFcm();
     _startNtfyPolling();
   }
@@ -120,80 +117,12 @@ class PushService {
     _pollTimer = null;
   }
 
-  /* ── 系统通知 ───────────────────────────────────────────── */
-
-  Future<void> _initSystemNotifications() async {
-    try {
-      await _plugin.initialize(
-        settings: const InitializationSettings(
-          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-          iOS: DarwinInitializationSettings(),
-          macOS: DarwinInitializationSettings(),
-          linux: LinuxInitializationSettings(defaultActionName: '打开'),
-          windows: WindowsInitializationSettings(
-            appName: '待办助手',
-            appUserModelId: 'com.androidkit.demo',
-            guid: '9f8c2a1e-6b3d-4f5a-9c8e-1d2b3a4c5d6e',
-          ),
-        ),
-        onDidReceiveNotificationResponse: (response) {
-          onNotificationTap?.call(response.payload);
-        },
-      );
-      // 应用是被通知冷启动的：initialize 不会补发那一次点击，单独读一次。
-      final launch = await _plugin.getNotificationAppLaunchDetails();
-      if (launch?.didNotificationLaunchApp == true) {
-        onNotificationTap?.call(launch?.notificationResponse?.payload);
-      }
-      // 权限：Android 13+ 要用户点头，iOS/macOS 要系统弹窗，web 要浏览器授权。
-      if (kIsWeb) {
-        await _plugin
-            .resolvePlatformSpecificImplementation<
-                WebFlutterLocalNotificationsPlugin>()
-            ?.requestNotificationsPermission();
-      } else if (defaultTargetPlatform == TargetPlatform.android) {
-        await _plugin
-            .resolvePlatformSpecificImplementation<
-                AndroidFlutterLocalNotificationsPlugin>()
-            ?.requestNotificationsPermission();
-      } else if (defaultTargetPlatform == TargetPlatform.iOS ||
-          defaultTargetPlatform == TargetPlatform.macOS) {
-        await _plugin
-            .resolvePlatformSpecificImplementation<
-                IOSFlutterLocalNotificationsPlugin>()
-            ?.requestPermissions(alert: true, badge: true, sound: true);
-      }
-    } catch (e) {
-      debugPrint('系统通知初始化失败：$e');
-    }
-  }
-
-  /// 弹一条系统通知。失败只记日志 —— 通知不是主流程，不能让它把接收链路带崩。
+  /// 弹一条系统通知（走 NotificationService，失败只记日志）。
   Future<void> showSystem({
     required String title,
     required String body,
-  }) async {
-    try {
-      await _plugin.show(
-        id: _nextSystemId++,
-        title: title,
-        body: body,
-        payload: demoDeepLinkPayloadFor('/notifications'),
-        notificationDetails: const NotificationDetails(
-          android: AndroidNotificationDetails(
-            'default',
-            '默认',
-            channelDescription: '助手回复与系统通知',
-            importance: Importance.defaultImportance,
-            priority: Priority.defaultPriority,
-          ),
-          iOS: DarwinNotificationDetails(),
-        ),
-      );
-    } catch (e) {
-      debugPrint('系统通知失败：$e');
-    }
-  }
+  }) =>
+      notificationService.showSystem(title: title, body: body);
 
   /* ── ntfy ──────────────────────────────────────────────── */
 
@@ -240,7 +169,9 @@ class PushService {
         ),
       );
       final messaging = FirebaseMessaging.instance;
-      await messaging.requestPermission();
+      // 不在这里 requestPermission()：冷启动不弹权限框。通知权限由
+      // NotificationPermissionController 在用户主动开启提醒时请求；
+      // 同一个系统权限，授权后 FCM 通知也能正常展示。
       // 应用在前台：FCM 不会自动弹通知（那是后台的行为），我们自己弹。
       FirebaseMessaging.onMessage.listen((m) {
         _ingest(
