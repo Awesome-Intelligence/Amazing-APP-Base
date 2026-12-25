@@ -27,6 +27,16 @@
     （基础 M3 排版，`themeTokens()` 默认排版）。多语言主题名同步精简为三套。
 
 ### 新增
+- **批次 D1：增长小件（2026-12-25）** ——
+  1. **评分弹窗**：kit 纯逻辑 `RatingPromptPolicy` / `RatingPromptTracker`（使用天数、关键动作次数、冷却期、每版本最多一次，时钟可注入）；kit_ui `KitStrings` 补四语言文案；demo 接 `in_app_review`，在完成待办达标时触发。
+  2. **更新提示**：kit `UpdateBannerPolicy` + `UpdateChecker.dismissBanner/shouldShowBanner`（关闭冷却落盘）；kit_ui 新增 `UpdateBanner`（顶部可关闭细条）与 `UpdateRequiredPage`（强制更新全屏页）；`UpdateGate` 接配置注入的最低版本门槛 `UPDATE_MIN_SUPPORTED_VERSION`（默认关）。
+  3. **分享**：demo 设置页接 `share_plus`（`ShareService` 可注入），文案走 `KitStrings`。
+  4. **断网提示条**：kit_ui `OfflineBanner` + demo `ConnectivityMonitor`（`connectivity_plus`），离线顶部细条提示、恢复自动消失，本地功能不受阻。
+  5. **测试**：评分触发策略、更新提示关闭冷却、断网状态与提示条、分享入口。
+- **批次 D2：启动错误屏 + Dev tools 页（2026-12-25）** ——
+  1. **启动错误屏**：kit 纯逻辑 `classifyStartupFailure`（存储不可用 / 数据损坏 / 未知）+ `KitStrings.startupErrorMessage` 四语言文案；kit_ui `StartupErrorScreen`（大白话原因 + Try again 重试）；demo `DemoStartupGate` 接管启动初始化，失败不白屏不崩。
+  2. **Dev tools 页**：仅 debug 构建可见（设置页入口与 `/dev-tools` 路由都走 `devToolsVisible` 守卫，release 不出现）；含环境/版本信息、功能开关一览、假商店状态切换（`DemoBilling` 结果场景 + 档位）、清空数据、日志尾巴（复用 `KitLog.sink` 的 `KitLogBuffer`）。
+  3. **测试**：启动错误分类与文案、错误屏失败/重试成功、Dev tools release 不可见守卫、清空数据/日志尾巴。
 - **批次 C2：事件型通知规划器（2026-12-25）** ——
   1. **`NotificationPlanner`**（kit，纯 Dart 纯函数）：事件（硬 / 软、完成状态、
      模板参数）→ 应排程 / 应撤销两组；硬事件不受软限量，软事件每日上限 + 全局冷却；

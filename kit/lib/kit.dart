@@ -16,12 +16,14 @@
 ///   `StorageBackedOnboardingStore`
 /// - 跨端契约：`ActionContract` / `runActionSamples`
 /// - 日期格式化：`KitDateFormat`（纯 Dart，不依赖 intl）
-/// - 安全数值 / 文本：`SafeNumber` / `MarkdownPlainText` / `LocalizedSort` / `KitLog`
+/// - 安全数值 / 文本：`SafeNumber` / `MarkdownPlainText` / `LocalizedSort` / `KitLog` /
+///   `KitLogBuffer` / `LogEntry`
 /// - 通知：`AppNotification` / `NotificationStore`
 /// - 版本检查：`AppVersion` / `UpdateChecker` / `UpdateManifest` /
 ///   `HttpUpdateSource` / `GitHubReleaseSource` / `MemoryUpdateStateStore` /
 ///   `UpdateBannerPolicy`
 /// - 增长小件：`RatingPromptPolicy` / `RatingPromptState` / `RatingPromptTracker`
+/// - 启动错误分类：`StartupFailureKind` / `StartupFailure` / `classifyStartupFailure`
 ///
 /// 注意：文件版实现（`FileEntityStore` / `FileStorageBackend` /
 /// `FileUpdateStateStore`）依赖 `dart:io`，不在此导出，桌面/移动端按需
@@ -59,10 +61,14 @@ export 'src/format/safe_number.dart';
 export 'src/format/markdown_plain_text.dart';
 export 'src/format/localized_sort.dart';
 export 'src/format/kit_log.dart';
+export 'src/format/kit_log_buffer.dart';
 export 'src/deeplink/app_deep_link.dart';
 
 // 增长小件（纯逻辑 + 存储状态，平台能力由 app 层接线）。
 export 'src/growth/rating_prompt_policy.dart';
+
+// 启动失败分类（映射大白话文案由 kit_ui 的 KitStrings 负责）。
+export 'src/startup/startup_failure.dart';
 
 // 通知（站内消息）。只有数据层：推送渠道是平台能力，归 app 层。
 export 'src/notification/notification.dart';

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:kit/kit.dart'
     show
+        KitLogBuffer,
         MemoryStorageBackend,
         RatingPromptTracker,
         ReminderSchedule,
@@ -15,6 +16,8 @@ import 'package:material_ui/material_ui.dart';
 import 'catalog/catalog_page.dart';
 import 'demo_billing.dart';
 import 'demo_store.dart';
+import 'dev/dev_tools_guard.dart';
+import 'dev/dev_tools_page.dart';
 import 'gallery/gallery_page.dart';
 import 'growth/rating_prompt_flow.dart';
 import 'home_shell.dart';
@@ -66,6 +69,8 @@ GoRouter createDemoRouter(
   RatingPromptTracker? ratingPrompt,
   Future<void> Function()? onRequestReview,
   ShareService? shareService,
+  KitLogBuffer? logBuffer,
+  bool? isDebugBuild,
 }) {
   final effectiveStorage = storage ?? AppStorage.memory();
   final effectiveBilling = billing ?? createDemoBilling();
@@ -74,6 +79,8 @@ GoRouter createDemoRouter(
       ratingPrompt ?? RatingPromptTracker(backend: effectiveStorage.ratingPrompt);
   final effectiveRequestReview = onRequestReview ?? requestDemoReview;
   final effectiveShareService = shareService ?? const PlatformShareService();
+  final effectiveLogBuffer = logBuffer ?? KitLogBuffer();
+  final showDevTools = devToolsVisible(isDebug: isDebugBuild);
   final notifications =
       notificationService ??
       NotificationService(
@@ -205,6 +212,7 @@ GoRouter createDemoRouter(
             billing: effectiveBilling,
             files: effectiveBackupFiles,
             shareService: effectiveShareService,
+            isDebugBuild: isDebugBuild,
             onBackClick: () => context.pop(),
             onBackupRestored: () async {
               final loaded = await ReminderScheduleStore(
@@ -231,6 +239,26 @@ GoRouter createDemoRouter(
           onChanged: onReminderChanged,
         ),
       ),
+      // release 构建里连路由都不注册（入口和路由都走 devToolsVisible 守卫）。
+      if (showDevTools)
+        GoRoute(
+          path: '/dev-tools',
+          parentNavigatorKey: _rootNavigatorKey,
+          pageBuilder: (context, state) => CustomTransitionPage<void>(
+            transitionDuration: motionDuration(context, M3Motion.medium2),
+            reverseTransitionDuration: motionDuration(context, M3Motion.medium2),
+            transitionsBuilder: buildRouteTransition,
+            child: DevToolsPage(
+              store: store,
+              storage: effectiveStorage,
+              billing: effectiveBilling,
+              logBuffer: effectiveLogBuffer,
+              appVersion: appVersion,
+              ratingPrompt: effectiveRatingPrompt,
+              onBackClick: () => context.pop(),
+            ),
+          ),
+        ),
     ],
   );
 }

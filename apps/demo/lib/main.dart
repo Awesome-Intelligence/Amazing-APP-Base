@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:kit/kit.dart'
     show
         AppSettings,
+        KitLogBuffer,
         NotificationStore,
         RatingPromptTracker,
         ReminderSchedule,
@@ -22,9 +23,9 @@ import 'deep_link_routes.dart';
 import 'demo_billing.dart';
 import 'demo_membership.dart';
 import 'demo_store.dart';
+import 'dev/dev_tools_guard.dart';
 import 'platform/app_review_service.dart';
 import 'platform/app_storage.dart';
-import 'platform/app_storage_factory.dart';
 import 'platform/backup_file_gateway.dart';
 import 'platform/connectivity_monitor.dart';
 import 'platform/local_notification_gateway.dart';
@@ -33,6 +34,7 @@ import 'platform/offline_banner_host.dart';
 import 'platform/push_service.dart';
 import 'platform/reminder_schedule_store.dart';
 import 'platform/share_service.dart';
+import 'startup/startup_gate.dart';
 import 'theme/ios26_app_shell.dart';
 import 'todo/todo_store.dart';
 
@@ -45,21 +47,8 @@ const String demoAppVersion = '1.2.0';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  AppStorage storage;
-  try {
-    storage = await createAppStorage();
-  } catch (_) {
-    // 拿不到私有目录也别拦住启动：整体退化成内存，重启丢数据而已。
-    storage = AppStorage.memory();
-  }
-  // 提醒计划在首帧前恢复：重启后由 NotificationService 自动重排系统通知。
-  ReminderSchedule? schedule;
-  try {
-    schedule = await ReminderScheduleStore(storage.reminders).load();
-  } catch (_) {
-    schedule = null;
-  }
-  runApp(DemoApp(storage: storage, reminderSchedule: schedule));
+  // 初始化失败不再白屏：DemoStartupGate 会展示错误屏并允许重试。
+  runApp(const DemoStartupGate());
 }
 
 /// demo 根：持有设置和路由，交给 `KitAppShell` 定主题/文案/语言。
@@ -89,6 +78,8 @@ class DemoApp extends StatefulWidget {
     this.onRequestReview,
     this.connectivity,
     this.shareService,
+    this.logBuffer,
+    this.isDebugBuild,
   });
 
   /// 塞一个自己的 [DemoStore] 进来（测试断言设置变化时用）。
@@ -136,6 +127,12 @@ class DemoApp extends StatefulWidget {
   /// 测试注入的分享实现；null 时走 share_plus。
   final ShareService? shareService;
 
+  /// 测试注入的日志缓冲；null 时 debug 下新建并挂到 `KitLog.sink`。
+  final KitLogBuffer? logBuffer;
+
+  /// 覆盖构建模式判断（null = 用 `kDebugMode`）；单测模拟 release 时传 false。
+  final bool? isDebugBuild;
+
   @override
   State<DemoApp> createState() => _DemoAppState();
 }
@@ -161,6 +158,8 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
       widget.shareService ?? const PlatformShareService();
   late final Future<void> Function() _requestReview =
       widget.onRequestReview ?? requestDemoReview;
+  late final KitLogBuffer _logBuffer = widget.logBuffer ?? KitLogBuffer();
+  bool _logInstalled = false;
   late final ReminderSchedule _schedule =
       widget.reminderSchedule ?? ReminderSchedule();
   late final NotificationService _notifications = NotificationService(
@@ -186,6 +185,8 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
     ratingPrompt: _ratingPrompt,
     onRequestReview: _requestReview,
     shareService: _shareService,
+    logBuffer: _logBuffer,
+    isDebugBuild: widget.isDebugBuild,
   );
 
   DemoStore _buildStore() => DemoStore(
@@ -219,6 +220,10 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (devToolsVisible(isDebug: widget.isDebugBuild)) {
+      _logBuffer.install();
+      _logInstalled = true;
+    }
     // 配置信号：注入假运行时（测试）或给了 API Key 才算「已配置」。
     _store.aiAvailability.update(
       configured:
@@ -249,6 +254,8 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
     unawaited(_disposeOwnedBilling?.call());
     _push.dispose();
     _router.dispose();
+    if (_logInstalled) _logBuffer.uninstall();
+    if (widget.logBuffer == null) unawaited(_logBuffer.dispose());
     super.dispose();
   }
 

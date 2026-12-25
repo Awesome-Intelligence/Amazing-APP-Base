@@ -42,7 +42,7 @@
 /// - 弹窗：`ConfirmDialog` / `SelectDialog` / `DeleteConfirmDialog` /
 ///   `InputDialog` / `LoadingDialog`
 /// - 更新提示：`UpdateDialog` / `UpdateBanner` / `UpdateRequiredPage`
-/// - 增长：`OfflineBanner`
+/// - 增长/容错：`OfflineBanner` / `StartupErrorScreen`
 /// - 今日摘要：`TodayBriefCard`（所有入口共用 `todayBriefText` 这一句）
 /// - 写操作结果：`showUndoableResult`（文案与模型看到的是同一句）
 /// - agent：`ChatMessage` / `ChatMessageList` / `ChatStepsFold` / `ChatStepRow` /
@@ -123,6 +123,7 @@ export 'src/ui/components/progress.dart';
 export 'src/ui/components/search_bar.dart';
 export 'src/ui/components/settings_rows.dart';
 export 'src/ui/components/skeleton.dart';
+export 'src/ui/components/startup_error_screen.dart';
 export 'src/ui/components/stats.dart';
 export 'src/ui/components/status_mark.dart';
 export 'src/ui/components/tag_text.dart';

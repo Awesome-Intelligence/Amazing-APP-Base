@@ -11,6 +11,7 @@ import 'package:kit/kit.dart'
     show
         AppLanguage,
         AppSettings,
+        KitLogBuffer,
         MemoryOnboardingStore,
         OnboardingStoreActions,
         RatingPromptTracker,
@@ -43,6 +44,8 @@ Future<DemoStore> pumpDemoApp(
   Future<void> Function()? onRequestReview,
   ConnectivityMonitor? connectivity,
   ShareService? shareService,
+  KitLogBuffer? logBuffer,
+  bool? isDebugBuild,
 }) async {
   // 引导是启动闸门，会盖住业务页；测试要测的是页面本身，先标成「已看过」。
   final onboarding = MemoryOnboardingStore();
@@ -70,6 +73,8 @@ Future<DemoStore> pumpDemoApp(
       onRequestReview: onRequestReview,
       connectivity: connectivity,
       shareService: shareService,
+      logBuffer: logBuffer,
+      isDebugBuild: isDebugBuild,
     ),
   );
   await tester.pumpAndSettle();

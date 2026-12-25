@@ -11,7 +11,7 @@
 | 网关模式（agent 跑在后端） | `AgentMode.gateway` + `GatewayAgentRuntime` | demo 只用 `AgentMode.local`（本机 loop，工具跑在用户设备上） | 改 `createAgentRuntime` 的 mode，传 `baseUrl` / `gatewayToken`；UI 一行不改 |
 | Web 端持久化 | `StorageBackend` / `EntityStore` 接口 | Web 没有文件系统，`app_storage_factory_web.dart` 全退化成内存 → 刷新后待办 / 通知 / 引导 / 会员 / 提醒计划都会丢 | 自己实现 `window.localStorage` 版后端，接进 `app_storage_factory_web.dart` |
 | 远程推送（ntfy / FCM） | kit 的 `NtfyClient` + 数据层；app 层的 `PushService` | 没配 `--dart-define` 时**远程推送**整条路是哑的（代码在，但不跑）；本地提醒通知不依赖它，已做 | 配 `--dart-define`；FCM 还要真实 Firebase 项目 |
-| 检查更新 | `UpdateChecker` / `HttpUpdateSource` / `GitHubReleaseSource` / `UpdateDialog` | 不配 `UPDATE_MANIFEST_URL` / `UPDATE_GITHUB_REPO` 就完全不检查 | 配 `--dart-define`（清单源才支持强制更新） |
+| 检查更新 | `UpdateChecker` / `HttpUpdateSource` / `GitHubReleaseSource` / `UpdateBanner` / `UpdateRequiredPage` | 不配 `UPDATE_MANIFEST_URL` / `UPDATE_GITHUB_REPO` 就完全不检查；`UPDATE_MIN_SUPPORTED_VERSION` 默认关 | 配 `--dart-define`（清单源才支持强制更新；客户端最低版本门槛按需注入） |
 | 真实支付 | `BillingProvider` 接口 + `kit-membership` 的商品目录 / 权益解析 / 升降档策略 / 付费墙四态 + `kit/lib/kit_billing.dart` 的 `GooglePlayBillingProvider` / `AppStoreBillingProvider`（官方 `in_app_purchase`） | 默认仍是 `DemoBilling` 假商店（本地价格写死、恒 `verified = true`）；`--dart-define=USE_REAL_BILLING=true` 才按平台切真通道（Android → Play，iOS / macOS → App Store）。**真机 Play / App Store 沙盒购买均未验证**（demo 没有后台商品）；回执默认信任商店本地回调（可注入 `verifyReceipt`，但未接服务端验签）；Play 插件不返回到期时间 / 宽限期，StoreKit 1 也不暴露到期时间，`grace` / `onHold` / 到期需服务端核对（StoreKit 2 有 `expirationDate`） | 配 Play / App Store Connect 商品与真机走一遍购买 / 升级 / 降级 / 恢复；接服务端回执验签与到期时间；沙盒 / 生产环境字段由服务端按交易 JWS 的 `environment` 区分 |
 | 语音 / 剪贴板 / 截图捕获 | `CaptureSource.speech` / `clipboard` / `image` | 麦克风按钮只弹一句「语音输入暂未接入」 | 转写/读剪贴板是平台能力，归 app 层 |
 | 通知动作的真机验证 | 已接 Android / iOS / macOS 动作按钮（代码 + Fake gateway 测试） | 真机弹通知 / 权限弹框 / 动作点击没有实机验证；Web / Linux 无定时，Linux / Windows 未配动作按钮 | 有真机时按上文「平台支持」表逐端走查 |
@@ -25,5 +25,12 @@
 > 真实上架前逐条核对：[`STORE-LAUNCH-CHECKLIST.md`](STORE-LAUNCH-CHECKLIST.md)。
 
 **demo 之外还有一份客户端**：`apps/demo/miniprogram/` 是一套完整的**微信小程序端**（`logic/store.js` 业务逻辑、`logic/actions.js` 动作表、`logic/storage.js` 存储适配、4 语言的 `i18n/`、`test/contract.test.js`）。它跑的是**同一份** `apps/demo/contract/actions.json`，所以两端行为和文案不会分叉；它**不含 agent 底座**（小程序没有 DOM/Skiko，见 `rules/MULTI-CLIENT.md`）。
+
+## 增长小件 / 容错 / Dev tools（批次 D，2026-12-25）
+
+- **评分弹窗**：`RatingPromptPolicy`（kit 纯逻辑，时钟可注入）+ `in_app_review`（app 层）；demo 在「完成待办」达标时触发，每版本最多一次。
+- **更新提示**：非强制 → 顶部可关闭提示条（关闭后冷却 1 天，`UpdateBannerPolicy`）；强制 → 全屏页；`UPDATE_MIN_SUPPORTED_VERSION` 注入最低版本门槛，默认关。
+- **分享**（`share_plus`）入口在设置页；**断网提示条**（`connectivity_plus`）只提示，不阻塞本地功能。
+- **启动错误屏**：初始化失败展示大白话原因（分类文案走 `KitStrings`）+ Try again 重试；**Dev tools** 仅 debug 可见（环境/版本、功能开关一览、假商店状态切换、清空数据、日志尾巴）。
 
 ---

@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../backup/demo_backup_service.dart';
 import '../demo_store.dart';
+import '../dev/dev_tools_guard.dart';
 import '../membership/upgrade_flow.dart';
 import '../onboarding/demo_onboarding.dart';
 import '../platform/app_storage.dart';
@@ -32,6 +33,7 @@ class DemoSettingsPage extends StatefulWidget {
     required this.onBackClick,
     this.onBackupRestored,
     this.shareService,
+    this.isDebugBuild,
   });
 
   final DemoStore store;
@@ -43,6 +45,9 @@ class DemoSettingsPage extends StatefulWidget {
 
   /// 分享实现；null 时走 share_plus（测试可注入假实现）。
   final ShareService? shareService;
+
+  /// 覆盖构建模式判断（null = `kDebugMode`）；单测模拟 release 时传 false。
+  final bool? isDebugBuild;
 
   @override
   State<DemoSettingsPage> createState() => _DemoSettingsPageState();
@@ -250,6 +255,19 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
             ),
           ],
         ),
+        if (devToolsVisible(isDebug: widget.isDebugBuild)) ...[
+          const ui.SettingsSectionHeader(title: '开发者'),
+          ui.SettingsCard(
+            children: [
+              ui.AppSettingsRow(
+                icon: Icons.build_outlined,
+                title: 'Dev tools',
+                subtitle: '环境 / 开关 / 假商店 / 日志',
+                onClick: () => context.push('/dev-tools'),
+              ),
+            ],
+          ),
+        ],
       ],
     );
   }

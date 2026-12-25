@@ -1,5 +1,6 @@
 import 'package:kit_agent/kit_agent.dart' show AiAvailabilityReason;
 
+import '../startup/startup_failure.dart';
 import 'kit_strings.dart';
 
 /// 新增文案放在扩展里，不往 `kit_strings.dart` 塞行。
@@ -241,5 +242,53 @@ extension KitStringsExtra on KitStrings {
       return '「$appName」を使っています：$link';
     }
     return '我在用「$appName」：$link';
+  }
+
+  /// 启动错误屏：标题。
+  String get startupErrorTitle {
+    if (identical(this, KitStrings.traditionalChinese)) return '啟動時出了點問題';
+    if (identical(this, KitStrings.english)) {
+      return 'Something went wrong at startup';
+    }
+    if (identical(this, KitStrings.japanese)) return '起動時に問題が発生しました';
+    return '启动时出了点问题';
+  }
+
+  /// 启动错误屏：重试按钮。
+  String get startupErrorRetry {
+    if (identical(this, KitStrings.traditionalChinese)) return '重試';
+    if (identical(this, KitStrings.english)) return 'Try again';
+    if (identical(this, KitStrings.japanese)) return '再試行';
+    return '重试';
+  }
+
+  /// 启动错误屏：按失败分类给大白话原因。
+  String startupErrorMessage(StartupFailureKind kind) {
+    final hant = identical(this, KitStrings.traditionalChinese);
+    final en = identical(this, KitStrings.english);
+    final ja = identical(this, KitStrings.japanese);
+    return switch (kind) {
+      StartupFailureKind.storageUnavailable => hant
+          ? '無法讀取本地資料，可能是儲存權限或目錄出了問題。請重試，或檢查裝置儲存空間。'
+          : en
+              ? 'Could not read local data. Storage permission or the app folder may be unavailable. Try again or check your storage space.'
+              : ja
+                  ? 'ローカルデータを読み込めませんでした。ストレージの権限またはフォルダに問題がある可能性があります。再試行するか、空き容量を確認してください。'
+                  : '无法读取本地数据，可能是存储权限或目录出了问题。请重试，或检查设备存储空间。',
+      StartupFailureKind.dataCorrupted => hant
+          ? '本地資料好像損壞了，無法正常讀取。可以重試；如果仍然失敗，請重新安裝應用。'
+          : en
+              ? 'Local data looks damaged and could not be read. Try again; if it keeps failing, reinstall the app.'
+              : ja
+                  ? 'ローカルデータが破損しているようです。再試行してください。改善しない場合はアプリを再インストールしてください。'
+                  : '本地数据好像损坏了，无法正常读取。可以重试；如果仍然失败，请重新安装应用。',
+      StartupFailureKind.unknown => hant
+          ? '啟動沒有成功完成。可以再試一次；如果一直失敗，請稍後再開啟。'
+          : en
+              ? 'Startup did not finish. Try again; if it keeps failing, open the app again later.'
+              : ja
+                  ? '起動が完了しませんでした。もう一度お試しください。失敗が続く場合は、時間をおいて再度開いてください。'
+                  : '启动没有成功完成。可以再试一次；如果一直失败，请稍后再打开。',
+    };
   }
 }
