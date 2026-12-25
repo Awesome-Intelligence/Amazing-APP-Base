@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'access.dart';
 import 'billing.dart';
+import 'entitlement.dart';
 import 'membership_state.dart';
 import 'membership_store.dart';
 import 'plan.dart';
+import 'product_catalog.dart';
 import 'usage_tracker.dart';
 
 /// 会员 + 额度的门面 —— 业务代码只跟这一层打交道。
@@ -18,6 +20,15 @@ class MembershipManager {
   final MembershipStore store;
   final UsageTracker usage;
 
+  /// 商品目录 —— 把商店回执里的商店商品 id（如 Play 的 `premium:monthly`）
+  /// 解析回逻辑商品再映射到档位。null = 旧调用方兼容模式（把 productId 当
+  /// planId），新接线应传入。
+  final ProductCatalog? productCatalog;
+
+  /// 商店回执来自哪个平台（配合 [productCatalog] 反查商店 id）；null 时
+  /// `resolveEntitlement` 会遍历所有平台的商店 id 兜底。
+  final StorePlatform? platform;
+
   /// 时钟（测试可以注入假的）。
   final int Function() now;
 
@@ -29,6 +40,8 @@ class MembershipManager {
     required this.catalog,
     required this.store,
     required this.usage,
+    this.productCatalog,
+    this.platform,
     this.now = _systemNow,
   });
 
@@ -108,11 +121,33 @@ class MembershipManager {
 
   Future<PurchaseResult> _handle(PurchaseResult result) async {
     if (result is PurchaseSuccess) {
-      if (result.verified) {
+      if (!result.verified) return const PurchaseFailed('购买结果未通过校验');
+      final products = productCatalog;
+      if (products == null) {
+        // 兼容未配置商品目录的旧调用方：沿用 S1 前「productId 即 planId」语义。
         await activate(result.productId, expiresAt: result.expiresAt);
         return result;
       }
-      return const PurchaseFailed('购买结果未通过校验');
+      // 商店回执带的是商店商品 id，先经商品目录 + 权益解析映射到档位，
+      // 别把商店 id 直接当 planId 存下来。
+      final effective = resolveEntitlement(
+        purchases: [
+          StorePurchase(
+            productId: result.productId,
+            status: StorePurchaseStatus.active,
+            expiresAt: result.expiresAt,
+          ),
+        ],
+        productCatalog: products,
+        planCatalog: catalog,
+        now: now(),
+        platform: platform,
+      );
+      if (!effective.isPaid) {
+        return PurchaseFailed('无法把购买结果映射到档位：${result.productId}');
+      }
+      await activate(effective.planId, expiresAt: effective.expiresAt);
+      return result;
     }
     return result;
   }

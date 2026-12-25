@@ -108,6 +108,67 @@ void main() {
       expect(m.plan.id, 'premium');
     });
 
+    test('配置商品目录时按商店商品 id 映射到档位', () async {
+      final productCatalog = ProductCatalog([
+        const StoreProduct(
+          id: 'premium_monthly',
+          planId: 'premium',
+          tier: 1,
+          period: BillingPeriod.monthly,
+          googlePlayId: 'premium:monthly',
+        ),
+      ]);
+      final m = MembershipManager(
+        catalog: catalog,
+        store: MembershipStore(MemoryStorageBackend()),
+        usage: UsageTracker(MemoryStorageBackend()),
+        productCatalog: productCatalog,
+        platform: StorePlatform.googlePlay,
+        now: () => now,
+      );
+      final result = await m.purchase(
+        _FakeProvider(
+          PurchaseSuccess(
+            productId: 'premium:monthly',
+            expiresAt: now + 100000,
+            verified: true,
+          ),
+        ),
+        'premium:monthly',
+      );
+      expect(result, isA<PurchaseSuccess>());
+      expect(m.plan.id, 'premium');
+      expect(m.has('export'), isTrue);
+    });
+
+    test('商店商品 id 映射不到档位时不开会员', () async {
+      final productCatalog = ProductCatalog([
+        const StoreProduct(
+          id: 'premium_monthly',
+          planId: 'premium',
+          tier: 1,
+          period: BillingPeriod.monthly,
+          googlePlayId: 'premium:monthly',
+        ),
+      ]);
+      final m = MembershipManager(
+        catalog: catalog,
+        store: MembershipStore(MemoryStorageBackend()),
+        usage: UsageTracker(MemoryStorageBackend()),
+        productCatalog: productCatalog,
+        platform: StorePlatform.googlePlay,
+        now: () => now,
+      );
+      final result = await m.purchase(
+        _FakeProvider(
+          const PurchaseSuccess(productId: 'unknown:sku', verified: true),
+        ),
+        'unknown:sku',
+      );
+      expect(result, isA<PurchaseFailed>());
+      expect(m.plan.id, 'free');
+    });
+
     test('会员状态跨重启保留', () async {
       final store = MembershipStore(MemoryStorageBackend());
       final backend = MemoryStorageBackend();

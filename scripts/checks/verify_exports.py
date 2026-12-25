@@ -7,7 +7,8 @@
 反过来，删了或改名了一个文件却没删 export，只会在别人编译到那个入口时才炸。
 
 检查范围：
-- `kit`：`kit/lib/kit.dart` + `kit/lib/kit_io.dart` + `kit/lib/kit_ui.dart`（三个入口合起来覆盖 `kit/lib/src/`）
+- `kit`：`kit/lib/kit.dart` + `kit/lib/kit_io.dart` + `kit/lib/kit_ui.dart` +
+  `kit/lib/kit_billing.dart`（Flutter 支付适配层入口，四个入口合起来覆盖 `kit/lib/src/`）
 - `kit-agent`：`kit-agent/lib/kit_agent.dart`（覆盖 `kit-agent/lib/src/`）
 
 `export 'package:...'` 之类的包外再导出不参与文件存在性检查。
@@ -26,7 +27,12 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 
 # 每个包：一组公开入口（同一包多个入口合起来覆盖 lib/src）。
 ENTRY_GROUPS: dict[str, list[str]] = {
-    "kit": ["lib/kit.dart", "lib/kit_io.dart", "lib/kit_ui.dart"],
+    "kit": [
+        "lib/kit.dart",
+        "lib/kit_io.dart",
+        "lib/kit_ui.dart",
+        "lib/kit_billing.dart",
+    ],
     "kit-agent": ["lib/kit_agent.dart"],
 }
 

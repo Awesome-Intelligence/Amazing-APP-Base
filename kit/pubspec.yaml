@@ -25,7 +25,15 @@ dependencies:
   http: ^1.2.0
   # Flutter 3.47 起 material.dart 拆到官方独立包 material_ui
   material_ui: ^1.11.0
+  # Google Play 真支付实现（kit 的 Flutter 层）。kit-membership 保持纯 Dart
+  # 零依赖，插件只挂在底座 Flutter 层，由 apps 按需接线。
+  in_app_purchase: ^3.2.0
+  # 订阅升降档要构造 GooglePlayPurchaseParam / ChangeSubscriptionParam，主包不导出
+  # Android 专属类型，必须直接依赖实现包。
+  in_app_purchase_android: ^0.5.5
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  # 单测用假平台接口替换 InAppPurchasePlatform.instance。
+  in_app_purchase_platform_interface: ^1.4.1
