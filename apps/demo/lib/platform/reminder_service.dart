@@ -13,9 +13,13 @@ import 'reminder_schedule_store.dart';
 /// 提醒调度（**app 层** —— 平台能力归 app，见 `rules/KIT-NOTES.md` 〇.k）。
 ///
 /// 计划本身（时间点 / 去重 / 撤销 / 序列化）在 kit 的 [ReminderSchedule]；
+/// 事件型通知（待办到期 / 逾期）先经 kit 的 [NotificationPlanner] 规划出
+/// 应排程 / 应撤销两组，这里只负责翻译成系统通知（经 [LocalNotificationGateway]）。
+/// 每日固定提醒仍按 [ReminderSchedule] 直接排，不走规划器。
+///
 /// 这里负责：
-/// - 把每日时间点和带 `remindAt` 的待办翻译成系统通知（经 [LocalNotificationGateway]）；
-/// - 每次重排先按自己的 ID 区间取消旧通知，待办完成 / 删除 / 改期后自动取消或重排，
+/// - 把每日时间点和规划出的待办通知翻译成系统通知；
+/// - 每次重排取消规划器标出的撤销项，待办完成 / 删除 / 改期后自动取消或重排，
 ///   不留幽灵通知；
 /// - 时区用 IANA 位置算下一次触发时间（日期按日历推进，跨 DST 不偏移）；
 /// - Android 精确闹钟权限不可用时降级为 `inexactAllowWhileIdle`。
@@ -51,6 +55,12 @@ class ReminderService {
   tz.Location? _location;
   bool _tzReady = false;
   bool _lastScheduledExact = false;
+
+  /// 平台通知 ID → 上一次规划出的逻辑 ID（含触发时刻）。
+  ///
+  /// 系统待发通知只有数字 ID / 文案，不知道旧触发时刻；记住上一次规划的逻辑 ID，
+  /// 改期时规划器才能把旧通知放进撤销组并真的取消掉。
+  final Map<int, String> _lastLogicalIdByPlatformId = {};
 
   /// 最近一次重排是否用了精确闹钟（false = 已降级为非精确）。
   bool get lastScheduledExact => _lastScheduledExact;
@@ -181,12 +191,16 @@ class ReminderService {
     await ensureReady();
     final pending = await gateway.pending();
     for (final p in pending) {
-      if (_isDailyId(p.id) || _isTodoId(p.id)) {
+      if (_isDailyId(p.id)) {
         await gateway.cancel(p.id);
       }
     }
     if (!schedule.enabled) {
-      // 关掉总开关时连「稍后提醒」一起取消。
+      // 关掉总开关时连待办提醒和「稍后提醒」一起取消。
+      for (final p in pending) {
+        if (_isTodoId(p.id)) await gateway.cancel(p.id);
+      }
+      _lastLogicalIdByPlatformId.clear();
       await gateway.cancel(snoozeId);
       return;
     }
@@ -213,17 +227,69 @@ class ReminderService {
       );
     }
 
+    // 待办到期 / 逾期：全部映射成硬事件交给规划器，投递仍走这里。
     final todos = await todoStore.list();
-    for (final todo in todos) {
-      final remindAt = todo.remindAt;
-      if (todo.done || remindAt == null || !remindAt.isAfter(now)) continue;
+    final todoById = {for (final todo in todos) todo.id: todo};
+    final events = <NotificationEvent>[
+      for (final todo in todos)
+        if (todo.remindAt != null)
+          NotificationEvent(
+            id: todo.id,
+            dueAt: todo.remindAt!,
+            triggerAt: todo.remindAt!,
+            kind: NotificationEventKind.hard,
+            completed: todo.done,
+            templateParams: {'title': todo.title},
+          ),
+    ];
+    final existing = <ExistingNotification>[];
+    final platformIdByExistingId = <String, int>{};
+    for (final p in pending) {
+      if (!_isTodoId(p.id)) continue;
+      final todoId = demoTodoIdFromPayload(p.payload);
+      final todo = todoId == null ? null : todoById[todoId];
+      var logicalId = _lastLogicalIdByPlatformId[p.id];
+      if (logicalId == null && todo != null && todo.remindAt != null) {
+        logicalId = NotificationPlanner.notificationId(
+          todo.id,
+          todo.remindAt!,
+          todo.remindAt!,
+        );
+      }
+      final existingId = logicalId ?? 'legacy:${p.id}';
+      platformIdByExistingId[existingId] = p.id;
+      existing.add(ExistingNotification(
+        id: existingId,
+        eventId: todoId ?? '',
+        kind: NotificationEventKind.hard,
+        triggerAt: todo?.remindAt ?? now,
+      ));
+    }
+
+    final plan = NotificationPlanner.plan(
+      events: events,
+      now: now,
+      existing: existing,
+    );
+
+    for (final revokedId in plan.revoke) {
+      final platformId = platformIdByExistingId[revokedId] ??
+          _platformIdForLogicalId(revokedId);
+      await gateway.cancel(platformId);
+    }
+
+    final nextLogicalIds = <int, String>{};
+    for (final planned in plan.schedule) {
+      final platformId = todoNotificationId(planned.eventId);
+      final title = planned.templateParams['title'] as String? ?? planned.eventId;
       await gateway.zonedSchedule(
         ScheduledNotificationRequest(
-          id: todoNotificationId(todo.id),
+          id: platformId,
           title: '待办提醒',
-          body: todo.title,
-          payload: demoTodoDeepLinkPayload(todo.id),
-          scheduledAt: tz.TZDateTime.from(remindAt, location),
+          // 相对时间按触发时刻由规划器算好（今天 / 还有 N 天），不按排程时刻。
+          body: '$title · ${planned.relativeLabel}',
+          payload: demoTodoDeepLinkPayload(planned.eventId),
+          scheduledAt: tz.TZDateTime.from(planned.triggerAt, location),
           repeatDaily: false,
           exact: exact,
           actions: demoNotificationActions,
@@ -232,7 +298,18 @@ class ReminderService {
           channelDescription: '单个待办的定时提醒',
         ),
       );
+      nextLogicalIds[platformId] = planned.id;
     }
+    _lastLogicalIdByPlatformId
+      ..clear()
+      ..addAll(nextLogicalIds);
+  }
+
+  /// 撤销项只有逻辑 ID 时的兜底：ID 格式是 `eventId@triggerMs:dueMs`。
+  static int _platformIdForLogicalId(String logicalId) {
+    final at = logicalId.indexOf('@');
+    final eventId = at < 0 ? logicalId : logicalId.substring(0, at);
+    return todoNotificationId(eventId);
   }
 
   /// 每日提醒「稍后提醒」：排一条 N 分钟后的单次通知（payload / 动作保持一致）。

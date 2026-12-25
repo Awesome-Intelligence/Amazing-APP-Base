@@ -62,6 +62,7 @@ export 'src/deeplink/app_deep_link.dart';
 // 通知（站内消息）。只有数据层：推送渠道是平台能力，归 app 层。
 export 'src/notification/notification.dart';
 export 'src/notification/reminder_schedule.dart';
+export 'src/notification/notification_planner.dart';
 // ntfy 推送客户端（纯 HTTP，不碰平台 API）。
 export 'src/notification/ntfy_client.dart';
 

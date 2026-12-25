@@ -385,7 +385,7 @@ void main() {
 
       final todoReq = gateway.scheduled[ReminderService.todoNotificationId(todo.id)]!;
       expect(todoReq.repeatDaily, isFalse);
-      expect(todoReq.body, '交周报');
+      expect(todoReq.body, '交周报 · 今天');
       expect(todoReq.payload, demoTodoDeepLinkPayload(todo.id));
       expect(
         todoReq.scheduledAt.millisecondsSinceEpoch,

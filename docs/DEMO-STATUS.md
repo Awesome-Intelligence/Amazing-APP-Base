@@ -15,8 +15,9 @@
 | 真实支付 | `BillingProvider` 接口 + `kit-membership` 的商品目录 / 权益解析 / 升降档策略 / 付费墙四态 + `kit/lib/kit_billing.dart` 的 `GooglePlayBillingProvider` / `AppStoreBillingProvider`（官方 `in_app_purchase`） | 默认仍是 `DemoBilling` 假商店（本地价格写死、恒 `verified = true`）；`--dart-define=USE_REAL_BILLING=true` 才按平台切真通道（Android → Play，iOS / macOS → App Store）。**真机 Play / App Store 沙盒购买均未验证**（demo 没有后台商品）；回执默认信任商店本地回调（可注入 `verifyReceipt`，但未接服务端验签）；Play 插件不返回到期时间 / 宽限期，StoreKit 1 也不暴露到期时间，`grace` / `onHold` / 到期需服务端核对（StoreKit 2 有 `expirationDate`） | 配 Play / App Store Connect 商品与真机走一遍购买 / 升级 / 降级 / 恢复；接服务端回执验签与到期时间；沙盒 / 生产环境字段由服务端按交易 JWS 的 `environment` 区分 |
 | 语音 / 剪贴板 / 截图捕获 | `CaptureSource.speech` / `clipboard` / `image` | 麦克风按钮只弹一句「语音输入暂未接入」 | 转写/读剪贴板是平台能力，归 app 层 |
 | 通知动作的真机验证 | 已接 Android / iOS / macOS 动作按钮（代码 + Fake gateway 测试） | 真机弹通知 / 权限弹框 / 动作点击没有实机验证；Web / Linux 无定时，Linux / Windows 未配动作按钮 | 有真机时按上文「平台支持」表逐端走查 |
-| 通知文案本地化 | 通知标题 / 正文 / 动作按钮目前是中文硬编码 | 跟 demo 页面一样只做了中文；底座 `KitStrings` 在 UI 层，通知调度层没有 context | 把文案从 app 层配置注入调度层，再按当前语言取 |
+| 通知文案本地化 | 通知标题 / 正文 / 动作按钮目前是中文硬编码 | 跟 demo 页面一样只做了中文；底座 `KitStrings` 在 UI 层，通知调度层没有 context；规划器输出的相对时间（今天 / 还有 N 天）也是中文 | 把文案从 app 层配置注入调度层，再按当前语言取 |
 | AI 地区 / 远程 / 设备 / 模型信号 | `AiAvailability` + 优先级状态机（kit-agent） | demo 只接了用户开关、配置、同意三路真实信号；地区允许、远程关停、设备支持、模型就绪固定为可用（没有对应产品能力） | 真实地区配置、远程开关、设备能力检测、端侧模型下载就绪后，接到 `DemoAiAvailability.update` |
+| 软事件通知（失联 / 漏打卡） | `NotificationPlanner` 支持硬 / 软分级、每日上限、冷却期 | demo 只有待办业务，只接了到期 / 逾期硬事件；软事件规则有单测，没有 demo 入口 | 有对应业务时把事件以 `NotificationEventKind.soft` 喂给规划器即可 |
 | 桌面小组件 / 锁屏实时活动 / 快捷指令 | `todayBriefText` 设计的下游投影 | 底座没实现，demo 也没有 | 各端自己做投影，**文案仍调同一句** |
 | 全屏分页引导 | `OnboardingFlow` / `OnboardingPage` | demo 选的是半屏 `FeatureIntroSheet` | 想换就换，两者都在 kit_ui |
 | 写操作撤销的多种 UI 形态 | `UndoRegistry` + `showUndoableResult` / `showUndoableActionToast` | demo 只用了「一条提示条 + 撤销」这一种形态 | 组件直接用。<br>（注意别和 kit 的 `UndoHistory` 搞混 —— 那是**文本编辑器**的撤销/重做，存的是「文本 + 光标」快照，跟写操作撤销是两回事） |
