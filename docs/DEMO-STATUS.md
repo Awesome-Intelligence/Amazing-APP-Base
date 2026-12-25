@@ -22,6 +22,8 @@
 | 会员权益实际生效 | 档位表里有 `export` / `themes` 权益 | demo 里权益只影响额度数字和提示文案，**没有真的锁住主题或导出** | 在入口处查 `membership.has('export')` |
 | 写操作撤销的多种 UI 形态 | `UndoRegistry` + `showUndoableResult` / `showUndoableActionToast` | demo 只用了「一条提示条 + 撤销」这一种形态 | 组件直接用。<br>（注意别和 kit 的 `UndoHistory` 搞混 —— 那是**文本编辑器**的撤销/重做，存的是「文本 + 光标」快照，跟写操作撤销是两回事） |
 
+> 真实上架前逐条核对：[`STORE-LAUNCH-CHECKLIST.md`](STORE-LAUNCH-CHECKLIST.md)。
+
 **demo 之外还有一份客户端**：`apps/demo/miniprogram/` 是一套完整的**微信小程序端**（`logic/store.js` 业务逻辑、`logic/actions.js` 动作表、`logic/storage.js` 存储适配、4 语言的 `i18n/`、`test/contract.test.js`）。它跑的是**同一份** `apps/demo/contract/actions.json`，所以两端行为和文案不会分叉；它**不含 agent 底座**（小程序没有 DOM/Skiko，见 `rules/MULTI-CLIENT.md`）。
 
 ---

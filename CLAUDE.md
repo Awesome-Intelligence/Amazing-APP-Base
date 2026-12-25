@@ -34,6 +34,7 @@ apps/*  →  kit  →  kit-agent / kit-membership
 | demo 现状、刻意没做的 | `docs/DEMO-STATUS.md`（摘要；细节再翻 `docs/DEMO.md` 对应节） |
 | 第一次来、不知道从哪下手 | `docs/GETTING-STARTED.md` |
 | 需要历史包袱 | `docs/adr/` |
+| 准备上架商店 / 接真支付 | `docs/STORE-LAUNCH-CHECKLIST.md`（Google Play / App Store 踩坑清单） |
 
 ---
 

@@ -6,6 +6,12 @@
 ## [未发布]
 
 ### 新增
+- **商店对接 S4：上架清单文档（2026-12-25）** ——
+  新增 `docs/STORE-LAUNCH-CHECKLIST.md`，把 Google Play / App Store / 通用侧
+  真实踩过的坑写成可勾选清单（base plan 周期、可售国家送审、升降档参数、
+  封闭测试 12 人 14 天、购买确认、App Store 商务税务与国区 ICP / AIGC 申报、
+  付费墙四态、权益解析、服务端验签缺口等）；`docs/DEMO-STATUS.md`、
+  `CLAUDE.md`、`docs/README.md` 补链接。
 - **商店对接 S3：App Store 真支付接入与 demo 接线（2026-12-25）** ——
   1. **`AppStoreBillingProvider`**（`kit/lib/kit_billing.dart`，kit 的 Flutter 层；
      `kit-membership` 保持纯 Dart 零依赖）：用官方 `in_app_purchase` 的 StoreKit 侧
