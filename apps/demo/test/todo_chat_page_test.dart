@@ -135,16 +135,24 @@ void main() {
 
     await tester.enterText(
       find.descendant(of: find.byType(InputDialog), matching: find.byType(TextField)),
-      '周五交周报',
+      '交周报',
     );
     await tester.pump();
     await tester.tap(find.text('确认'));
     await tester.pumpAndSettle();
 
+    // 捕获管线会先弹出识别结果预览（标题 / 时间 / 优先级 / 标签）。
+    expect(find.text('确认识别结果'), findsOneWidget);
+    expect(find.text('时间：未设置'), findsOneWidget);
+    expect(find.text('优先级：中'), findsOneWidget);
+    expect(find.text('标签：无'), findsOneWidget);
+    await tester.tap(find.text('确认'));
+    await tester.pumpAndSettle();
+
     // 列表条目（AppListItem）与聊天系统消息都来自同一个 store
-    expect(find.text('周五交周报'), findsOneWidget);
-    expect(find.text('已添加：周五交周报'), findsOneWidget);
-    expect(find.text('接下来 周五交周报 · 今天还剩 1 件'), findsOneWidget);
+    expect(find.text('交周报'), findsOneWidget);
+    expect(find.text('已添加：交周报'), findsOneWidget);
+    expect(find.text('接下来 交周报 · 今天还剩 1 件'), findsOneWidget);
   });
 
   testWidgets('删单条：DeleteConfirmDialog 确认后条目消失', (tester) async {
@@ -159,6 +167,8 @@ void main() {
       '买牛奶',
     );
     await tester.tap(find.text('确认'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('确认')); // 捕获结果预览
     await tester.pumpAndSettle();
     expect(find.text('买牛奶'), findsOneWidget);
 
@@ -184,6 +194,66 @@ void main() {
     expect(find.text('已删除'), findsWidgets);
     expect(find.text('撤销'), findsOneWidget);
     await tester.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('捕获管线：预览展示时间 / 优先级 / 标签，取消不创建、确认才创建', (tester) async {
+    await pumpShell(tester);
+    await tester.pumpAndSettle();
+
+    Future<void> openPreview(String text) async {
+      await tester.tap(find.text('添加待办'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(InputDialog),
+          matching: find.byType(TextField),
+        ),
+        text,
+      );
+      await tester.pump();
+      await tester.tap(find.text('确认'));
+      await tester.pumpAndSettle();
+    }
+
+    await openPreview('明天下午3点开会 #工作 紧急');
+    expect(find.text('确认识别结果'), findsOneWidget);
+    expect(find.textContaining('15:00'), findsOneWidget);
+    expect(find.text('优先级：高'), findsOneWidget);
+    expect(find.text('标签：#工作'), findsOneWidget);
+
+    // 取消：不创建
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    expect(find.text('开会'), findsNothing);
+
+    await openPreview('明天下午3点开会 #工作 紧急');
+    await tester.tap(find.text('确认'));
+    await tester.pumpAndSettle();
+    expect(find.text('开会'), findsOneWidget);
+    expect(find.textContaining('提醒 '), findsOneWidget);
+    expect(find.text('已添加：开会'), findsOneWidget);
+  });
+
+  testWidgets('捕获管线：解析后标题为空则不创建并给提示', (tester) async {
+    await pumpShell(tester);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('添加待办'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(InputDialog),
+        matching: find.byType(TextField),
+      ),
+      '#工作 紧急',
+    );
+    await tester.pump();
+    await tester.tap(find.text('确认'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('确认识别结果'), findsNothing);
+    expect(find.text('标题不能为空'), findsWidgets);
+    expect(find.text('今天没有安排'), findsOneWidget);
   });
 
   testWidgets('输入条用 ComposerField，文字能进到框里', (tester) async {

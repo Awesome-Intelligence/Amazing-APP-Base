@@ -9,6 +9,8 @@ import 'package:kit/kit_ui.dart' as ui;
 import 'package:kit_membership/membership.dart' hide StorageBackend;
 
 import '../ai/ai_consent.dart';
+import '../capture/capture_preview_dialog.dart';
+import '../capture/todo_capture_parser.dart';
 import '../demo_billing.dart';
 import '../demo_membership.dart';
 import 'todo_skill.dart';
@@ -108,6 +110,10 @@ class _TodoChatPageState extends State<TodoChatPage> {
   }
   late final SkillDefinition skill;
   late final AgentSession session;
+
+  /// 「一句话转待办」的捕获管线：本地规则优先，不调模型。
+  late final CaptureResolver _capture =
+      CaptureResolver(local: LocalTodoCaptureParser());
   final log = ChatLog();
   final inputC = TextEditingController();
   bool _busy = false;
@@ -411,15 +417,44 @@ class _TodoChatPageState extends State<TodoChatPage> {
     if (mounted) setState(() => _busy = false);
   }
 
-  /// UI 的「添加待办」：和 agent 的 add_todo 工具调同一个 `store.add`。
+  /// UI 的「添加待办」：走捕获管线（本地规则）解析一句话，预览确认后
+  /// 和 agent 的 add_todo 工具调同一个 `store.add`。
   Future<void> _addTodo() async {
-    final title = await ui.InputDialog.show(
+    final text = await ui.InputDialog.show(
       context,
       title: '添加待办',
       hint: '例如：周五交周报',
     );
-    if (title == null) return;
-    final r = await store.add(title);
+    if (text == null) return;
+
+    final intent = await _capture.resolve(RawCapture(text: text)) ??
+        plainTodoIntent(text);
+    final draft = TodoCaptureDraft.fromIntent(intent);
+    if (!mounted) return;
+
+    // 解析后只剩时间/标签/优先级（标题为空）：不创建，给提示。
+    if (draft.title.trim().isEmpty) {
+      final r = await store.add('');
+      log.system(r.text);
+      if (mounted) _toast(r.text);
+      return;
+    }
+
+    final confirmed = await CapturePreviewDialog.show(context, draft);
+    if (confirmed == null || !mounted) return;
+    if (confirmed.title.trim().isEmpty) {
+      final r = await store.add('');
+      log.system(r.text);
+      if (mounted) _toast(r.text);
+      return;
+    }
+
+    final r = await store.add(
+      confirmed.title,
+      remindAt: confirmed.remindAt,
+      priority: confirmed.priority,
+      tags: confirmed.tags,
+    );
     log.system(r.text);
     await _reloadTodos();
   }

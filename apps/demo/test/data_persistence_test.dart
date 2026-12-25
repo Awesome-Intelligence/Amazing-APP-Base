@@ -270,6 +270,8 @@ void main() {
     );
     await tester.tap(find.text('确认'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('确认')); // 捕获结果预览
+    await tester.pumpAndSettle();
     expect(find.text('重启后还在'), findsOneWidget);
 
     // 第一次运行期间：加通知、买会员（走真实业务入口）。

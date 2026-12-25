@@ -84,6 +84,10 @@ void main() {
     );
     await tester.tap(find.text('确认'));
     await tester.pumpAndSettle();
+    // 捕获管线先弹识别结果预览，确认后才创建。
+    expect(find.text('确认识别结果'), findsOneWidget);
+    await tester.tap(find.text('确认'));
+    await tester.pumpAndSettle();
     expect(find.text('手动待办'), findsOneWidget);
     expect(find.text('已添加：手动待办'), findsOneWidget);
   });

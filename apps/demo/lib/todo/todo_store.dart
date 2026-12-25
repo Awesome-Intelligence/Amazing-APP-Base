@@ -8,7 +8,7 @@ import 'package:kit/kit.dart';
 /// 连结果文案都是同一句（见 `todo_skill.dart` 的 `DeleteTodoTool`）。
 ///
 /// 存储走 `kit` 的 [EntityStore]（文件实现 / 内存实现通用），
-/// 每个待办是一个实体：`{id, fields: {title, done, remindAt?}, body: ""}`。
+/// 每个待办是一个实体：`{id, fields: {title, done, remindAt?, priority?, tags?}, body: ""}`。
 class Todo {
   final String id;
   final String title;
@@ -17,10 +17,40 @@ class Todo {
   /// 单条待办的一次性提醒时间；null = 没设提醒。
   final DateTime? remindAt;
 
-  Todo(this.id, this.title, [this.done = false, this.remindAt]);
+  /// 捕获管线解析出的优先级（手动新增 / agent 默认中）。
+  final TodoPriority priority;
+
+  /// 捕获管线解析出的标签（`#工作` → `工作`）。
+  final List<String> tags;
+
+  Todo(
+    this.id,
+    this.title, {
+    this.done = false,
+    this.remindAt,
+    this.priority = TodoPriority.medium,
+    this.tags = const [],
+  });
 
   bool get hasReminder => remindAt != null;
 }
+
+/// 待办优先级。存字段名（`high` / `medium` / `low`），不存枚举下标。
+enum TodoPriority { low, medium, high }
+
+TodoPriority _priorityOf(Object? raw) {
+  for (final p in TodoPriority.values) {
+    if (p.name == raw) return p;
+  }
+  return TodoPriority.medium;
+}
+
+List<String> _tagsOf(Object? raw) => raw is List
+    ? [
+        for (final t in raw)
+          if (t is String && t.trim().isNotEmpty) t.trim(),
+      ]
+    : const [];
 
 class TodoStore {
   final EntityStore _store;
@@ -67,27 +97,53 @@ class TodoStore {
     return Todo(
       e.id,
       e.fields.strOrEmpty('title'),
-      e.fields.boolOr('done', false),
-      millis == null ? null : DateTime.fromMillisecondsSinceEpoch(millis),
+      done: e.fields.boolOr('done', false),
+      remindAt:
+          millis == null ? null : DateTime.fromMillisecondsSinceEpoch(millis),
+      priority: _priorityOf(e.fields['priority']),
+      tags: _tagsOf(e.fields['tags']),
     );
   }
 
-  Map<String, dynamic> _fieldsOf(String title, bool done, DateTime? remindAt) => {
+  Map<String, dynamic> _fieldsOf(
+    String title,
+    bool done,
+    DateTime? remindAt, {
+    TodoPriority priority = TodoPriority.medium,
+    List<String> tags = const [],
+  }) =>
+      {
         'title': title,
         'done': done,
         if (remindAt != null) 'remindAt': remindAt.millisecondsSinceEpoch,
+        'priority': priority.name,
+        if (tags.isNotEmpty) 'tags': tags,
       };
 
   /// 业务动作：新增。校验、结果文案都在这层。
   ///
   /// 返回 [ActionResult]：文案给人和模型看同一句；新增没有退路，所以没有令牌。
-  Future<ActionResult> add(String title, {DateTime? remindAt}) async {
+  Future<ActionResult> add(
+    String title, {
+    DateTime? remindAt,
+    TodoPriority priority = TodoPriority.medium,
+    List<String> tags = const [],
+  }) async {
     final t = title.trim();
     if (t.isEmpty) return const ActionResult.text('标题不能为空');
     final id = DateTime.now().microsecondsSinceEpoch.toString();
     await _store.write(
       _subdir,
-      StoredEntity(id: id, fields: _fieldsOf(t, false, remindAt)),
+      StoredEntity(
+        id: id,
+        fields: _fieldsOf(
+          t,
+          false,
+          remindAt,
+          priority: priority,
+          tags: tags,
+        ),
+      ),
     );
     _notifyChanged();
     return ActionResult.text('已添加：$t');
@@ -100,7 +156,16 @@ class TodoStore {
     if (target.done) return ActionResult.text('待办已完成：${target.title}');
     await _store.write(
       _subdir,
-      StoredEntity(id: target.id, fields: _fieldsOf(target.title, true, target.remindAt)),
+      StoredEntity(
+        id: target.id,
+        fields: _fieldsOf(
+          target.title,
+          true,
+          target.remindAt,
+          priority: target.priority,
+          tags: target.tags,
+        ),
+      ),
     );
     _notifyChanged();
     final result = undo.record('已完成：${target.title}', () async {
@@ -108,7 +173,13 @@ class TodoStore {
         _subdir,
         StoredEntity(
           id: target.id,
-          fields: _fieldsOf(target.title, false, target.remindAt),
+          fields: _fieldsOf(
+            target.title,
+            false,
+            target.remindAt,
+            priority: target.priority,
+            tags: target.tags,
+          ),
         ),
       );
       _notifyChanged();
@@ -126,7 +197,13 @@ class TodoStore {
       _subdir,
       StoredEntity(
         id: target.id,
-        fields: _fieldsOf(target.title, target.done, remindAt),
+        fields: _fieldsOf(
+          target.title,
+          target.done,
+          remindAt,
+          priority: target.priority,
+          tags: target.tags,
+        ),
       ),
     );
     _notifyChanged();
@@ -149,7 +226,13 @@ class TodoStore {
         _subdir,
         StoredEntity(
           id: target.id,
-          fields: _fieldsOf(target.title, target.done, target.remindAt),
+          fields: _fieldsOf(
+            target.title,
+            target.done,
+            target.remindAt,
+            priority: target.priority,
+            tags: target.tags,
+          ),
         ),
       );
       _notifyChanged();

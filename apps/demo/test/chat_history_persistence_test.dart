@@ -27,16 +27,18 @@ void main() {
         of: find.byType(InputDialog),
         matching: find.byType(TextField),
       ),
-      '周五交周报',
+      '交周报',
     );
     await tester.pump();
     await tester.tap(find.text('确认'));
     await tester.pumpAndSettle();
-    expect(find.text('已添加：周五交周报'), findsOneWidget);
+    await tester.tap(find.text('确认')); // 捕获结果预览
+    await tester.pumpAndSettle();
+    expect(find.text('已添加：交周报'), findsOneWidget);
 
     // 等落盘的异步任务跑完 —— 历史已经真的写进 backend。
     await tester.pump(const Duration(milliseconds: 10));
-    expect(storage.lastWritten, contains('已添加：周五交周报'));
+    expect(storage.lastWritten, contains('已添加：交周报'));
 
     // 杀掉 app：整棵树拆掉（触发 dispose），再起一个全新实例。
     await tester.pumpWidget(const SizedBox.shrink());
@@ -44,7 +46,7 @@ void main() {
     await pumpDemoApp(tester, chatStorage: storage);
     await tester.pumpAndSettle();
 
-    expect(find.text('已添加：周五交周报'), findsOneWidget);
+    expect(find.text('已添加：交周报'), findsOneWidget);
   });
 
   test('FileStorageBackend：重启后文件里的历史能恢复', () async {
