@@ -1,4 +1,5 @@
 import 'app_version.dart';
+import 'update_banner_policy.dart';
 import 'update_check_policy.dart';
 import 'update_manifest.dart';
 import 'update_result.dart';
@@ -31,12 +32,14 @@ class UpdateChecker {
   final UpdateSource source;
   final UpdateStateStore stateStore;
   final UpdateCheckPolicy policy;
+  final UpdateBannerPolicy bannerPolicy;
   final int Function() nowMillis;
 
   UpdateChecker({
     required this.source,
     required this.stateStore,
     this.policy = const UpdateCheckPolicy(),
+    this.bannerPolicy = const UpdateBannerPolicy(),
     int Function()? nowMillis,
   }) : nowMillis =
             nowMillis ?? (() => DateTime.now().millisecondsSinceEpoch);
@@ -104,6 +107,27 @@ class UpdateChecker {
   Future<void> skip(String version) async {
     final state = await stateStore.load();
     await stateStore.save(state.copyWith(skippedVersion: version));
+  }
+
+  /// 用户关闭了应用内更新提示条：记录关闭时间，冷却期内同一版本不再显示。
+  Future<void> dismissBanner(String version) async {
+    final state = await stateStore.load();
+    await stateStore.save(
+      state.copyWith(
+        bannerDismissedVersion: version,
+        bannerDismissedAtMillis: nowMillis(),
+      ),
+    );
+  }
+
+  /// 这个版本现在该不该显示可关闭的更新提示条（冷却/时钟由 [bannerPolicy] 判）。
+  Future<bool> shouldShowBanner(String version) async {
+    final state = await stateStore.load();
+    return bannerPolicy.shouldShow(
+      state,
+      latestVersion: version,
+      nowMillis: nowMillis(),
+    );
   }
 
   bool _isThrottled(UpdateState state, int now) {

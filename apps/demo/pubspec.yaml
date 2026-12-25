@@ -41,6 +41,12 @@ dependencies:
   timezone: ^0.11.2
   # Web 端备份导出下载 / <input type=file> 选择文件用的浏览器 DOM 绑定。
   web: ^1.1.2
+  # 应用内评分（Android Play In-App Review / iOS SKStoreReviewController）。
+  in_app_review: ^2.0.12
+  # 分享 app 链接 / 文本（系统分享面板）。
+  share_plus: ^13.3.1
+  # 断网提示条：监听网络连通性（只做提示，不阻塞本地功能）。
+  connectivity_plus: ^7.3.2
 
 dev_dependencies:
   flutter_test:

@@ -19,7 +19,9 @@
 /// - 安全数值 / 文本：`SafeNumber` / `MarkdownPlainText` / `LocalizedSort` / `KitLog`
 /// - 通知：`AppNotification` / `NotificationStore`
 /// - 版本检查：`AppVersion` / `UpdateChecker` / `UpdateManifest` /
-///   `HttpUpdateSource` / `GitHubReleaseSource` / `MemoryUpdateStateStore`
+///   `HttpUpdateSource` / `GitHubReleaseSource` / `MemoryUpdateStateStore` /
+///   `UpdateBannerPolicy`
+/// - 增长小件：`RatingPromptPolicy` / `RatingPromptState` / `RatingPromptTracker`
 ///
 /// 注意：文件版实现（`FileEntityStore` / `FileStorageBackend` /
 /// `FileUpdateStateStore`）依赖 `dart:io`，不在此导出，桌面/移动端按需
@@ -59,6 +61,9 @@ export 'src/format/localized_sort.dart';
 export 'src/format/kit_log.dart';
 export 'src/deeplink/app_deep_link.dart';
 
+// 增长小件（纯逻辑 + 存储状态，平台能力由 app 层接线）。
+export 'src/growth/rating_prompt_policy.dart';
+
 // 通知（站内消息）。只有数据层：推送渠道是平台能力，归 app 层。
 export 'src/notification/notification.dart';
 export 'src/notification/reminder_schedule.dart';
@@ -75,6 +80,7 @@ export 'src/update/update_source.dart';
 export 'src/update/update_state.dart';
 export 'src/update/update_state_store.dart';
 export 'src/update/update_check_policy.dart';
+export 'src/update/update_banner_policy.dart';
 export 'src/update/update_checker.dart';
 export 'src/update/http_update_source.dart';
 export 'src/update/github_release_source.dart';

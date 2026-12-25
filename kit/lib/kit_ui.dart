@@ -41,6 +41,8 @@
 ///   `FeatureIntroSheet` / `FeatureIntroItem`（iOS 系统应用风格欢迎页：图标组 + 功能列表 + 胶囊继续）
 /// - 弹窗：`ConfirmDialog` / `SelectDialog` / `DeleteConfirmDialog` /
 ///   `InputDialog` / `LoadingDialog`
+/// - 更新提示：`UpdateDialog` / `UpdateBanner` / `UpdateRequiredPage`
+/// - 增长：`OfflineBanner`
 /// - 今日摘要：`TodayBriefCard`（所有入口共用 `todayBriefText` 这一句）
 /// - 写操作结果：`showUndoableResult`（文案与模型看到的是同一句）
 /// - agent：`ChatMessage` / `ChatMessageList` / `ChatStepsFold` / `ChatStepRow` /
@@ -114,6 +116,7 @@ export 'src/ui/components/liquid_glass.dart';
 export 'src/ui/components/menu.dart';
 export 'src/ui/components/motion.dart';
 export 'src/ui/components/notification_list.dart';
+export 'src/ui/components/offline_banner.dart';
 export 'src/ui/components/page_indicator.dart';
 export 'src/ui/components/paper_texture.dart';
 export 'src/ui/components/progress.dart';
@@ -128,6 +131,7 @@ export 'src/ui/components/today_brief_card.dart';
 export 'src/ui/components/toggle_row.dart';
 export 'src/ui/components/scroll_to_top.dart';
 export 'src/ui/components/undo_history.dart';
+export 'src/ui/components/update_banner.dart';
 export 'src/ui/components/update_dialog.dart';
 export 'src/ui/components/vibrancy_backdrop.dart';
 export 'src/ui/agent/chat_message.dart';

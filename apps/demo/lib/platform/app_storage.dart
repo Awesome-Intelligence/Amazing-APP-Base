@@ -21,6 +21,7 @@ class AppStorage {
     required this.chatHistory,
     required this.aiConsent,
     required this.reminders,
+    required this.ratingPrompt,
   });
 
   /// 待办实体（子目录 `todos/`）。
@@ -50,6 +51,9 @@ class AppStorage {
   /// 每日提醒计划（单文件，`ReminderSchedule` 序列化）。
   final kit.StorageBackend reminders;
 
+  /// 评分弹窗触发状态（单文件，`RatingPromptTracker` 读写）。
+  final kit.StorageBackend ratingPrompt;
+
   /// 内存实现：测试 / Web / 拿不到私有目录时的降级。
   factory AppStorage.memory() => AppStorage(
         todos: kit.MemoryEntityStore(const kit.JsonCodec()),
@@ -61,6 +65,7 @@ class AppStorage {
         chatHistory: kit.MemoryStorageBackend(),
         aiConsent: kit.MemoryStorageBackend(),
         reminders: kit.MemoryStorageBackend(),
+        ratingPrompt: kit.MemoryStorageBackend(),
       );
 }
 

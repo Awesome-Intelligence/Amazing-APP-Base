@@ -162,6 +162,7 @@ void main() {
         chatHistory: FileStorageBackend(p('chat-history.json')),
         aiConsent: FileStorageBackend(p('ai-consent.json')),
         reminders: FileStorageBackend(p('reminders.json')),
+        ratingPrompt: FileStorageBackend(p('rating-prompt.json')),
       );
     }
 

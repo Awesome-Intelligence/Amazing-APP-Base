@@ -29,5 +29,6 @@ Future<AppStorage> createAppStorage() async {
     chatHistory: FileStorageBackend(path('chat-history.json')),
     aiConsent: FileStorageBackend(path('ai-consent.json')),
     reminders: FileStorageBackend(path('reminders.json')),
+    ratingPrompt: FileStorageBackend(path('rating-prompt.json')),
   );
 }

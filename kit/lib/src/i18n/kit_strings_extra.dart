@@ -150,4 +150,96 @@ extension KitStringsExtra on KitStrings {
     if (identical(this, KitStrings.japanese)) return '次の予定 ';
     return '接下来 ';
   }
+
+  /// 评分弹窗：标题。
+  String get ratingPromptTitle {
+    if (identical(this, KitStrings.traditionalChinese)) return '喜歡這個應用嗎？';
+    if (identical(this, KitStrings.english)) return 'Enjoying the app?';
+    if (identical(this, KitStrings.japanese)) return 'このアプリは気に入りましたか？';
+    return '喜欢这个应用吗？';
+  }
+
+  /// 评分弹窗：正文。
+  String get ratingPromptMessage {
+    if (identical(this, KitStrings.traditionalChinese)) return '如果覺得有幫助，去商店給個好評吧。';
+    if (identical(this, KitStrings.english)) {
+      return 'If it has been useful, please rate it in the store.';
+    }
+    if (identical(this, KitStrings.japanese)) {
+      return '役に立ったら、ストアで評価をお願いします。';
+    }
+    return '如果觉得有用，去商店给个好评吧。';
+  }
+
+  /// 评分弹窗：去评分。
+  String get ratingPromptConfirm {
+    if (identical(this, KitStrings.traditionalChinese)) return '去評分';
+    if (identical(this, KitStrings.english)) return 'Rate now';
+    if (identical(this, KitStrings.japanese)) return '評価する';
+    return '去评分';
+  }
+
+  /// 评分弹窗：暂不。
+  String get ratingPromptDismiss {
+    if (identical(this, KitStrings.traditionalChinese)) return '暫不';
+    if (identical(this, KitStrings.english)) return 'Not now';
+    if (identical(this, KitStrings.japanese)) return '今はしない';
+    return '暂不';
+  }
+
+  /// 应用内更新提示条的文案。
+  String updateBannerMessage(String latestVersion) {
+    if (identical(this, KitStrings.traditionalChinese)) {
+      return '新版本 $latestVersion 可用';
+    }
+    if (identical(this, KitStrings.english)) {
+      return 'Version $latestVersion is available';
+    }
+    if (identical(this, KitStrings.japanese)) {
+      return '新しいバージョン $latestVersion が利用可能です';
+    }
+    return '新版本 $latestVersion 可用';
+  }
+
+  /// 断网提示条：本地优先，只提示不阻塞。
+  String get offlineBannerMessage {
+    if (identical(this, KitStrings.traditionalChinese)) {
+      return '目前離線，本地功能不受影響';
+    }
+    if (identical(this, KitStrings.english)) {
+      return 'You are offline. Local features still work.';
+    }
+    if (identical(this, KitStrings.japanese)) {
+      return 'オフラインです。ローカル機能はそのまま使えます。';
+    }
+    return '当前离线，本地功能不受影响';
+  }
+
+  /// 设置页：分享入口标题。
+  String get shareAppTitle {
+    if (identical(this, KitStrings.traditionalChinese)) return '分享給朋友';
+    if (identical(this, KitStrings.english)) return 'Share with friends';
+    if (identical(this, KitStrings.japanese)) return '友だちに共有';
+    return '分享给朋友';
+  }
+
+  /// 设置页：分享入口说明。
+  String get shareAppSubtitle {
+    if (identical(this, KitStrings.traditionalChinese)) return '把應用推薦給朋友';
+    if (identical(this, KitStrings.english)) return 'Recommend the app to a friend';
+    if (identical(this, KitStrings.japanese)) return 'アプリを友だちにすすめましょう';
+    return '把应用推荐给朋友';
+  }
+
+  /// 分享出去的那段文本（app 名与链接由 app 注入，底座不写死业务词汇）。
+  String shareAppMessage(String appName, String link) {
+    if (identical(this, KitStrings.traditionalChinese)) {
+      return '我在用「$appName」：$link';
+    }
+    if (identical(this, KitStrings.english)) return 'I am using $appName: $link';
+    if (identical(this, KitStrings.japanese)) {
+      return '「$appName」を使っています：$link';
+    }
+    return '我在用「$appName」：$link';
+  }
 }

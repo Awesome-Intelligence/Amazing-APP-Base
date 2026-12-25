@@ -6,6 +6,7 @@ import 'package:kit/kit.dart'
     show
         AppSettings,
         NotificationStore,
+        RatingPromptTracker,
         ReminderSchedule,
         SettingsStore,
         StorageBackend,
@@ -21,13 +22,17 @@ import 'deep_link_routes.dart';
 import 'demo_billing.dart';
 import 'demo_membership.dart';
 import 'demo_store.dart';
+import 'platform/app_review_service.dart';
 import 'platform/app_storage.dart';
 import 'platform/app_storage_factory.dart';
 import 'platform/backup_file_gateway.dart';
+import 'platform/connectivity_monitor.dart';
 import 'platform/local_notification_gateway.dart';
 import 'platform/notification_service.dart';
+import 'platform/offline_banner_host.dart';
 import 'platform/push_service.dart';
 import 'platform/reminder_schedule_store.dart';
+import 'platform/share_service.dart';
 import 'theme/ios26_app_shell.dart';
 import 'todo/todo_store.dart';
 
@@ -80,6 +85,10 @@ class DemoApp extends StatefulWidget {
     this.timezoneLocation,
     this.backupFiles,
     this.initialLocation,
+    this.ratingPrompt,
+    this.onRequestReview,
+    this.connectivity,
+    this.shareService,
   });
 
   /// 塞一个自己的 [DemoStore] 进来（测试断言设置变化时用）。
@@ -115,6 +124,18 @@ class DemoApp extends StatefulWidget {
   /// 测试要直接看某个页签时用它，省得先点一遍底栏。
   final String? initialLocation;
 
+  /// 测试注入的评分状态 tracker；null 时用 [storage] 里的落盘状态。
+  final RatingPromptTracker? ratingPrompt;
+
+  /// 测试注入的评分入口；null 时走 in_app_review。
+  final Future<void> Function()? onRequestReview;
+
+  /// 测试注入的断网状态监控；null 时监听 connectivity_plus。
+  final ConnectivityMonitor? connectivity;
+
+  /// 测试注入的分享实现；null 时走 share_plus。
+  final ShareService? shareService;
+
   @override
   State<DemoApp> createState() => _DemoAppState();
 }
@@ -131,6 +152,15 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
       createDemoBilling(onDispose: (d) => _disposeOwnedBilling = d);
   late final BackupFileGateway _backupFiles =
       widget.backupFiles ?? createBackupFileGateway();
+  late final RatingPromptTracker _ratingPrompt =
+      widget.ratingPrompt ??
+      RatingPromptTracker(backend: _storage.ratingPrompt);
+  late final ConnectivityMonitor _connectivity =
+      widget.connectivity ?? ConnectivityMonitor();
+  late final ShareService _shareService =
+      widget.shareService ?? const PlatformShareService();
+  late final Future<void> Function() _requestReview =
+      widget.onRequestReview ?? requestDemoReview;
   late final ReminderSchedule _schedule =
       widget.reminderSchedule ?? ReminderSchedule();
   late final NotificationService _notifications = NotificationService(
@@ -153,6 +183,9 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
     storage: _storage,
     backupFiles: _backupFiles,
     initialLocation: widget.initialLocation,
+    ratingPrompt: _ratingPrompt,
+    onRequestReview: _requestReview,
+    shareService: _shareService,
   );
 
   DemoStore _buildStore() => DemoStore(
@@ -194,6 +227,8 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
     );
     _store.addListener(_onStoreChanged);
     _restore();
+    unawaited(_ratingPrompt.load());
+    unawaited(_connectivity.start());
     unawaited(_store.reloadNotifications());
     unawaited(_push.start());
     // 首帧后再初始化通知插件：此时 router 已挂上树，冷启动点击能直接跳转；
@@ -210,6 +245,7 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
     _store.removeListener(_onStoreChanged);
     _notifications.dispose();
     if (widget.store == null) _store.dispose();
+    if (widget.connectivity == null) _connectivity.dispose();
     unawaited(_disposeOwnedBilling?.call());
     _push.dispose();
     _router.dispose();
@@ -267,6 +303,8 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
       title: '待办助手',
       settings: _store.settings,
       routerConfig: _router,
+      contentWrapper: (context, child) =>
+          OfflineBannerHost(monitor: _connectivity, child: child),
     );
   }
 }

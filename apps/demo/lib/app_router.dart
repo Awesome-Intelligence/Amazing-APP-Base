@@ -2,7 +2,11 @@ import 'dart:async';
 
 import 'package:go_router/go_router.dart';
 import 'package:kit/kit.dart'
-    show MemoryStorageBackend, ReminderSchedule, StorageBackend;
+    show
+        MemoryStorageBackend,
+        RatingPromptTracker,
+        ReminderSchedule,
+        StorageBackend;
 import 'package:kit/kit_ui.dart';
 import 'package:kit_agent/kit_agent.dart' show AgentRuntime;
 import 'package:kit_membership/membership.dart' show BillingProvider;
@@ -12,15 +16,18 @@ import 'catalog/catalog_page.dart';
 import 'demo_billing.dart';
 import 'demo_store.dart';
 import 'gallery/gallery_page.dart';
+import 'growth/rating_prompt_flow.dart';
 import 'home_shell.dart';
 import 'notifications/notification_page.dart';
 import 'onboarding/demo_onboarding.dart';
 import 'onboarding/onboarding_gate.dart';
+import 'platform/app_review_service.dart';
 import 'platform/app_storage.dart';
 import 'platform/backup_file_gateway.dart';
 import 'platform/local_notification_gateway.dart';
 import 'platform/notification_service.dart';
 import 'platform/reminder_schedule_store.dart';
+import 'platform/share_service.dart';
 import 'platform/update_gate.dart';
 import 'reminder/reminder_page.dart';
 import 'route_transition.dart';
@@ -56,10 +63,17 @@ GoRouter createDemoRouter(
   NotificationService? notificationService,
   AppStorage? storage,
   BackupFileGateway? backupFiles,
+  RatingPromptTracker? ratingPrompt,
+  Future<void> Function()? onRequestReview,
+  ShareService? shareService,
 }) {
   final effectiveStorage = storage ?? AppStorage.memory();
   final effectiveBilling = billing ?? createDemoBilling();
   final effectiveBackupFiles = backupFiles ?? createBackupFileGateway();
+  final effectiveRatingPrompt =
+      ratingPrompt ?? RatingPromptTracker(backend: effectiveStorage.ratingPrompt);
+  final effectiveRequestReview = onRequestReview ?? requestDemoReview;
+  final effectiveShareService = shareService ?? const PlatformShareService();
   final notifications =
       notificationService ??
       NotificationService(
@@ -118,6 +132,12 @@ GoRouter createDemoRouter(
                   billing: effectiveBilling,
                   agentRuntime: agentRuntime,
                   chatStorage: chatStorage,
+                  onTodoCompleted: () => maybePromptRating(
+                    context,
+                    tracker: effectiveRatingPrompt,
+                    version: appVersion,
+                    onRate: effectiveRequestReview,
+                  ),
                 ),
               ),
             ],
@@ -184,6 +204,7 @@ GoRouter createDemoRouter(
             storage: effectiveStorage,
             billing: effectiveBilling,
             files: effectiveBackupFiles,
+            shareService: effectiveShareService,
             onBackClick: () => context.pop(),
             onBackupRestored: () async {
               final loaded = await ReminderScheduleStore(

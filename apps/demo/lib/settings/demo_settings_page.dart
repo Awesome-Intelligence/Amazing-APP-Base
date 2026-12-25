@@ -13,6 +13,7 @@ import '../membership/upgrade_flow.dart';
 import '../onboarding/demo_onboarding.dart';
 import '../platform/app_storage.dart';
 import '../platform/backup_file_gateway.dart';
+import '../platform/share_service.dart';
 
 /// demo 的设置页：底座通用设置 + 数据备份 + 帮助。
 ///
@@ -30,6 +31,7 @@ class DemoSettingsPage extends StatefulWidget {
     required this.files,
     required this.onBackClick,
     this.onBackupRestored,
+    this.shareService,
   });
 
   final DemoStore store;
@@ -38,6 +40,9 @@ class DemoSettingsPage extends StatefulWidget {
   final BackupFileGateway files;
   final VoidCallback onBackClick;
   final Future<void> Function()? onBackupRestored;
+
+  /// 分享实现；null 时走 share_plus（测试可注入假实现）。
+  final ShareService? shareService;
 
   @override
   State<DemoSettingsPage> createState() => _DemoSettingsPageState();
@@ -49,6 +54,8 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
     storage: widget.storage,
   );
   late final StreamSubscription<Membership> _membershipSub;
+  late final ShareService _share =
+      widget.shareService ?? const PlatformShareService();
 
   DemoStore get store => widget.store;
 
@@ -167,6 +174,18 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
     );
   }
 
+  Future<void> _shareApp() async {
+    final strings = ui.KitStringsScope.of(context);
+    try {
+      await _share.shareText(
+        strings.shareAppMessage('待办助手', demoShareLink),
+        subject: strings.shareAppTitle,
+      );
+    } catch (e) {
+      if (mounted) _toast('${strings.operationFailed}：$e');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final canExport = store.membership.has('export');
@@ -222,6 +241,12 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
               title: '每日提醒',
               subtitle: '设置每天提醒查看待办的时间',
               onClick: () => context.push('/settings/reminders'),
+            ),
+            ui.AppSettingsRow(
+              icon: Icons.share_outlined,
+              title: strings.shareAppTitle,
+              subtitle: strings.shareAppSubtitle,
+              onClick: _shareApp,
             ),
           ],
         ),

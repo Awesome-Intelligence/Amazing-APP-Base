@@ -25,12 +25,16 @@ class Ios26AppShell extends StatelessWidget {
     required this.routerConfig,
     this.title = '',
     this.debugShowCheckedModeBanner = false,
+    this.contentWrapper,
   });
 
   final AppSettings settings;
   final RouterConfig<Object> routerConfig;
   final String title;
   final bool debugShowCheckedModeBanner;
+
+  /// 在主题/文案作用域内、Navigator 之上包一层（如断网提示条 host）。
+  final Widget Function(BuildContext context, Widget child)? contentWrapper;
 
   ThemeTokens _tokens(ThemeStyle style, bool isDark) =>
       tokensFor(style, isDark);
@@ -42,12 +46,13 @@ class Ios26AppShell extends StatelessWidget {
         ? AppLanguage.fromLocale(Localizations.localeOf(context))
         : settings.language;
     final tokens = _tokens(settings.themeStyle, isDark);
+    final content = _backdrop(tokens, child ?? const SizedBox.shrink());
     return KitTheme(
       tokens: tokens,
       reducedMotion: settings.reducedMotion,
       child: KitStringsScope(
         strings: KitStrings.forLanguage(effectiveLanguage),
-        child: _backdrop(tokens, child ?? const SizedBox.shrink()),
+        child: contentWrapper?.call(context, content) ?? content,
       ),
     );
   }

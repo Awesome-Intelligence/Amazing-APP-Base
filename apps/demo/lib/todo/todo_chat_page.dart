@@ -38,6 +38,7 @@ class TodoChatPage extends StatefulWidget {
     this.billing,
     this.agentRuntime,
     this.chatStorage,
+    this.onTodoCompleted,
   });
 
   /// 打开设置页。由外壳提供 —— 设置状态在 MaterialApp 之上，
@@ -71,6 +72,9 @@ class TodoChatPage extends StatefulWidget {
   /// 聊天记录落盘后端（由根注入：真机文件 / Web 内存）。
   /// null 时只留在内存里（测试与不关心持久化的场景）。
   final StorageBackend? chatStorage;
+
+  /// 成功完成一条待办后的回调（评分弹窗等增长流程；null = 不触发）。
+  final Future<void> Function()? onTodoCompleted;
 
   @override
   State<TodoChatPage> createState() => _TodoChatPageState();
@@ -353,6 +357,9 @@ class _TodoChatPageState extends State<TodoChatPage> {
     await _reloadTodos();
     if (!mounted || !result.canUndo) return;
     ui.showUndoableResult(context, result, store.undo);
+    // 只有真的完成了（不是重复完成）才算一次关键动作。
+    final onCompleted = widget.onTodoCompleted;
+    if (onCompleted != null) unawaited(onCompleted());
   }
 
   /// 设置 / 修改 / 取消单条待办的提醒时间。
