@@ -270,6 +270,8 @@ void main() {
       final files = _FakeBackupGateway()..importContent = raw;
       await _pumpSettings(tester, store: store, storage: storage, files: files);
 
+      await tester.ensureVisible(find.text('导入备份'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('导入备份'));
       await tester.pumpAndSettle();
       expect(files.pickCalls, 1);
@@ -291,6 +293,8 @@ void main() {
       final files = _FakeBackupGateway()..importContent = '{坏数据';
       await _pumpSettings(tester, store: store, storage: storage, files: files);
 
+      await tester.ensureVisible(find.text('导入备份'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('导入备份'));
       await tester.pumpAndSettle();
       expect(find.textContaining('导入失败'), findsOneWidget);

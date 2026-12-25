@@ -7,6 +7,7 @@ import 'package:kit/kit.dart' hide MemoryStorageBackend;
 import 'package:kit/kit_ui.dart' as ui;
 import 'package:kit_membership/membership.dart' hide StorageBackend;
 
+import '../ai/ai_availability.dart';
 import '../ai/ai_consent.dart';
 import '../capture/capture_preview_dialog.dart';
 import '../capture/todo_capture_parser.dart';
@@ -32,6 +33,7 @@ class TodoChatPage extends StatefulWidget {
     required this.todos,
     required this.membership,
     required this.aiConsent,
+    required this.aiAvailability,
     this.billing,
     this.agentRuntime,
     this.chatStorage,
@@ -55,6 +57,9 @@ class TodoChatPage extends StatefulWidget {
 
   /// AI 同意门（首次使用 AI 前弹窗；选择落盘）。
   final AiConsentController aiConsent;
+
+  /// AI 可用性统一口径：所有入口只读它，不自己判断某个信号。
+  final DemoAiAvailability aiAvailability;
 
   /// 测试注入的假商店；null 时用 [DemoBilling]（与 demo 商品目录对齐的假数据）。
   final BillingProvider? billing;
@@ -213,17 +218,34 @@ class _TodoChatPageState extends State<TodoChatPage> {
       ),
     );
     _consentDialogOpen = false;
-    widget.aiConsent.gate.resolve(agreed ?? false);
+    widget.aiConsent.resolve(agreed ?? false);
+  }
+
+  /// 入口不可用时给用户一个明确原因（文案走 KitStrings 四语言，入口本身不隐藏）。
+  void _showAiUnavailable(AiAvailabilityReason reason) {
+    final message = ui.KitStringsScope.of(context).aiUnavailableMessage(reason);
+    log.system(message);
   }
 
   Future<void> _send() async {
     final text = inputC.text.trim();
     if (text.isEmpty || _busy) return;
 
-    // 同意门：首次用 AI 前明示并征得同意；拒绝就不往下走（不扣额度、不调模型）。
-    final agreed = await widget.aiConsent.ensureConsent();
-    if (!agreed) {
-      log.system('需要同意后才能使用 AI 功能');
+    // 统一可用性口径：所有原因都从这里出，页面不再自己判断某一个信号。
+    var availability = widget.aiAvailability.current;
+    if (availability.reason == AiAvailabilityReason.consentRequired) {
+      // 首次用 AI 前明示并征得同意；拒绝就不往下走（不扣额度、不调模型）。
+      final agreed = await widget.aiConsent.ensureConsent();
+      if (!agreed) {
+        if (!mounted) return;
+        _showAiUnavailable(AiAvailabilityReason.consentRequired);
+        setState(() {});
+        return;
+      }
+      availability = widget.aiAvailability.current;
+    }
+    if (!availability.isAvailable) {
+      _showAiUnavailable(availability.reason);
       if (mounted) setState(() {});
       return;
     }

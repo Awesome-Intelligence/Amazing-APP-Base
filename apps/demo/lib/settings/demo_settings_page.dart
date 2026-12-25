@@ -55,12 +55,14 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
   void initState() {
     super.initState();
     store.addListener(_onChanged);
+    store.aiConsent.addListener(_onChanged);
     _membershipSub = store.membership.membership.listen((_) => _onChanged());
   }
 
   @override
   void dispose() {
     store.removeListener(_onChanged);
+    store.aiConsent.removeListener(_onChanged);
     unawaited(_membershipSub.cancel());
     super.dispose();
   }
@@ -166,6 +168,7 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
   @override
   Widget build(BuildContext context) {
     final canExport = store.membership.has('export');
+    final strings = ui.KitStringsScope.of(context);
     return ui.SettingsScreen(
       settings: store.settings,
       onSettingsChange: store.updateSettings,
@@ -173,6 +176,19 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
       canChangeThemeStyle: () => store.membership.has('themes'),
       onThemeStyleBlocked: _openUpgrade,
       extraSections: [
+        ui.SettingsSectionHeader(title: strings.aiSettingsSection),
+        ui.SettingsCard(
+          children: [
+            ui.ToggleRow(
+              icon: Icons.auto_awesome_outlined,
+              title: strings.aiAssistantTitle,
+              subtitle: strings.aiAssistantSubtitle,
+              isChecked: !store.aiConsent.userDisabled,
+              onCheckedChange: (enabled) =>
+                  store.aiConsent.setUserDisabled(!enabled),
+            ),
+          ],
+        ),
         const ui.SettingsSectionHeader(title: '数据'),
         ui.SettingsCard(
           children: [

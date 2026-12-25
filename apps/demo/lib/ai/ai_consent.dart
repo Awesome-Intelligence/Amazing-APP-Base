@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:kit/kit.dart' show StorageBackend;
 import 'package:kit_agent/kit_agent.dart';
 
@@ -28,7 +29,8 @@ class PersistedConsentStore {
       if (decoded is! Map) return;
       for (final entry in decoded.entries) {
         if (entry.value is bool) {
-          _values['${entry.key}'] = entry.value as bool;
+          // 读盘前内存里已经有写入时以内存为准（避免慢读盘把刚改的开关盖回去）。
+          _values.putIfAbsent('${entry.key}', () => entry.value as bool);
         }
       }
     } catch (_) {
@@ -56,28 +58,76 @@ class PersistedConsentStore {
 
 /// demo 对 `AIConsentGate` 的接线：加载落盘记录 + 转发同意/拒绝。
 ///
-/// UI 侧监听 [gate.presentationStream] 弹同意框，用户响应后调 `gate.resolve`；
+/// UI 侧监听 [gate.presentationStream] 弹同意框，用户响应后调 [resolve]；
 /// 首次使用 AI 前调 [ensureConsent]，已同意则直接放行、不弹框。
-class AiConsentController {
+///
+/// 同一个落盘文件还存着用户的 AI 总开关（`aiDisabled`），供
+/// `DemoAiAvailability` 作为「用户是否关闭」信号读取。
+class AiConsentController extends ChangeNotifier {
   AiConsentController(StorageBackend backend)
       : _store = PersistedConsentStore(backend) {
     gate = AIConsentGate(read: _store.read, write: _store.write);
+    // 启动就读盘：设置页 / 可用性状态不用等第一次发消息才看到落盘的开关。
+    unawaited(_loadAndNotify());
   }
 
   final PersistedConsentStore _store;
   late final AIConsentGate gate;
+  bool _disposed = false;
+
+  static const String _disabledKey = 'aiDisabled';
+
+  /// 用户是否在设置里关闭了 AI 功能。
+  bool get userDisabled => _store.read(_disabledKey) == true;
+
+  /// 设置页切换 AI 总开关（true = 关闭）。
+  void setUserDisabled(bool disabled) {
+    _store.write(_disabledKey, disabled);
+    _notify();
+  }
 
   /// 读盘后征求同意：已同意直接 true；未同意时由 UI 弹窗，返回用户选择。
   Future<bool> ensureConsent() async {
     await _store.load();
-    return gate.ensureConsent();
+    final result = await gate.ensureConsent();
+    _notify();
+    return result;
+  }
+
+  /// 用户响应同意弹窗（落盘 + 通知可用性状态刷新）。
+  void resolve(bool agreed) {
+    gate.resolve(agreed);
+    _notify();
+  }
+
+  /// 撤销同意（设置页关闭 AI 功能时调用）。
+  void revoke() {
+    gate.revoke();
+    _notify();
   }
 
   bool get hasConsented => gate.hasConsented;
 
-  Future<void> load() => _store.load();
+  Future<void> load() async {
+    await _store.load();
+    _notify();
+  }
 
   Future<void> flush() => _store.flush();
 
-  void dispose() => gate.dispose();
+  Future<void> _loadAndNotify() async {
+    await _store.load();
+    _notify();
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    gate.dispose();
+    super.dispose();
+  }
 }

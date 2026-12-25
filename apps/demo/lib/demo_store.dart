@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:kit/kit.dart';
 import 'package:kit_membership/membership.dart' as mship;
 
+import 'ai/ai_availability.dart';
 import 'ai/ai_consent.dart';
 import 'demo_membership.dart';
 import 'todo/todo_store.dart';
@@ -36,7 +37,9 @@ class DemoStore extends ChangeNotifier {
               platform: demoStorePlatform,
             ),
         aiConsent =
-            aiConsent ?? AiConsentController(MemoryStorageBackend());
+            aiConsent ?? AiConsentController(MemoryStorageBackend()) {
+    aiAvailability = DemoAiAvailability(consent: this.aiConsent);
+  }
 
   AppSettings _settings;
 
@@ -64,6 +67,9 @@ class DemoStore extends ChangeNotifier {
 
   /// AI 同意门（首次使用 AI 前弹窗，选择落盘）。
   final AiConsentController aiConsent;
+
+  /// AI 可用性统一口径：所有 AI 入口只读它，不各自判断。
+  late final DemoAiAvailability aiAvailability;
 
   List<AppNotification> _items = const [];
   int _unread = 0;
@@ -105,6 +111,7 @@ class DemoStore extends ChangeNotifier {
 
   @override
   void dispose() {
+    aiAvailability.dispose();
     membership.dispose();
     aiConsent.dispose();
     todos.dispose();

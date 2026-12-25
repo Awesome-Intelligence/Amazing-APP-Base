@@ -178,6 +178,11 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // 配置信号：注入假运行时（测试）或给了 API Key 才算「已配置」。
+    _store.aiAvailability.update(
+      configured: widget.agentRuntime != null ||
+          const String.fromEnvironment('ANTHROPIC_API_KEY').isNotEmpty,
+    );
     _store.addListener(_onStoreChanged);
     _restore();
     unawaited(_store.reloadNotifications());

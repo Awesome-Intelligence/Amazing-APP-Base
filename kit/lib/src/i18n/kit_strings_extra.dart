@@ -1,3 +1,5 @@
+import 'package:kit_agent/kit_agent.dart' show AiAvailabilityReason;
+
 import 'kit_strings.dart';
 
 /// 新增文案放在扩展里，不往 `kit_strings.dart` 塞行。
@@ -53,6 +55,84 @@ extension KitStringsExtra on KitStrings {
   String get briefListSeparator {
     if (identical(this, KitStrings.english)) return ', ';
     return '、';
+  }
+
+  /// 设置页的 AI 分组标题（四种语言都写 AI，仍走 strings 免得以后某语言要改）。
+  String get aiSettingsSection => 'AI';
+
+  /// 设置页：AI 功能开关标题。
+  String get aiAssistantTitle {
+    if (identical(this, KitStrings.traditionalChinese)) return 'AI 助理';
+    if (identical(this, KitStrings.english)) return 'AI assistant';
+    if (identical(this, KitStrings.japanese)) return 'AI アシスタント';
+    return 'AI 助手';
+  }
+
+  /// 设置页：AI 功能开关说明。
+  String get aiAssistantSubtitle {
+    if (identical(this, KitStrings.traditionalChinese)) return '關閉後所有 AI 入口仍然顯示，但不可用';
+    if (identical(this, KitStrings.english)) return 'When off, AI entries stay visible but unavailable';
+    if (identical(this, KitStrings.japanese)) return 'オフにしても AI の入口は表示されますが利用できません';
+    return '关闭后 AI 入口仍会显示，但不可用';
+  }
+
+  /// AI 不可用时给用户的明确原因（入口始终展示，点击时给出）。
+  String aiUnavailableMessage(AiAvailabilityReason reason) {
+    final hant = identical(this, KitStrings.traditionalChinese);
+    final en = identical(this, KitStrings.english);
+    final ja = identical(this, KitStrings.japanese);
+    return switch (reason) {
+      AiAvailabilityReason.regionUnavailable => hant
+          ? '目前地區暫不支援 AI 功能'
+          : en
+              ? 'AI is not available in your region.'
+              : ja
+                  ? '現在の地域では AI を利用できません。'
+                  : '当前地区暂不支持 AI 功能',
+      AiAvailabilityReason.remotelyDisabled => hant
+          ? 'AI 服務暫時停用，請稍後再試'
+          : en
+              ? 'AI service is temporarily disabled. Please try again later.'
+              : ja
+                  ? 'AI サービスは一時的に停止しています。しばらくしてからお試しください。'
+                  : 'AI 服务暂时停用，请稍后再试',
+      AiAvailabilityReason.userDisabled => hant
+          ? '你已關閉 AI 功能，可在設定中重新開啟'
+          : en
+              ? 'AI is turned off. You can turn it back on in Settings.'
+              : ja
+                  ? 'AI 機能はオフになっています。設定からオンに戻せます。'
+                  : '你已关闭 AI 功能，可在设置中重新开启',
+      AiAvailabilityReason.deviceUnsupported => hant
+          ? '目前裝置不支援 AI 功能'
+          : en
+              ? 'This device does not support AI.'
+              : ja
+                  ? 'このデバイスは AI に対応していません。'
+                  : '当前设备不支持 AI 功能',
+      AiAvailabilityReason.modelNotReady => hant
+          ? 'AI 模型尚未就緒，請稍後再試'
+          : en
+              ? 'The AI model is not ready yet. Please try again later.'
+              : ja
+                  ? 'AI モデルの準備ができていません。しばらくしてからお試しください。'
+                  : 'AI 模型尚未就绪，请稍后再试',
+      AiAvailabilityReason.notConfigured => hant
+          ? 'AI 尚未設定，請先填寫 API Key'
+          : en
+              ? 'AI is not configured yet. Please add an API key first.'
+              : ja
+                  ? 'AI がまだ設定されていません。先に API キーを入力してください。'
+                  : 'AI 尚未配置，请先填写 API Key',
+      AiAvailabilityReason.consentRequired => hant
+          ? '需要同意後才能使用 AI 功能'
+          : en
+              ? 'Please agree to use AI features first.'
+              : ja
+                  ? 'AI 機能を使うには同意が必要です。'
+                  : '需要同意后才能使用 AI 功能',
+      AiAvailabilityReason.available => '',
+    };
   }
 
   /// 今日摘要：「现在」段落的标签（自带冒号）。

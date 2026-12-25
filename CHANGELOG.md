@@ -6,6 +6,16 @@
 ## [未发布]
 
 ### 新增
+- **批次 C1：AI 可用性统一口径（2026-12-25）** ——
+  1. **`AiAvailability`**（kit-agent，纯 Dart）：输入地区允许 / 远程关停 /
+     用户关闭 / 设备支持 / 模型就绪 / 已配置 / 已同意七个信号，按固定优先级
+     （合规类最前，理由写在代码注释）输出唯一原因枚举；kit 文案层补四语言
+     不可用原因与设置页 AI 开关文案。
+  2. **demo AI 接线**：`DemoAiAvailability` 统一读可用性状态，设置页加 AI 总开关
+     （落盘到 `ai-consent.json`）；所有 AI 入口始终展示，不可用时点发送明确提示原因
+     （替换页面内自判），同意门与额度扣减仍在其后。
+  3. **测试**：`AiAvailability` 优先级矩阵 / 全可用 / 每原因一例；demo 入口
+     始终展示、设置开关落盘、四语言原因文案。
 - **批次 B：备份导出/导入 + 权益真锁定；一句话转待办走捕获管线（2026-12-25）** ——
   1. **kit 通用备份**：`BackupEnvelope` / `BackupCodec` / `BackupService`
      （版本化 JSON 信封：formatVersion / exportedAt / appId / app 注册的数据域

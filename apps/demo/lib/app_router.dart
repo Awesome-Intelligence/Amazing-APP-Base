@@ -96,6 +96,7 @@ GoRouter createDemoRouter(
                   todos: store.todos,
                   membership: store.membership,
                   aiConsent: store.aiConsent,
+                  aiAvailability: store.aiAvailability,
                   billing: effectiveBilling,
                   agentRuntime: agentRuntime,
                   chatStorage: chatStorage,
