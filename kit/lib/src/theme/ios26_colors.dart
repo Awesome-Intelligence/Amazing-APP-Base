@@ -70,6 +70,23 @@ abstract final class Ios26Colors {
   /// 发丝分隔线（`rgba(60,60,67,0.12)` 的近似实色 / 深色的 `systemGray3` 调淡）。
   static const Color separatorLight = Color(0xFFE5E5EA);
   static const Color separatorDark = Color(0xFF38383A);
+
+  // ── 高对比 / 文本可读变体 ────────────────────────────────────
+  // HIG「Color」要求：正文级文字对比度 ≥4.5:1，并在 Increase Contrast 下
+  // 提供差异显著更强的变体。systemBlue `#007AFF` 在白底只有 4.02:1、systemRed
+  // `#FF3B30` 在白底只有 3.55:1，适合图标与 ≥17pt 按钮字，不适合 13~15pt 小字。
+  /// 文字级系统蓝（浅色底上 ≥5.1:1），用于小号链接/蓝色标签文字。
+  static const Color blueTextLight = Color(0xFF0062CE);
+
+  /// 文字级系统红（白底 5.78:1、在 `#E5E5EA` 灰胶囊上 4.60:1），用于错误提示与破坏性标签。
+  static const Color redTextLight = Color(0xFFCE0013);
+
+  /// 深色模式文字级系统红（在 `#3A3A3E` 深灰胶囊上 4.55:1）。
+  static const Color redTextDark = Color(0xFFFF7D74);
+
+  /// Increase Contrast 下的强调蓝（浅底深饱和、深底高亮蓝）。
+  static const Color blueHighContrastLight = Color(0xFF0040DD);
+  static const Color blueHighContrastDark = Color(0xFF5EB0FF);
 }
 
 const ColorScheme ios26LightColorScheme = ColorScheme(
@@ -86,7 +103,7 @@ const ColorScheme ios26LightColorScheme = ColorScheme(
   onTertiary: Color(0xFF00232B),
   tertiaryContainer: Color(0xFFDFF6FA),
   onTertiaryContainer: Color(0xFF00363F),
-  error: Ios26Colors.redLight,
+  error: Ios26Colors.redTextLight,
   onError: Color(0xFFFFFFFF),
   errorContainer: Color(0xFFFFE5E3),
   onErrorContainer: Color(0xFF7A0B05),
@@ -124,7 +141,7 @@ const ColorScheme ios26DarkColorScheme = ColorScheme(
   tertiaryContainer: Color(0xFF00363F),
   onTertiaryContainer: Color(0xFFB2ECFF),
   error: Ios26Colors.redDark,
-  onError: Color(0xFFFFFFFF),
+  onError: Color(0xFF2B0503),
   errorContainer: Color(0xFF4A1A16),
   onErrorContainer: Color(0xFFFFD9D4),
   surface: Ios26Colors.cardDark,
@@ -205,3 +222,123 @@ const Map<String, Color> ios26DarkTagColors = <String, Color>{
   'clay': Color(0xFFFF9F0A),
   'slate': Color(0xFF64D2FF),
 };
+
+// ── Increase Contrast（系统「增强对比度」）色板 ─────────────────
+// 参考 HIG「Color → Make sure all your app's colors work well in light, dark,
+// and increased contrast contexts」：强调色更深/更亮、次要标签更黑/更白、
+// 描边与分隔线更实，保证文字与控件边界在强光/弱光下仍有 ≥4.5:1 对比。
+const ColorScheme ios26LightHighContrastColorScheme = ColorScheme(
+  brightness: Brightness.light,
+  primary: Ios26Colors.blueHighContrastLight,
+  onPrimary: Color(0xFFFFFFFF),
+  primaryContainer: Color(0xFFD6E6FF),
+  onPrimaryContainer: Color(0xFF001B4D),
+  secondary: Color(0xFF3A39B8),
+  onSecondary: Color(0xFFFFFFFF),
+  secondaryContainer: Color(0xFFE3E2FF),
+  onSecondaryContainer: Color(0xFF100F40),
+  tertiary: Color(0xFF007D91),
+  onTertiary: Color(0xFFFFFFFF),
+  tertiaryContainer: Color(0xFFCFF2F7),
+  onTertiaryContainer: Color(0xFF002229),
+  error: Color(0xFFB0000E),
+  onError: Color(0xFFFFFFFF),
+  errorContainer: Color(0xFFFFDAD6),
+  onErrorContainer: Color(0xFF410004),
+  surface: Ios26Colors.cardLight,
+  onSurface: Color(0xFF000000),
+  onSurfaceVariant: Color(0xFF3F3F44),
+  surfaceDim: Color(0xFFD1D1D6),
+  surfaceBright: Color(0xFFFFFFFF),
+  surfaceContainerLowest: Color(0xFFFFFFFF),
+  surfaceContainerLow: Color(0xFFF5F5F7),
+  surfaceContainer: Color(0xFFFFFFFF),
+  surfaceContainerHigh: Ios26Colors.backgroundLight,
+  surfaceContainerHighest: Color(0xFFE5E5EA),
+  outline: Color(0xFF6C6C70),
+  outlineVariant: Color(0xFF8E8E93),
+  scrim: Color(0x8C000000),
+  inverseSurface: Ios26Colors.gray6Dark,
+  inversePrimary: Ios26Colors.blueHighContrastDark,
+  surfaceTint: Ios26Colors.blueHighContrastLight,
+  onInverseSurface: Color(0xFFFFFFFF),
+);
+
+const ColorScheme ios26DarkHighContrastColorScheme = ColorScheme(
+  brightness: Brightness.dark,
+  primary: Ios26Colors.blueHighContrastDark,
+  onPrimary: Color(0xFF00162E),
+  primaryContainer: Color(0xFF004B99),
+  onPrimaryContainer: Color(0xFFFFFFFF),
+  secondary: Color(0xFF9D9CFF),
+  onSecondary: Color(0xFF0D0C38),
+  secondaryContainer: Color(0xFF3B397F),
+  onSecondaryContainer: Color(0xFFFFFFFF),
+  tertiary: Color(0xFF7CE3F5),
+  onTertiary: Color(0xFF001A20),
+  tertiaryContainer: Color(0xFF005563),
+  onTertiaryContainer: Color(0xFFFFFFFF),
+  error: Color(0xFFFF6961),
+  onError: Color(0xFF2B0002),
+  errorContainer: Color(0xFF6B201B),
+  onErrorContainer: Color(0xFFFFFFFF),
+  surface: Ios26Colors.cardDark,
+  onSurface: Color(0xFFFFFFFF),
+  onSurfaceVariant: Color(0xFFD1D1D6),
+  surfaceDim: Color(0xFF000000),
+  surfaceBright: Color(0xFF3A3A3C),
+  surfaceContainerLowest: Color(0xFF000000),
+  surfaceContainerLow: Color(0xFF141416),
+  surfaceContainer: Ios26Colors.cardDark,
+  surfaceContainerHigh: Ios26Colors.elevatedDark,
+  surfaceContainerHighest: Ios26Colors.gray3Dark,
+  outline: Color(0xFFAEAEB2),
+  outlineVariant: Color(0xFF8E8E93),
+  scrim: Color(0xB3000000),
+  inverseSurface: Color(0xFFF2F2F7),
+  inversePrimary: Ios26Colors.blueHighContrastLight,
+  surfaceTint: Ios26Colors.blueHighContrastDark,
+  onInverseSurface: Color(0xFF000000),
+);
+
+const ColorSchemeExtras ios26LightHighContrastExtras = ColorSchemeExtras(
+  background: Ios26Colors.backgroundLight,
+  onBackground: Color(0xFF000000),
+  surfaceVariant: Color(0x2E767680),
+);
+
+const ColorSchemeExtras ios26DarkHighContrastExtras = ColorSchemeExtras(
+  background: Ios26Colors.backgroundDark,
+  onBackground: Color(0xFFFFFFFF),
+  surfaceVariant: Color(0x52EBEBF5),
+);
+
+const ExtendedColors ios26LightHighContrastExtended = ExtendedColors(
+  success: Color(0xFF14662A),
+  onSuccess: Color(0xFFFFFFFF),
+  successContainer: Color(0xFFD2F0DA),
+  onSuccessContainer: Color(0xFF052B11),
+  warning: Color(0xFF7A4500),
+  onWarning: Color(0xFFFFFFFF),
+  warningContainer: Color(0xFFFFE6BD),
+  onWarningContainer: Color(0xFF3D2200),
+  aiAccent: Color(0xFF3F3DC0),
+  aiContainer: Color(0xFFE3E2FF),
+  onAiContainer: Color(0xFF141254),
+  star: Color(0xFF7A5C00),
+);
+
+const ExtendedColors ios26DarkHighContrastExtended = ExtendedColors(
+  success: Color(0xFF4BE075),
+  onSuccess: Color(0xFF001A08),
+  successContainer: Color(0xFF215530),
+  onSuccessContainer: Color(0xFFFFFFFF),
+  warning: Color(0xFFFFB340),
+  onWarning: Color(0xFF241300),
+  warningContainer: Color(0xFF633F0B),
+  onWarningContainer: Color(0xFFFFFFFF),
+  aiAccent: Color(0xFFA5A4FF),
+  aiContainer: Color(0xFF34327A),
+  onAiContainer: Color(0xFFFFFFFF),
+  star: Color(0xFFFFE14D),
+);

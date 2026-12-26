@@ -1,0 +1,116 @@
+import 'dart:ui' show ImageFilter;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../theme/kit_theme.dart';
+
+/// iOS 26 滚动边缘效果（Scroll Edge Effect，`soft` / `hard` 两种观感）。
+///
+/// HIG「Layout / Toolbars」明确规定：不要在导航栏/工具栏下方铺一条实色或半透明的
+/// 自定义背景条，而应使用 scroll edge effect —— 只在**靠近栏边缘的固定高度内**做
+/// 渐进模糊/渐隐，让列表内容延伸到玻璃栏下方透出折射，同时在经过栏区域时保持可读。
+///
+/// 使用方式：把本组件放在 `Stack` 顶层（页头栏下缘或底部工具栏上缘），配合列表的
+/// `padding.top`（静态初始位置不与玻璃重叠，滚动后内容从玻璃下方穿过）。
+class ScrollEdgeEffect extends StatelessWidget {
+  const ScrollEdgeEffect({
+    super.key,
+    this.height = 28,
+    this.edge = AxisDirection.up,
+    this.visible = true,
+    this.hard = false,
+  });
+
+  /// 边缘效果带的高度（只覆盖栏边缘向下/向上的一小段，不做整条毛玻璃）。
+  final double height;
+
+  /// 效果朝哪个方向延伸：`AxisDirection.up` 表示从页头下缘向下渐隐，
+  /// `AxisDirection.down` 表示从底部工具栏上缘向上渐隐。
+  final AxisDirection edge;
+
+  /// 是否显示（通常在列表已滚离顶部、内容进入栏区域时才显现）。
+  final bool visible;
+
+  /// `true` 为 hard（边界更清晰、底雾更浓），`false` 为 soft（柔和渐隐）。
+  final bool hard;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KitTheme.of(context);
+    final reduceTrans = reduceTransparencyOf(context);
+    if (!visible) return const SizedBox.shrink();
+
+    final bg = tokens.extras.background;
+    final begin = Alignment(0, edge == AxisDirection.up ? -1 : 1);
+    final end = Alignment(0, edge == AxisDirection.up ? 1 : -1);
+    final fogColors = reduceTrans
+        ? [
+            bg.withValues(alpha: 0.95),
+            bg.withValues(alpha: hard ? 0.9 : 0.75),
+            bg.withValues(alpha: 0),
+          ]
+        : [
+            bg.withValues(alpha: tokens.isDark ? 0.78 : 0.72),
+            bg.withValues(alpha: hard ? 0.55 : 0.30),
+            bg.withValues(alpha: 0),
+          ];
+
+    return IgnorePointer(
+      child: SizedBox(
+        height: height,
+        width: double.infinity,
+        child: reduceTrans
+            ? DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: begin,
+                    end: end,
+                    colors: fogColors,
+                  ),
+                ),
+              )
+            : Stack(
+                fit: StackFit.expand,
+                children: [
+                  // 渐进模糊：用 ShaderMask 给 BackdropFilter 套上羽化遮罩，
+                  // 只有靠近栏边缘处模糊最强，向下迅速淡出，避免整条毛玻璃长条。
+                  ShaderMask(
+                    blendMode: BlendMode.dstIn,
+                    shaderCallback: (rect) =>
+                        LinearGradient(
+                          begin: begin,
+                          end: end,
+                          colors: const [
+                            Colors.white,
+                            Colors.white70,
+                            Colors.transparent,
+                          ],
+                          stops: hard ? const [0, 0.55, 1] : const [0, 0.22, 1],
+                        ).createShader(
+                          Rect.fromLTWH(
+                            0,
+                            0,
+                            rect.width == 0 ? 1 : rect.width,
+                            rect.height,
+                          ),
+                        ),
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: begin,
+                        end: end,
+                        colors: fogColors,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}

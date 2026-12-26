@@ -153,6 +153,10 @@ extension KitStringsExtra on KitStrings {
   }
 
   /// 评分弹窗：标题。
+  ///
+  /// 已废弃：Google Play 明确禁止在系统评分卡前问「你喜欢这个应用吗」类预询问问题，
+  /// 自动引导应直接调系统评分接口，不再弹自定义预询问对话框。
+  @Deprecated('Google Play 禁止在系统评分卡前做预询问；自动引导请直接调系统评分')
   String get ratingPromptTitle {
     if (identical(this, KitStrings.traditionalChinese)) return '喜歡這個應用嗎？';
     if (identical(this, KitStrings.english)) return 'Enjoying the app?';
@@ -161,6 +165,7 @@ extension KitStringsExtra on KitStrings {
   }
 
   /// 评分弹窗：正文。
+  @Deprecated('Google Play 禁止在系统评分卡前做预询问；自动引导请直接调系统评分')
   String get ratingPromptMessage {
     if (identical(this, KitStrings.traditionalChinese)) return '如果覺得有幫助，去商店給個好評吧。';
     if (identical(this, KitStrings.english)) {
@@ -173,6 +178,7 @@ extension KitStringsExtra on KitStrings {
   }
 
   /// 评分弹窗：去评分。
+  @Deprecated('不要用按钮触发系统评分 API；手动入口请直接跳商店评价页')
   String get ratingPromptConfirm {
     if (identical(this, KitStrings.traditionalChinese)) return '去評分';
     if (identical(this, KitStrings.english)) return 'Rate now';
@@ -181,11 +187,48 @@ extension KitStringsExtra on KitStrings {
   }
 
   /// 评分弹窗：暂不。
+  @Deprecated('自动引导不再弹自定义预询问对话框')
   String get ratingPromptDismiss {
     if (identical(this, KitStrings.traditionalChinese)) return '暫不';
     if (identical(this, KitStrings.english)) return 'Not now';
     if (identical(this, KitStrings.japanese)) return '今はしない';
     return '暂不';
+  }
+
+  /// 设置页常驻入口：去商店评价。
+  String get rateAppTitle {
+    if (identical(this, KitStrings.traditionalChinese)) return '去商店評價';
+    if (identical(this, KitStrings.english)) return 'Rate in store';
+    if (identical(this, KitStrings.japanese)) return 'ストアで評価';
+    return '去商店评价';
+  }
+
+  /// 设置页常驻入口说明。
+  String get rateAppSubtitle {
+    if (identical(this, KitStrings.traditionalChinese)) {
+      return '如果對你有幫助，歡迎在商店留下評分或評論';
+    }
+    if (identical(this, KitStrings.english)) {
+      return 'If the app helps you, leave a rating or review';
+    }
+    if (identical(this, KitStrings.japanese)) {
+      return '役に立ったら、ストアで評価やレビューをお願いします';
+    }
+    return '如果对你有帮助，欢迎在商店留下评分或评论';
+  }
+
+  /// 商店页打不开时的提示。
+  String get ratingStoreOpenFailed {
+    if (identical(this, KitStrings.traditionalChinese)) {
+      return '暫時打不開商店頁面，請稍後再試';
+    }
+    if (identical(this, KitStrings.english)) {
+      return "Couldn't open the store page. Please try again later.";
+    }
+    if (identical(this, KitStrings.japanese)) {
+      return 'ストアページを開けませんでした。しばらくしてからお試しください';
+    }
+    return '暂时打不开商店页面，请稍后再试';
   }
 
   /// 应用内更新提示条的文案。
@@ -290,5 +333,21 @@ extension KitStringsExtra on KitStrings {
                   ? '起動が完了しませんでした。もう一度お試しください。失敗が続く場合は、時間をおいて再度開いてください。'
                   : '启动没有成功完成。可以再试一次；如果一直失败，请稍后再打开。',
     };
+  }
+
+  /// 自适应侧栏：收起为窄图标栏的提示。
+  String get navCollapseSidebar {
+    if (identical(this, KitStrings.traditionalChinese)) return '收起側邊欄';
+    if (identical(this, KitStrings.english)) return 'Collapse sidebar';
+    if (identical(this, KitStrings.japanese)) return 'サイドバーを折りたたむ';
+    return '收起侧栏';
+  }
+
+  /// 自适应侧栏：从窄图标栏展开的提示。
+  String get navExpandSidebar {
+    if (identical(this, KitStrings.traditionalChinese)) return '展開側邊欄';
+    if (identical(this, KitStrings.english)) return 'Expand sidebar';
+    if (identical(this, KitStrings.japanese)) return 'サイドバーを展開';
+    return '展开侧栏';
   }
 }

@@ -1,0 +1,357 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../settings/theme_enums.dart';
+import '../../theme/kit_theme.dart';
+import '../components/bottom_navigation.dart';
+import 'kit_push_sidebar.dart';
+import 'kit_sidebar.dart';
+
+/// 窄屏（宽度 `< breakpoint`）下侧边栏的呈现方式。
+enum KitNarrowSidebarMode {
+  /// 窄屏只有底栏，不提供侧栏（默认，向后兼容）。
+  none,
+
+  /// 覆盖式抽屉：从左侧浮在页面之上拉出，带遮罩（`Scaffold.drawer`）。
+  drawer,
+
+  /// 推挤式侧栏：侧栏滑入并把当前页面整体往右顶开，点击右侧露出内容收起。
+  push,
+}
+
+/// 自适应导航外壳：窄屏用底部标签栏，宽屏用常驻侧边栏（可折叠成窄 Rail）。
+///
+/// 设计取舍（都是为了让下游 fork 不用改底座）：
+/// - **不内置路由**：只给 `selectedIndex` + `onDestinationSelected` 回调，与
+///   [AppBottomNavigation] 同语义（再点当前项也会回调）。go_router 用户直接接
+///   `StatefulNavigationShell.goBranch`，其它路由方案也能接。
+/// - **侧栏与底栏共用一份 [destinations]**：分组在底栏忽略；底部固定操作
+///   [sidebarFooterActions] 只出现在侧栏，不挤占手机底栏那宝贵的 3~5 个位置。
+/// - **折叠状态只由 [collapsed] / 内部状态决定**，断点只决定「侧栏 vs 底栏」：
+///   断点去抢用户的折叠选择，就会出现「手动展开后被窗口微调整又折回去」的经典打架。
+///
+/// 键盘快捷键（仅宽屏侧栏态生效）：
+/// - `Cmd/Ctrl + B`：切换折叠（[collapsible] 为 true 时）；
+/// - `Cmd/Ctrl + 1..9`：选中第 1~9 个目的地（[enableNumberShortcuts] 控制）。
+/// 输入框聚焦时不响应 —— `Cmd+B` 在文本编辑里通常是加粗，不能抢。
+class KitAdaptiveShell extends StatefulWidget {
+  const KitAdaptiveShell({
+    super.key,
+    required this.destinations,
+    required this.selectedIndex,
+    required this.onDestinationSelected,
+    required this.body,
+    this.breakpoint = defaultBreakpoint,
+    this.collapsible = true,
+    this.collapsed,
+    this.initialCollapsed = false,
+    this.onCollapsedChanged,
+    this.sidebarHeader,
+    this.sidebarCollapsedHeader,
+    this.sidebarFooter,
+    this.sidebarFooterActions = const [],
+    this.sidebarExpandedWidth = KitSidebar.defaultExpandedWidth,
+    this.sidebarCollapsedWidth = KitSidebar.defaultCollapsedWidth,
+    this.extendBody,
+    this.floatingActionButton,
+    this.floatingActionButtonLocation,
+    this.backgroundColor,
+    this.enableNumberShortcuts = true,
+    this.scaffoldKey,
+    this.narrowSidebarMode = KitNarrowSidebarMode.none,
+    this.sidebarController,
+  });
+
+  /// M3 expanded 窗口宽度起点（840）：手机竖屏与大横屏手机（<840）走底栏，
+  /// 平板与桌面走侧栏。
+  static const double defaultBreakpoint = 840;
+
+  final List<KitNavDestination> destinations;
+  final int selectedIndex;
+  final ValueChanged<int> onDestinationSelected;
+  final Widget body;
+
+  /// 宽度 `>= breakpoint` 时显示侧边栏，否则显示底部标签栏。
+  final double breakpoint;
+
+  /// 宽屏侧栏是否允许折叠为窄 Rail（含折叠按钮与 `Cmd/Ctrl+B`）。
+  final bool collapsible;
+
+  /// 受控折叠状态；null 时由外壳内部管理（初值取 [initialCollapsed]）。
+  final bool? collapsed;
+  final bool initialCollapsed;
+  final ValueChanged<bool>? onCollapsedChanged;
+
+  final Widget? sidebarHeader;
+  final Widget? sidebarCollapsedHeader;
+  final Widget? sidebarFooter;
+  final List<KitSidebarAction> sidebarFooterActions;
+  final double sidebarExpandedWidth;
+  final double sidebarCollapsedWidth;
+
+  /// 是否让内容延伸到底栏下方（iOS 26 玻璃标签栏需要）。null 时按 ios26 自动决定。
+  final bool? extendBody;
+
+  final Widget? floatingActionButton;
+  final FloatingActionButtonLocation? floatingActionButtonLocation;
+  final Color? backgroundColor;
+
+  /// 是否启用 `Cmd/Ctrl + 1..9` 切换目的地。
+  final bool enableNumberShortcuts;
+
+  /// 内部 `Scaffold` 的 key；[narrowSidebarMode] 为 `drawer` 时，可通过
+  /// `scaffoldKey.currentState?.openDrawer()` 打开抽屉。
+  final GlobalKey<ScaffoldState>? scaffoldKey;
+
+  /// 窄屏下侧边栏呈现方式：无侧栏 / 覆盖式抽屉 / 推挤式侧栏。
+  final KitNarrowSidebarMode narrowSidebarMode;
+
+  /// 窄屏侧栏（尤其 `push` 模式）的外部开关控制器；用 `open()` / `close()` /
+  /// `toggle()` 驱动。不传时内部自建并在销毁时释放。抽屉模式下的选中回调
+  /// 也会先关抽屉再回调，无需外部手动 close。
+  final KitSidebarController? sidebarController;
+
+  @override
+  State<KitAdaptiveShell> createState() => _KitAdaptiveShellState();
+}
+
+class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
+  bool _internalCollapsed = false;
+  KitSidebarController? _internalSidebarController;
+
+  KitSidebarController get _sidebarController =>
+      widget.sidebarController ??
+      (_internalSidebarController ??= KitSidebarController());
+
+  @override
+  void initState() {
+    super.initState();
+    _internalCollapsed = widget.initialCollapsed;
+    HardwareKeyboard.instance.addHandler(_onKeyEvent);
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onKeyEvent);
+    _internalSidebarController?.dispose();
+    super.dispose();
+  }
+
+  bool get _isCollapsed => widget.collapsed ?? _internalCollapsed;
+
+  void _setCollapsed(bool value) {
+    if (widget.collapsed == null && _internalCollapsed != value) {
+      setState(() => _internalCollapsed = value);
+    }
+    widget.onCollapsedChanged?.call(value);
+  }
+
+  bool _onKeyEvent(KeyEvent event) {
+    // 用全局键盘流而不是 CallbackShortcuts：点完页面空白处后焦点常常落在
+    // Navigator 根节点上，焦点链冒泡根本到不了侧栏子树，快捷键会「时灵时不灵」。
+    if (!mounted || event is! KeyDownEvent) return false;
+    // 上面盖了设置页 / 弹窗时，底层外壳不能偷偷切分支或折叠。
+    // 注意分支 Navigator 里 isCurrent 恒为 true（盖根 Navigator 的路由管不到分支内部），
+    // 必须同时检查路由 offstage 与 TickerMode 才能识别「被上层全屏页盖住」。
+    final route = ModalRoute.of(context);
+    if (route != null && (route.isCurrent == false || route.offstage)) {
+      return false;
+    }
+    if (!TickerMode.valuesOf(context).enabled) return false;
+    if (MediaQuery.sizeOf(context).width < widget.breakpoint) return false;
+    // 文本编辑里 Cmd/Ctrl+B 是加粗，快捷键一律让位。
+    if (_isTextInputFocused()) return false;
+
+    final pressed = HardwareKeyboard.instance.logicalKeysPressed;
+    final hasModifier =
+        pressed.contains(LogicalKeyboardKey.metaLeft) ||
+        pressed.contains(LogicalKeyboardKey.metaRight) ||
+        pressed.contains(LogicalKeyboardKey.controlLeft) ||
+        pressed.contains(LogicalKeyboardKey.controlRight);
+    if (!hasModifier) return false;
+
+    if (event.logicalKey == LogicalKeyboardKey.keyB) {
+      if (!widget.collapsible) return false;
+      _setCollapsed(!_isCollapsed);
+      return true;
+    }
+    if (widget.enableNumberShortcuts) {
+      const digits = [
+        LogicalKeyboardKey.digit1,
+        LogicalKeyboardKey.digit2,
+        LogicalKeyboardKey.digit3,
+        LogicalKeyboardKey.digit4,
+        LogicalKeyboardKey.digit5,
+        LogicalKeyboardKey.digit6,
+        LogicalKeyboardKey.digit7,
+        LogicalKeyboardKey.digit8,
+        LogicalKeyboardKey.digit9,
+      ];
+      final index = digits.indexOf(event.logicalKey);
+      if (index >= 0) {
+        _selectByShortcut(index);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  void _selectByShortcut(int index) {
+    if (index < 0 || index >= widget.destinations.length) return;
+    widget.onDestinationSelected(index);
+  }
+
+  /// 当前焦点是否落在文本输入框里（含输入框内部的隐藏焦点节点）。
+  bool _isTextInputFocused() {
+    final focusContext = FocusManager.instance.primaryFocus?.context;
+    if (focusContext == null) return false;
+    if (focusContext.widget is EditableText) return true;
+    var editing = false;
+    focusContext.visitAncestorElements((element) {
+      if (element.widget is EditableText) {
+        editing = true;
+        return false;
+      }
+      return true;
+    });
+    return editing;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isWide = MediaQuery.sizeOf(context).width >= widget.breakpoint;
+    final tokens = KitTheme.of(context);
+    final safeIndex = widget.destinations.isEmpty
+        ? 0
+        : widget.selectedIndex.clamp(0, widget.destinations.length - 1);
+
+    final bottomNav = !isWide && widget.destinations.length >= 2
+        ? AppBottomNavigation(
+            selectedIndex: safeIndex,
+            onItemSelected: widget.onDestinationSelected,
+            items: [
+              for (final item in widget.destinations)
+                BottomNavItem(
+                  label: item.label,
+                  icon: item.icon,
+                  selectedIcon: item.selectedIcon,
+                  badgeCount: item.badgeCount,
+                ),
+            ],
+          )
+        : null;
+    final narrowPush =
+        !isWide && widget.narrowSidebarMode == KitNarrowSidebarMode.push;
+
+    final scaffold = Scaffold(
+      key: widget.scaffoldKey,
+      backgroundColor: widget.backgroundColor,
+      extendBody:
+          widget.extendBody ??
+          (!narrowPush && tokens.themeStyle == ThemeStyle.ios26),
+      drawer: widget.narrowSidebarMode == KitNarrowSidebarMode.drawer
+          ? _buildDrawerSidebar()
+          : null,
+      floatingActionButton: widget.floatingActionButton,
+      floatingActionButtonLocation: widget.floatingActionButtonLocation,
+      body: isWide
+          ? Row(
+              children: [
+                KitSidebar(
+                  items: widget.destinations,
+                  selectedIndex: widget.selectedIndex,
+                  onSelected: widget.onDestinationSelected,
+                  collapsed: widget.collapsible && _isCollapsed,
+                  onToggleCollapsed: widget.collapsible
+                      ? () => _setCollapsed(!_isCollapsed)
+                      : null,
+                  header: widget.sidebarHeader,
+                  collapsedHeader: widget.sidebarCollapsedHeader,
+                  footer: widget.sidebarFooter,
+                  footerActions: widget.sidebarFooterActions,
+                  expandedWidth: widget.sidebarExpandedWidth,
+                  collapsedWidth: widget.sidebarCollapsedWidth,
+                ),
+                Expanded(child: widget.body),
+              ],
+            )
+          : narrowPush
+          ? KitPushSidebar(
+              controller: _sidebarController,
+              width: widget.sidebarExpandedWidth,
+              sidebar: _buildPushSidebar(),
+              // 底栏跟页面放进同一个 child 一起被顶开，避免页面右移而底栏原地不动。
+              child: Column(
+                children: [
+                  Expanded(child: widget.body),
+                  if (bottomNav != null) bottomNav,
+                ],
+              ),
+            )
+          : widget.body,
+      bottomNavigationBar: narrowPush ? null : bottomNav,
+    );
+
+    return scaffold;
+  }
+
+  /// 推挤态的侧栏：固定展开，点条目 / 底部操作先收回侧栏再执行回调。
+  Widget _buildPushSidebar() {
+    return KitSidebar(
+      items: widget.destinations,
+      selectedIndex: widget.selectedIndex,
+      onSelected: (i) {
+        _sidebarController.close();
+        widget.onDestinationSelected(i);
+      },
+      header: widget.sidebarHeader,
+      footer: widget.sidebarFooter,
+      footerActions: [
+        for (final action in widget.sidebarFooterActions)
+          KitSidebarAction(
+            label: action.label,
+            icon: action.icon,
+            badgeCount: action.badgeCount,
+            selected: action.selected,
+            onPressed: () {
+              _sidebarController.close();
+              action.onPressed();
+            },
+          ),
+      ],
+      expandedWidth: widget.sidebarExpandedWidth,
+    );
+  }
+
+  /// 抽屉态的侧栏：固定展开（不给折叠开关，避免抽屉里再缩成一条窄 Rail），
+  /// 点条目 / 底部操作先关抽屉再回调，避免回调里 push 新路由后抽屉还悬在上面。
+  Widget _buildDrawerSidebar() {
+    return Builder(
+      builder: (drawerContext) {
+        void closeThen(VoidCallback action) {
+          Scaffold.of(drawerContext).closeDrawer();
+          action();
+        }
+
+        return KitSidebar(
+          items: widget.destinations,
+          selectedIndex: widget.selectedIndex,
+          onSelected: (i) => closeThen(() => widget.onDestinationSelected(i)),
+          header: widget.sidebarHeader,
+          footer: widget.sidebarFooter,
+          footerActions: [
+            for (final action in widget.sidebarFooterActions)
+              KitSidebarAction(
+                label: action.label,
+                icon: action.icon,
+                badgeCount: action.badgeCount,
+                selected: action.selected,
+                onPressed: () => closeThen(action.onPressed),
+              ),
+          ],
+          expandedWidth: widget.sidebarExpandedWidth,
+        );
+      },
+    );
+  }
+}

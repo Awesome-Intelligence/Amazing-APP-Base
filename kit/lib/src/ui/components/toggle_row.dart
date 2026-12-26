@@ -36,64 +36,67 @@ class ToggleRow extends StatelessWidget {
     final tokens = KitTheme.of(context);
     final ios26 = tokens.themeStyle == ThemeStyle.ios26;
 
-    return InkWell(
-      onTap: () => onCheckedChange(!isChecked),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: ios26 ? 52 : 56),
-        child: Padding(
-          padding: themedInsets(
-            context,
-            EdgeInsets.symmetric(horizontal: 16, vertical: ios26 ? 9 : 8),
-          ),
-          child: Row(
-            children: [
-              if (icon != null) ...[
-                if (ios26)
-                  AppSettingsIcon(
-                    icon: icon!,
-                    contentColor: tokens.colorScheme.onSurfaceVariant,
-                  )
-                else
-                  Icon(
-                    themedIcon(context, icon!),
-                    size: 24,
-                    color: tokens.colorScheme.onSurfaceVariant,
-                  ),
-                SizedBox(width: themedSpace(context, ios26 ? 12 : 16)),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      title,
-                      style: tokens.textTheme.bodyLarge?.copyWith(
-                        color: tokens.colorScheme.onSurface,
-                      ),
+    return Semantics(
+      button: true,
+      toggled: isChecked,
+      excludeSemantics: ios26,
+      label: subtitle == null ? title : '$title, $subtitle',
+      child: InkWell(
+        onTap: () => onCheckedChange(!isChecked),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: ios26 ? 52 : 56),
+          child: Padding(
+            padding: themedInsets(
+              context,
+              EdgeInsets.symmetric(horizontal: 16, vertical: ios26 ? 9 : 8),
+            ),
+            child: Row(
+              children: [
+                if (icon != null) ...[
+                  if (ios26)
+                    AppSettingsIcon(
+                      icon: icon!,
+                      contentColor: tokens.colorScheme.onSurfaceVariant,
+                    )
+                  else
+                    Icon(
+                      themedIcon(context, icon!),
+                      size: 24,
+                      color: tokens.colorScheme.onSurfaceVariant,
                     ),
-                    if (subtitle != null)
+                  SizedBox(width: themedSpace(context, ios26 ? 12 : 16)),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
                       Text(
-                        subtitle!,
-                        style: tokens.textTheme.bodySmall?.copyWith(
-                          color: tokens.colorScheme.onSurfaceVariant,
+                        title,
+                        style: tokens.textTheme.bodyLarge?.copyWith(
+                          fontWeight: ios26 ? FontWeight.w400 : null,
+                          color: tokens.colorScheme.onSurface,
                         ),
                       ),
-                  ],
-                ),
-              ),
-              SizedBox(width: themedSpace(context, 16)),
-              if (tokens.themeStyle == ThemeStyle.ios26)
-                Semantics(
-                  label: title,
-                  toggled: isChecked,
-                  child: ExcludeSemantics(
-                    child: _Ios26SwitchVisual(isChecked: isChecked),
+                      if (subtitle != null)
+                        Text(
+                          subtitle!,
+                          style: tokens.textTheme.bodySmall?.copyWith(
+                            color: tokens.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                    ],
                   ),
-                )
-              else
-                Switch(value: isChecked, onChanged: onCheckedChange),
-            ],
+                ),
+                SizedBox(width: themedSpace(context, 16)),
+                if (ios26)
+                  ExcludeSemantics(
+                    child: _Ios26SwitchVisual(isChecked: isChecked),
+                  )
+                else
+                  Switch(value: isChecked, onChanged: onCheckedChange),
+              ],
+            ),
           ),
         ),
       ),
@@ -115,9 +118,10 @@ class _Ios26SwitchVisual extends StatelessWidget {
         ? (tokens.isDark ? Ios26Colors.greenDark : Ios26Colors.greenLight)
         : (tokens.isDark ? Ios26Colors.fillDark : Ios26Colors.fillLight);
     final duration = motionDuration(context, const Duration(milliseconds: 260));
+    final curve = motionCurve(context, Curves.easeOutCubic);
     return AnimatedContainer(
       duration: duration,
-      curve: kLiquidGlassSpringCurve,
+      curve: curve,
       width: 51,
       height: 31,
       decoration: BoxDecoration(
@@ -126,7 +130,7 @@ class _Ios26SwitchVisual extends StatelessWidget {
       ),
       child: AnimatedAlign(
         duration: duration,
-        curve: kLiquidGlassSpringCurve,
+        curve: curve,
         alignment: isChecked ? Alignment.centerRight : Alignment.centerLeft,
         child: Container(
           margin: const EdgeInsets.all(2),

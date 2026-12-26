@@ -10,6 +10,7 @@ import '../components/cards.dart';
 import '../components/chips.dart';
 import '../components/header.dart';
 import '../components/motion.dart';
+import '../components/scroll_edge_effect.dart';
 import '../components/search_bar.dart';
 
 /// 列表页的三种呈现方式。
@@ -150,6 +151,9 @@ class KitListScreen<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
+    if (tokens.themeStyle == ThemeStyle.ios26) {
+      return _Ios26ListLayout<T>(screen: this);
+    }
 
     return ColoredBox(
       color: backgroundColor ?? tokens.extras.background,
@@ -335,6 +339,202 @@ class KitListScreen<T> extends StatelessWidget {
   }
 }
 
+/// iOS 26 列表模板布局：
+/// - 顶部悬浮无底色 `Header` + 34pt Large Title（官方 Large Title 34/w700）；
+/// - 列表向下滚动时 Large Title 收起、`Header` 淡入 17pt 标准标题，并在列表上缘显示
+///   `ScrollEdgeEffect`（渐进模糊 + 底色雾），不铺整条磨砂长条；
+/// - 搜索与筛选胶囊保持互斥；底部预留悬浮标签栏高度的安全间距。
+class _Ios26ListLayout<T> extends StatefulWidget {
+  const _Ios26ListLayout({required this.screen});
+
+  final KitListScreen<T> screen;
+
+  @override
+  State<_Ios26ListLayout<T>> createState() => _Ios26ListLayoutState<T>();
+}
+
+class _Ios26ListLayoutState<T> extends State<_Ios26ListLayout<T>> {
+  bool _scrolled = false;
+
+  bool _onScroll(ScrollNotification notification) {
+    if (notification.metrics.axis == Axis.vertical) {
+      final next = notification.metrics.pixels > 12;
+      if (next != _scrolled) setState(() => _scrolled = next);
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final screen = widget.screen;
+    final tokens = KitTheme.of(context);
+    final strings = KitStringsScope.of(context);
+    final topInset = MediaQuery.paddingOf(context).top;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final isDefaultPadding = screen.listPadding == const EdgeInsets.all(16);
+    final effectivePadding = isDefaultPadding
+        ? EdgeInsets.fromLTRB(16, 6, 16, bottomInset + 104)
+        : screen.listPadding;
+
+    return ColoredBox(
+      color: screen.backgroundColor ?? tokens.extras.background,
+      child: Column(
+        children: [
+          SizedBox(height: topInset),
+          Header(
+            title: screen.isSearchActive || !_scrolled ? '' : screen.title,
+            leading1: screen.isSearchActive
+                ? IconButton(
+                    icon: Icon(themedIcon(context, Icons.arrow_back), size: 22),
+                    tooltip: strings.back,
+                    onPressed: () => screen.onSearchActiveChange(false),
+                  )
+                : null,
+            action1: screen.isSearchActive
+                ? null
+                : IconButton(
+                    icon: Icon(themedIcon(context, Icons.search), size: 22),
+                    tooltip: strings.search,
+                    onPressed: screen.onSearchClick,
+                  ),
+            action2: screen.action2,
+            menu: screen.menu,
+          ),
+          CollapsibleSection(
+            isVisible: !screen.isSearchActive && !_scrolled,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 2),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  screen.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: tokens.textTheme.displayLarge,
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              children: [
+                CollapsibleSection(
+                  isVisible: screen.isSearchActive,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: KitSearchBar(
+                      query: screen.searchQuery,
+                      onQueryChange: screen.onSearchQueryChange,
+                      onSearch: () {},
+                    ),
+                  ),
+                ),
+                if (screen.filterOptions.isNotEmpty)
+                  CollapsibleSection(
+                    isVisible: !screen.isSearchActive,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 2, bottom: 8),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (
+                              var i = 0;
+                              i < screen.filterOptions.length;
+                              i++
+                            ) ...[
+                              if (i > 0) const SizedBox(width: 8),
+                              KitFilterChip(
+                                title: screen.filterOptions[i],
+                                isSelected: screen.selectedFilterIndex == i,
+                                onTap: () => screen.onFilterSelected(i),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (screen.headerContentTop != null) screen.headerContentTop!,
+          if (screen.headerContentBottom != null) screen.headerContentBottom!,
+          Expanded(
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: _onScroll,
+                    child: _buildContent(context, effectivePadding),
+                  ),
+                ),
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: ScrollEdgeEffect(visible: _scrolled, height: 22),
+                ),
+              ],
+            ),
+          ),
+          if (screen.footerContent != null) screen.footerContent!,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildContent(BuildContext context, EdgeInsetsGeometry padding) {
+    final screen = widget.screen;
+    if (screen.viewMode == ListViewMode.calendar &&
+        screen.calendarContent != null) {
+      return screen.calendarContent!;
+    }
+    final showNoResults =
+        screen.searchQuery.isNotEmpty || screen.selectedFilterIndex != 0;
+    if (screen.items.isEmpty) {
+      return Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(vertical: 24),
+          child: showNoResults ? screen.noResultsState : screen.emptyState,
+        ),
+      );
+    }
+    if (screen.viewMode == ListViewMode.gallery) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final spacing = gridSpacingFor(constraints.maxWidth);
+          return GridView.builder(
+            padding: EdgeInsets.all(spacing.margin),
+            gridDelegate: adaptiveGridDelegate(
+              width: constraints.maxWidth,
+              minColumns: screen.galleryColumns,
+              spacing: spacing.gutter,
+              childAspectRatio: 1,
+            ),
+            itemCount: screen.items.length,
+            itemBuilder: (context, i) => screen._item(screen.items[i]),
+          );
+        },
+      );
+    }
+    if (screen.itemSpacing <= 0) {
+      return ListView.builder(
+        padding: padding,
+        itemCount: screen.items.length,
+        itemBuilder: (context, i) => screen._item(screen.items[i]),
+      );
+    }
+    return ListView.separated(
+      padding: padding,
+      itemCount: screen.items.length,
+      separatorBuilder: (_, _) => SizedBox(height: screen.itemSpacing),
+      itemBuilder: (context, i) => screen._item(screen.items[i]),
+    );
+  }
+}
+
 /// 列表条目数据模型。
 @immutable
 class KitListItem {
@@ -366,6 +566,7 @@ class KitListItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final scheme = tokens.colorScheme;
+    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
     final strings = KitStringsScope.of(context);
     // 首字母要按「一个字符」取 —— 用 `item.name[0]` 会把 emoji 或组合字符
     // 从中间砍成半个，渲染出方块。
@@ -399,7 +600,11 @@ class KitListItemCard extends StatelessWidget {
               children: [
                 Text(
                   item.name,
-                  style: tokens.textTheme.titleSmall,
+                  style: ios26
+                      ? tokens.textTheme.bodyLarge?.copyWith(
+                          color: scheme.onSurface,
+                        )
+                      : tokens.textTheme.titleSmall,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

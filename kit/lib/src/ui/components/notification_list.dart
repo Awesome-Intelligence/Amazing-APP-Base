@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
 import '../../notification/notification.dart';
+import '../../settings/theme_enums.dart';
 import '../../theme/kit_theme.dart';
 import '../format/date_display.dart';
 import 'empty_state.dart';
@@ -79,7 +80,17 @@ class AppNotificationList extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(n.title, style: tokens.textTheme.titleSmall),
+                  Text(
+                    n.title,
+                    style: tokens.themeStyle == ThemeStyle.ios26
+                        ? tokens.textTheme.bodyLarge?.copyWith(
+                            fontWeight: unread
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                            color: tokens.colorScheme.onSurface,
+                          )
+                        : tokens.textTheme.titleSmall,
+                  ),
                   if (n.body.isNotEmpty) ...[
                     SizedBox(height: themedSpace(context, 4)),
                     Text(

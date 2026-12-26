@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
+import '../../settings/theme_enums.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 
@@ -109,13 +110,19 @@ class ActiveFiltersBar extends StatelessWidget {
             child: TextButton(
               onPressed: onClearAll,
               style: TextButton.styleFrom(
-                foregroundColor: tokens.colorScheme.primary,
+                foregroundColor: tokens.themeStyle == ThemeStyle.ios26
+                    ? themedAccentTextColor(context, smallText: true)
+                    : tokens.colorScheme.primary,
                 padding: themedInsets(
                   context,
                   const EdgeInsets.symmetric(horizontal: 8),
                 ),
-                minimumSize: const Size(0, 40),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                minimumSize: tokens.themeStyle == ThemeStyle.ios26
+                    ? const Size(44, 44)
+                    : const Size(0, 40),
+                tapTargetSize: tokens.themeStyle == ThemeStyle.ios26
+                    ? MaterialTapTargetSize.padded
+                    : MaterialTapTargetSize.shrinkWrap,
                 textStyle: tokens.textTheme.labelMedium,
               ),
               child: Text(strings.clearAll),
@@ -146,20 +153,23 @@ class _FilterChip extends StatelessWidget {
         filter.color ??
         (filter.type == FilterType.tag ? scheme.tertiary : null);
 
+    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
+    final chipBg = ios26
+        ? scheme.onSurface.withValues(alpha: tokens.isDark ? 0.10 : 0.06)
+        : scheme.secondaryContainer;
+    final chipFg = ios26 ? scheme.onSurface : scheme.onSecondaryContainer;
     return InputChip(
       selected: true,
       onDeleted: onRemove,
       // 选中态不画勾（靠底色表达选中）
       showCheckmark: false,
-      backgroundColor: scheme.secondaryContainer,
-      selectedColor: scheme.secondaryContainer,
-      labelStyle: tokens.textTheme.labelMedium?.copyWith(
-        color: scheme.onSecondaryContainer,
-      ),
+      backgroundColor: chipBg,
+      selectedColor: chipBg,
+      labelStyle: tokens.textTheme.labelMedium?.copyWith(color: chipFg),
       deleteIcon: Icon(
         themedIcon(context, Icons.close),
         size: 16,
-        color: scheme.onSecondaryContainer,
+        color: chipFg,
       ),
       deleteButtonTooltipMessage: strings.removeFilter(filter.label),
       label: Row(

@@ -65,7 +65,7 @@ class TagText extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
           color: color.withValues(alpha: isSelected ? 0.20 : 0.13),
-          borderRadius: BorderRadius.circular(7),
+          borderRadius: tokens.shapes.extraSmall,
           border: isSelected
               ? Border.all(color: color.withValues(alpha: 0.45), width: 1)
               : null,
@@ -73,10 +73,29 @@ class TagText extends StatelessWidget {
         child: label,
       );
       if (onTap != null) {
-        chip = GestureDetector(
-          onTap: onTap,
-          behavior: HitTestBehavior.opaque,
-          child: chip,
+        // 视觉标签保持紧凑，但热区扩到 ≥44×44pt（HIG Buttons）并补按压态与语义。
+        return Semantics(
+          button: true,
+          selected: isSelected,
+          label: text,
+          excludeSemantics: true,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: tokens.shapes.extraSmall,
+              highlightColor: color.withValues(alpha: 0.12),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+                child: Align(
+                  alignment: Alignment.center,
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: chip,
+                ),
+              ),
+            ),
+          ),
         );
       }
       return chip;

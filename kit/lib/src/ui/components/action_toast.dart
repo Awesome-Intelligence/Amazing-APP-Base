@@ -6,10 +6,13 @@ import '../../action/action_result.dart';
 import '../../action/undo_registry.dart';
 import '../../i18n/kit_strings.dart';
 import '../../i18n/kit_strings_extra.dart';
+import '../../settings/theme_enums.dart';
+import '../../theme/ios26_colors.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import '../../theme/motion.dart';
 import 'feedback.dart';
+import 'liquid_glass.dart';
 
 /// 一条全局轻提示的内容。
 class ActionToastPayload {
@@ -189,6 +192,63 @@ class ActionToast extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final strings = KitStringsScope.of(context);
+    if (tokens.themeStyle == ThemeStyle.ios26) {
+      final accent = switch (payload.severity) {
+        NoticeSeverity.success =>
+          tokens.isDark ? Ios26Colors.greenDark : Color(0xFF248A3D),
+        NoticeSeverity.error =>
+          tokens.isDark ? Ios26Colors.redDark : Ios26Colors.redTextLight,
+        NoticeSeverity.warning =>
+          tokens.isDark ? Ios26Colors.orangeDark : Color(0xFFB25000),
+        NoticeSeverity.info => themedAccentTextColor(context),
+      };
+      return Semantics(
+        liveRegion: true,
+        container: true,
+        child: LiquidGlass(
+          borderRadius: tokens.shapes.large,
+          tintOpacity: tokens.isDark ? 0.84 : 0.88,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 4, 8, 4),
+            child: Row(
+              children: [
+                Icon(
+                  themedIcon(context, payload.severity.icon),
+                  size: 20,
+                  color: accent,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    payload.message,
+                    style: tokens.textTheme.bodyMedium?.copyWith(
+                      color: tokens.colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+                if (payload.actionLabel != null)
+                  TextButton(
+                    onPressed: () {
+                      payload.onAction?.call();
+                      onDismiss();
+                    },
+                    style: TextButton.styleFrom(
+                      foregroundColor: themedAccentTextColor(context),
+                      minimumSize: const Size(44, 44),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    child: Text(
+                      payload.actionLabel!,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                      semanticsLabel: '${strings.undo}: ${payload.message}',
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     final fg = payload.severity.foreground(tokens);
     final bg = payload.severity.background(tokens);
 
@@ -380,7 +440,9 @@ class _ActionToastOverlayState extends State<_ActionToastOverlay> {
         Positioned(
           left: 16,
           right: 16,
-          bottom: 16 + MediaQuery.viewPaddingOf(context).bottom,
+          bottom:
+              (KitTheme.of(context).themeStyle == ThemeStyle.ios26 ? 92 : 16) +
+              MediaQuery.viewPaddingOf(context).bottom,
           child: AnimatedOpacity(
             opacity: visible ? 1 : 0,
             duration: duration,

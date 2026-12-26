@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:kit_membership/membership.dart';
 
 import '../../i18n/kit_strings.dart';
+import '../../settings/theme_enums.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import '../components/buttons.dart';
@@ -89,10 +90,18 @@ class UpgradeSheet extends StatelessWidget {
                     ),
                     SizedBox(height: themedSpace(context, 12)),
                   ],
-                  TextActionButton(
-                    text: strings.membershipRestore,
-                    onPressed: onRestore,
-                  ),
+                  if (tokens.themeStyle == ThemeStyle.ios26)
+                    Center(
+                      child: TextActionButton(
+                        text: strings.membershipRestore,
+                        onPressed: onRestore,
+                      ),
+                    )
+                  else
+                    TextActionButton(
+                      text: strings.membershipRestore,
+                      onPressed: onRestore,
+                    ),
                 ],
               ),
             ),
@@ -122,7 +131,9 @@ class UpgradeSheet extends StatelessWidget {
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      backgroundColor: tokens.colorScheme.surface,
+      backgroundColor: tokens.themeStyle == ThemeStyle.ios26
+          ? tokens.extras.background
+          : tokens.colorScheme.surface,
       // 0 高度 + 无 tint：M3 的 elevation tint 会在 surface 上叠一层色，
       // 跟弹窗用色阶分层（不叠阴影/不叠色）的约定冲突。
       elevation: 0,
@@ -161,17 +172,31 @@ class _PlanCard extends StatelessWidget {
     final strings = KitStringsScope.of(context);
     final scheme = tokens.colorScheme;
 
+    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(option.title, style: tokens.textTheme.titleMedium),
+          Text(
+            option.title,
+            style: ios26
+                ? tokens.textTheme.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurface,
+                  )
+                : tokens.textTheme.titleMedium,
+          ),
           SizedBox(height: themedSpace(context, 2)),
           Text(
             option.price,
-            style: tokens.textTheme.bodyMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
+            style: ios26
+                ? tokens.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurface,
+                  )
+                : tokens.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
           ),
           if (option.features.isNotEmpty)
             SizedBox(height: themedSpace(context, 8)),

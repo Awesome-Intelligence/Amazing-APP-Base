@@ -382,15 +382,18 @@ const TextTheme eInkTextTheme = TextTheme(
   ),
 );
 
-/// iOS 26 排版：SF Pro 的 HIG 字号阶梯（大标题 34 / 标题一 28 / 标题二 22 /
-/// 标题三 20 / 标题 17 semibold / 正文 17 regular / 副标题 15 / 脚注 13 / 说明 11），
-/// 字距取 Apple 的 tracking 值（正文 -0.41，17pt 以上微收，大字号用 SF 的紧排）。
+/// iOS 26 排版：对齐 HIG「Typography → Large (default)」字号阶梯：
+/// 大标题 34/41、标题一 28/34、标题二 22/28、标题三 20/25、Headline 17/22 Semibold、
+/// Body 17/22 Regular、Subhead 15/20、Footnote 13/18、Caption 11/13。
+///
+/// 字距严格取官方 tracking 表（24pt 是分界：以上为正 tracking 如 34pt +0.40，
+/// 以下收紧如 22pt -0.26、20pt -0.45、17pt -0.43），不再给 20/22pt 误用正字距。
 const TextTheme ios26TextTheme = TextTheme(
   displayLarge: TextStyle(
     fontWeight: FontWeight.w700,
     height: 41 / 34,
     fontSize: 34,
-    letterSpacing: 0.37,
+    letterSpacing: 0.40,
     fontFamily: kSfProFamily,
     fontFamilyFallback: kSfProFallback,
     fontVariations: _sfOpsz34W700,
@@ -399,7 +402,7 @@ const TextTheme ios26TextTheme = TextTheme(
     fontWeight: FontWeight.w700,
     height: 34 / 28,
     fontSize: 28,
-    letterSpacing: 0.36,
+    letterSpacing: 0.38,
     fontFamily: kSfProFamily,
     fontFamilyFallback: kSfProFallback,
     fontVariations: _sfOpsz28W700,
@@ -408,7 +411,7 @@ const TextTheme ios26TextTheme = TextTheme(
     fontWeight: FontWeight.w600,
     height: 28 / 22,
     fontSize: 22,
-    letterSpacing: 0.35,
+    letterSpacing: -0.26,
     fontFamily: kSfProFamily,
     fontFamilyFallback: kSfProFallback,
     fontVariations: _sfOpsz22W600,
@@ -417,7 +420,7 @@ const TextTheme ios26TextTheme = TextTheme(
     fontWeight: FontWeight.w600,
     height: 34 / 28,
     fontSize: 28,
-    letterSpacing: 0.36,
+    letterSpacing: 0.38,
     fontFamily: kSfProFamily,
     fontFamilyFallback: kSfProFallback,
     fontVariations: _sfOpsz28W600,
@@ -426,7 +429,7 @@ const TextTheme ios26TextTheme = TextTheme(
     fontWeight: FontWeight.w600,
     height: 28 / 22,
     fontSize: 22,
-    letterSpacing: 0.35,
+    letterSpacing: -0.26,
     fontFamily: kSfProFamily,
     fontFamilyFallback: kSfProFallback,
     fontVariations: _sfOpsz22W600,
@@ -435,7 +438,7 @@ const TextTheme ios26TextTheme = TextTheme(
     fontWeight: FontWeight.w600,
     height: 22 / 17,
     fontSize: 17,
-    letterSpacing: -0.41,
+    letterSpacing: -0.43,
     fontFamily: kSfProFamily,
     fontFamilyFallback: kSfProFallback,
     fontVariations: _sfOpsz17W600,
@@ -444,7 +447,7 @@ const TextTheme ios26TextTheme = TextTheme(
     fontWeight: FontWeight.w600,
     height: 25 / 20,
     fontSize: 20,
-    letterSpacing: 0.38,
+    letterSpacing: -0.45,
     fontFamily: kSfProFamily,
     fontFamilyFallback: kSfProFallback,
     fontVariations: _sfOpsz20W600,
@@ -453,7 +456,7 @@ const TextTheme ios26TextTheme = TextTheme(
     fontWeight: FontWeight.w600,
     height: 22 / 17,
     fontSize: 17,
-    letterSpacing: -0.41,
+    letterSpacing: -0.43,
     fontFamily: kSfProFamily,
     fontFamilyFallback: kSfProFallback,
     fontVariations: _sfOpsz17W600,
@@ -462,7 +465,7 @@ const TextTheme ios26TextTheme = TextTheme(
     fontWeight: FontWeight.w600,
     height: 20 / 15,
     fontSize: 15,
-    letterSpacing: -0.24,
+    letterSpacing: -0.23,
     fontFamily: kSfProFamily,
     fontFamilyFallback: kSfProFallback,
     fontVariations: _sfOpsz17W600,
@@ -471,7 +474,7 @@ const TextTheme ios26TextTheme = TextTheme(
     fontWeight: FontWeight.w400,
     height: 22 / 17,
     fontSize: 17,
-    letterSpacing: -0.41,
+    letterSpacing: -0.43,
     fontFamily: kSfProFamily,
     fontFamilyFallback: kSfProFallback,
     fontVariations: _sfOpsz17W400,
@@ -480,7 +483,7 @@ const TextTheme ios26TextTheme = TextTheme(
     fontWeight: FontWeight.w400,
     height: 20 / 15,
     fontSize: 15,
-    letterSpacing: -0.24,
+    letterSpacing: -0.23,
     fontFamily: kSfProFamily,
     fontFamilyFallback: kSfProFallback,
     fontVariations: _sfOpsz17W400,
@@ -498,7 +501,7 @@ const TextTheme ios26TextTheme = TextTheme(
     fontWeight: FontWeight.w600,
     height: 22 / 17,
     fontSize: 17,
-    letterSpacing: -0.41,
+    letterSpacing: -0.43,
     fontFamily: kSfProFamily,
     fontFamilyFallback: kSfProFallback,
     fontVariations: _sfOpsz17W600,

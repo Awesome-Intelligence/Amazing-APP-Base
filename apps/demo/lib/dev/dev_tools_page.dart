@@ -206,6 +206,17 @@ class _DevToolsPageState extends State<DevToolsPage> {
             ),
           ],
         ),
+        if (widget.ratingPrompt != null) ...[
+          const ui.SettingsSectionHeader(title: '评分引导'),
+          ui.SettingsCard(
+            children: [
+              _RatingPromptStatusCard(
+                tracker: widget.ratingPrompt!,
+                version: widget.appVersion,
+              ),
+            ],
+          ),
+        ],
         const ui.SettingsSectionHeader(title: '假商店状态'),
         ui.SettingsCard(
           children: [
@@ -330,6 +341,85 @@ class _DevToolsPageState extends State<DevToolsPage> {
               ),
             ),
           ],
+        ),
+      ],
+    );
+  }
+}
+
+/// 评分引导本地策略的可观测面板：显示「为什么不弹」而不是只给一个 bool。
+class _RatingPromptStatusCard extends StatefulWidget {
+  const _RatingPromptStatusCard({
+    required this.tracker,
+    required this.version,
+  });
+
+  final RatingPromptTracker tracker;
+  final String version;
+
+  @override
+  State<_RatingPromptStatusCard> createState() =>
+      _RatingPromptStatusCardState();
+}
+
+class _RatingPromptStatusCardState extends State<_RatingPromptStatusCard> {
+  RatingPromptState? _state;
+  RatingPromptDecision? _decision;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_refresh());
+  }
+
+  Future<void> _refresh() async {
+    final state = await widget.tracker.current();
+    final decision = await widget.tracker.evaluate(widget.version);
+    if (!mounted) return;
+    setState(() {
+      _state = state;
+      _decision = decision;
+    });
+  }
+
+  static String _reasonLabel(RatingPromptBlockReason? reason) => switch (reason) {
+        null => '满足本地策略，下一次关键动作后可发起',
+        RatingPromptBlockReason.notInitialized => '未初始化',
+        RatingPromptBlockReason.insufficientUsageDays => '使用天数跨度不足',
+        RatingPromptBlockReason.insufficientActiveDays => '跨天活跃天数不足',
+        RatingPromptBlockReason.insufficientKeyActions => '关键动作次数不足',
+        RatingPromptBlockReason.alreadyPromptedVersion => '本版本已请求过',
+        RatingPromptBlockReason.cooldown => '冷却期内（或时钟回拨）',
+        RatingPromptBlockReason.yearlyBudgetExceeded => '365 天请求预算已满',
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final state = _state;
+    final lastPrompted = state != null && state.lastPromptedAtMillis > 0
+        ? DateTime.fromMillisecondsSinceEpoch(state.lastPromptedAtMillis)
+              .toString()
+              .substring(0, 16)
+        : '从未';
+    return Column(
+      children: [
+        _InfoRow(
+          label: '关键动作 / 活跃天数',
+          value: state == null
+              ? '读取中…'
+              : '${state.keyActionCount} 次 / ${state.activeDayCount} 天',
+        ),
+        _InfoRow(label: '上次发起', value: lastPrompted),
+        _InfoRow(
+          label: '当前判定',
+          value: _decision == null ? '读取中…' : _reasonLabel(_decision!.blockReason),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: ui.TextActionButton(text: '刷新', onPressed: _refresh),
+          ),
         ),
       ],
     );

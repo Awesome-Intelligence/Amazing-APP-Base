@@ -17,14 +17,23 @@ class KitTheme extends InheritedWidget {
     super.key,
     required this.tokens,
     this.reducedMotion = false,
+    this.reduceTransparency = false,
     required super.child,
   });
 
   /// 当前生效的 tokens。
   final ThemeTokens tokens;
 
-  /// 系统是否关掉了动画（无障碍设置）。读系统开关是平台活，由各端启动时传进来。
+  /// 系统是否关掉了动画（无障碍设置）。除平台传入外，`motionDisabled` 还会合并
+  /// `MediaQuery` 的 `disableAnimations` / `reduceMotion`。
   final bool reducedMotion;
+
+  /// 系统是否开启了「降低透明度」（Reduce Transparency）。
+  ///
+  /// Flutter 的 `MediaQuery` 未直接暴露该开关，宿主 app 可通过平台通道读取
+  /// `UIAccessibilityIsReduceTransparencyEnabled()` 后传到这里（也可经 `MediaQuery`
+  /// 注入自定义数据或直接用 `LiquidGlass.reduceTransparency` 覆盖）。
+  final bool reduceTransparency;
 
   /// 取当前 tokens。没有作用域时回落到通用 M3 浅色，保证预览/单测不炸。
   static ThemeTokens of(BuildContext context) {
@@ -43,10 +52,27 @@ class KitTheme extends InheritedWidget {
       context.dependOnInheritedWidgetOfExactType<KitTheme>()?.reducedMotion ??
       false;
 
+  static bool reduceTransparencyOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<KitTheme>()
+          ?.reduceTransparency ??
+      false;
+
   @override
   bool updateShouldNotify(KitTheme oldWidget) =>
-      tokens != oldWidget.tokens || reducedMotion != oldWidget.reducedMotion;
+      tokens != oldWidget.tokens ||
+      reducedMotion != oldWidget.reducedMotion ||
+      reduceTransparency != oldWidget.reduceTransparency;
 }
+
+/// 系统是否开启「增强对比度」（Increase Contrast）。无 `MediaQuery` 祖先时返回 false。
+bool highContrastOf(BuildContext context) =>
+    MediaQuery.maybeOf(context)?.highContrast ?? false;
+
+/// 玻璃/材质是否应走高不透明度的低透明回退：
+/// 「降低透明度」开启，或「增强对比度」开启（HIG：增强对比度下玻璃需要更实的底色与清晰描边）。
+bool reduceTransparencyOf(BuildContext context) =>
+    KitTheme.reduceTransparencyOf(context) || highContrastOf(context);
 
 /// 主题化圆角：组件只传「这处该用多大半径」，风格由主题决定。
 ///
@@ -84,9 +110,39 @@ BorderRadius themedCircleShape(BuildContext context) {
 /// 直角风格走直角，其它风格沿用调用方给的默认。
 BorderRadius themedControlRadius(BuildContext context, BorderRadius fallback) {
   final tokens = KitTheme.of(context);
-  if (tokens.themeStyle == ThemeStyle.ios26) return BorderRadius.circular(12);
+  if (tokens.themeStyle == ThemeStyle.ios26) return tokens.shapes.small;
   if (tokens.cornerStyle == CornerStyle.square) return BorderRadius.zero;
   return fallback;
+}
+
+/// 同心圆角（concentricity）：内层控件圆角 = 外层容器圆角 − 内边距。
+///
+/// HIG「Layout / Toolbars」要求标准按钮、输入框、自定义组件的圆角与所在栏或容器
+/// 的外角同心，不能各自孤立写死半径。胶囊（999）容器或直角风格下分别退化为胶囊/直角。
+BorderRadius themedConcentricRadius(
+  BuildContext context, {
+  required double outerRadius,
+  required double inset,
+  double minRadius = 4,
+}) {
+  final tokens = KitTheme.of(context);
+  if (tokens.cornerStyle == CornerStyle.square) return BorderRadius.zero;
+  if (outerRadius >= 999) return KitShapes.pill;
+  final r = (outerRadius - inset).clamp(minRadius, outerRadius);
+  return BorderRadius.circular(r);
+}
+
+/// 文字级强调蓝：浅色下小字号（<17pt 或常规字重）用加深蓝保证 ≥4.5:1，
+/// 大字号/图标/深色模式用系统蓝。
+Color themedAccentTextColor(BuildContext context, {bool smallText = true}) {
+  final tokens = KitTheme.of(context);
+  if (tokens.themeStyle == ThemeStyle.ios26 &&
+      !tokens.isDark &&
+      smallText &&
+      !highContrastOf(context)) {
+    return const Color(0xFF0062CE);
+  }
+  return tokens.colorScheme.primary;
 }
 
 /// 描边宽度（保留入口，当前各风格统一用调用方给定的宽度）。
@@ -98,7 +154,8 @@ double themedStrokeWidth(BuildContext context, double fallback) => fallback;
 /// 瑞士改用 onSurfaceVariant（白底上 ≈8.9:1），降了对比但读得清。
 Color themedDisabledContentColor(BuildContext context) {
   final tokens = KitTheme.of(context);
-  if (tokens.themeStyle == ThemeStyle.swiss)
+  if (tokens.themeStyle == ThemeStyle.swiss ||
+      tokens.themeStyle == ThemeStyle.ios26)
     return tokens.colorScheme.onSurfaceVariant;
   return tokens.colorScheme.onSurface.withValues(alpha: 0.38);
 }

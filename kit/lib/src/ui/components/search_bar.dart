@@ -122,11 +122,14 @@ class _KitSearchBarState extends State<KitSearchBar> {
         if (widget.query.isNotEmpty)
           ios26
               ? IconButton(
-                  onPressed: () => widget.onQueryChange(''),
+                  onPressed: () {
+                    _controller.clear();
+                    widget.onQueryChange('');
+                  },
                   tooltip: strings.clear,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints.tightFor(
-                    width: 32,
+                    width: 44,
                     height: 44,
                   ),
                   icon: Icon(
@@ -184,6 +187,8 @@ class _KitSearchBarState extends State<KitSearchBar> {
               blurSigma: 28,
               shadow: true,
               onTap: widget.onFilterClick,
+              semanticLabel: strings.filter,
+              enabled: widget.onFilterClick != null,
               child: SizedBox(
                 width: 44,
                 height: 44,

@@ -172,7 +172,7 @@ Host/Origin 默认只放 localhost；`MCP_ENABLED=false` 可整体关闭。
 | `onboarding/` | `FeatureIntroSheet` / `FeatureIntroItem`：iOS 系统应用风格欢迎页 sheet（可选居中 App 图标 + 左对齐大标题 + 图标组/粗体标题/灰色说明列表 + 胶囊「继续」，可下滑关闭，推荐）；`OnboardingFlow` / `OnboardingPage`：全屏分页引导（跳过 / 圆点 / 继续 / 开始，仅在必须读几页时用）。均主题 token + 双语 + 减动效 |
 | `agent/` | `ChatMessage` / `ChatMessageList`（气泡 + **过程折叠**）/ `ToolApprovalCard` |
 | `state/` | `UiState`（`UiIdle` / `UiLoading` / `UiSuccess` / `UiError`）+ `uiStateOf` |
-| `shell/` | `KitAppShell`（系统栏 / 键盘 / 底栏 / 简英繁日四种语言切换 / 5 套风格，一次写对） |
+| `shell/` | `KitAppShell`（系统栏 / 键盘 / 主题 / 四种语言切换，一次写对）；`KitAdaptiveShell` + `KitSidebar`（自适应导航：窄屏 `AppBottomNavigation` 底栏 / 宽屏侧栏，支持折叠成窄 Rail、分组、角标、底部固定操作、分组 `header` / `footer`、不绑路由只回传索引、`Cmd/Ctrl+B` 与 `Cmd/Ctrl+1..9` 快捷键且在输入框聚焦或被上层路由盖住时自动让位；`narrowSidebarMode` 支持窄屏覆盖抽屉或 `KitPushSidebar` 推挤顶开页面，配 `KitSidebarController` 开合） |
 | `templates/` | `ListScreen` / `FormScreen` 两个页面骨架 |
 | `i18n/` | `KitStrings`（简中/繁中/英/日四种语言，类继承；不加 ARB 代码生成步骤） |
 | `format/`（UI 层） | `date_display.dart`（日期显示）+ `brief_text.dart`（今日摘要那句话的**唯一出处**） |

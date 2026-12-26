@@ -2,6 +2,7 @@ import 'package:kit/kit.dart' show ThemeStyle;
 import 'package:kit/kit_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../home_shell.dart';
 import '../theme/fab_location.dart';
 
 /// 示例页：装成一个正儿八经的记账 app 首页。
@@ -29,6 +30,7 @@ class _ShowcasePageState extends State<ShowcasePage> {
   static const _budget = 500000;
 
   int _category = 0;
+  bool _scrolled = false;
 
   final List<_Entry> _entries = const [
     _Entry(
@@ -73,22 +75,29 @@ class _ShowcasePageState extends State<ShowcasePage> {
       ? _entries
       : _entries.where((e) => e.category == _categories[_category]).toList();
 
-  int get _expense => _entries
-      .where((e) => !e.isIncome)
-      .fold(0, (sum, e) => sum + e.amount);
+  int get _expense =>
+      _entries.where((e) => !e.isIncome).fold(0, (sum, e) => sum + e.amount);
 
-  int get _income => _entries
-      .where((e) => e.isIncome)
-      .fold(0, (sum, e) => sum + e.amount);
+  int get _income =>
+      _entries.where((e) => e.isIncome).fold(0, (sum, e) => sum + e.amount);
 
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final ios26 = tokens.themeStyle == ThemeStyle.ios26;
 
+    final onOpenSidebar = DemoShellScope.maybeOf(context)?.onOpenSidebar;
     final header = Header(
-      title: '我的账本',
+      title: ios26 ? (_scrolled ? '我的账本' : '') : '我的账本',
       maxChars: 12,
+      leading1: onOpenSidebar == null
+          ? null
+          : IconButton(
+              key: const ValueKey('demo_sidebar_button'),
+              icon: Icon(themedIcon(context, Icons.view_sidebar_outlined)),
+              tooltip: '侧边栏',
+              onPressed: onOpenSidebar,
+            ),
       menu: IconButton(
         icon: Icon(themedIcon(context, Icons.settings_outlined)),
         tooltip: '设置',
@@ -96,31 +105,45 @@ class _ShowcasePageState extends State<ShowcasePage> {
       ),
     );
 
-    final listView = ListView(
-      padding: themedInsets(
-        context,
-        EdgeInsets.fromLTRB(
-          16,
-          ios26 ? MediaQuery.paddingOf(context).top + 56 + 12 : 8,
-          16,
-          ios26 ? MediaQuery.paddingOf(context).bottom + 104 : 96,
+    final listView = NotificationListener<ScrollNotification>(
+      onNotification: (n) {
+        if (!ios26 || n.metrics.axis != Axis.vertical) return false;
+        final next = n.metrics.pixels > 16;
+        if (next != _scrolled) setState(() => _scrolled = next);
+        return false;
+      },
+      child: ListView(
+        padding: themedInsets(
+          context,
+          EdgeInsets.fromLTRB(
+            16,
+            ios26 ? MediaQuery.paddingOf(context).top + 56 + 4 : 8,
+            16,
+            ios26 ? MediaQuery.paddingOf(context).bottom + 104 : 96,
+          ),
         ),
-      ),
-      children: [
-        _balanceCard(context),
-        SizedBox(height: themedSpace(context, 12)),
-        _budgetCard(context),
-        SizedBox(height: themedSpace(context, 16)),
-        _categoryChips(context),
-        SizedBox(height: themedSpace(context, 8)),
-        if (_visible.isEmpty)
-          EmptyStates.noSearchResults(_categories[_category])
-        else
-          for (final entry in _visible) ...[
-            _entryCard(context, entry),
-            SizedBox(height: themedSpace(context, 8)),
+        children: [
+          if (ios26) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 10, 4, 12),
+              child: Text('我的账本', style: tokens.textTheme.displayLarge),
+            ),
           ],
-      ],
+          _balanceCard(context),
+          SizedBox(height: themedSpace(context, 12)),
+          _budgetCard(context),
+          SizedBox(height: themedSpace(context, 16)),
+          _categoryChips(context),
+          SizedBox(height: themedSpace(context, 8)),
+          if (_visible.isEmpty)
+            EmptyStates.noSearchResults(_categories[_category])
+          else
+            for (final entry in _visible) ...[
+              _entryCard(context, entry),
+              SizedBox(height: themedSpace(context, 8)),
+            ],
+        ],
+      ),
     );
 
     return Scaffold(
@@ -128,11 +151,20 @@ class _ShowcasePageState extends State<ShowcasePage> {
           ? Stack(
               children: [
                 Positioned.fill(child: listView),
+                Positioned(
+                  top: MediaQuery.paddingOf(context).top + 52,
+                  left: 0,
+                  right: 0,
+                  child: ScrollEdgeEffect(visible: _scrolled, height: 26),
+                ),
                 Align(alignment: Alignment.topCenter, child: header),
               ],
             )
           : Column(
-              children: [header, Expanded(child: listView)],
+              children: [
+                header,
+                Expanded(child: listView),
+              ],
             ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _addEntry(),
@@ -220,7 +252,9 @@ class _ShowcasePageState extends State<ShowcasePage> {
           ),
           SizedBox(height: themedSpace(context, 8)),
           Text(
-            over ? '已超支 ${_money(_expense - _budget)}' : '还能花 ${_money(_budget - _expense)}',
+            over
+                ? '已超支 ${_money(_expense - _budget)}'
+                : '还能花 ${_money(_budget - _expense)}',
             style: tokens.textTheme.bodySmall?.copyWith(
               color: over
                   ? tokens.colorScheme.error
@@ -242,6 +276,7 @@ class _ShowcasePageState extends State<ShowcasePage> {
   Widget _entryCard(BuildContext context, _Entry entry) {
     final tokens = KitTheme.of(context);
     return AppCard(
+      padding: ios26CardPadding(context),
       onTap: () => showAppNotice(
         context,
         message: '${entry.title} · ${entry.note}',
@@ -266,6 +301,12 @@ class _ShowcasePageState extends State<ShowcasePage> {
       ),
     );
   }
+
+  /// iOS 26 列表卡内直接放 `AppListItem`（自带 16 内边距），不再叠一层 16。
+  EdgeInsets ios26CardPadding(BuildContext context) =>
+      KitTheme.of(context).themeStyle == ThemeStyle.ios26
+      ? EdgeInsets.zero
+      : const EdgeInsets.all(16);
 
   /// 「记一笔」：输入金额就真的进列表 —— 示例页得能点，才像正经 app。
   Future<void> _addEntry() async {

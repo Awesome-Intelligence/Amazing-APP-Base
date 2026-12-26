@@ -1,36 +1,58 @@
 import 'dart:math' as math;
 import 'dart:ui' show BlurStyle, ImageFilter, MaskFilter;
 
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/kit_theme.dart';
 import '../../theme/motion.dart';
 
-/// iOS 26 Liquid Glass（液态玻璃）容器 —— **只用于功能浮层**。
+/// Liquid Glass 的两种官方变体（HIG Materials）。
+enum LiquidGlassVariant {
+  /// `regular`（默认）：模糊并调节亮度/染色以保证文字与符号易读性。
+  /// 导航栏、标签栏、工具栏、弹窗、popover、常规按钮都应用这一档。
+  regular,
+
+  /// `clear`：高透低模糊，**只**适合浮在照片/视频等视觉丰富背景上的组件。
+  /// 按 HIG 规定，clear 玻璃在亮背景上需要叠一层 **35% 暗层**保证前景可读。
+  clear,
+}
+
+/// 标记「当前子树已在玻璃内部」的作用域，用于阻止 glass-on-glass。
+class _LiquidGlassScope extends InheritedWidget {
+  const _LiquidGlassScope({required super.child});
+
+  @override
+  bool updateShouldNotify(_LiquidGlassScope oldWidget) => false;
+}
+
+/// iOS 26 Liquid Glass（液态玻璃）容器 —— **只用于浮在内容之上的功能层**。
 ///
-/// 苹果官方 HIG 与《Adopting Liquid Glass》的硬规矩：玻璃属于浮在内容之上的
-/// 交互层（标签栏、导航/工具栏、悬浮按钮、弹层、开关/滑块），**不要**拿玻璃去做
-/// 列表行和普通内容卡片（玻璃叠玻璃会让折射变噪点、文字对比度下降）。
-/// 底座里按钮 / 底栏 / 页头 / 弹窗 / 开关在 `ThemeStyle.ios26` 下自动走这里；
-/// 业务自己想加悬浮玻璃按钮或浮动工具条，也可以直接包一层 `LiquidGlass`。
-///
-/// 光学结构（对照官方 `materials-ios-liquid-glass` 参考图）：
-/// - 实时背景模糊 + 饱和度增益（让背后的颜色自然透进来，而不是盖一层奶白）；
-/// - 平坦的均匀半透明染色（**无**老式 Aqua 顶部白色渐变水亮层）；
-/// - 极细（1pt）的镜面折射边：左上高光弧 + 底部折射回光，**无**粗发光白圈；
-/// - 默认无深灰投影板；`shadow: true` 时只给一道大而柔和的弥散环境投影。
+/// 苹果 HIG 的硬规矩：
+/// 1. 玻璃属于功能层（导航/工具栏、标签栏、浮动按钮、菜单、弹窗），**不要**用在
+///    列表行、普通内容卡片或静态徽章上；
+/// 2. **严禁 glass on glass**：当子树已在另一块 `LiquidGlass` 内部时，本组件会自动
+///    降级为填充/vibrancy 材质（去掉二次模糊与折射边，只保留圆角、按压态与语义）；
+/// 3. 无障碍回退：开启「降低透明度」（`KitTheme.reduceTransparency`）或系统
+///    「增强对比度」（`MediaQuery.highContrast`）时，玻璃切换为高不透明度实色底 +
+///    清晰描边并跳过 `BackdropFilter`；「减少动态效果」开启时关闭缩放形变。
 class LiquidGlass extends StatelessWidget {
   const LiquidGlass({
     super.key,
     required this.child,
     this.borderRadius = const BorderRadius.all(Radius.circular(28)),
-    this.blurSigma = 24,
+    this.variant = LiquidGlassVariant.regular,
+    this.blurSigma,
     this.tint,
     this.tintOpacity,
     this.padding,
     this.margin,
     this.onTap,
+    this.semanticLabel,
+    this.enabled = true,
     this.shadow = false,
+    this.reduceTransparency,
+    this.dimmingOpacity,
   });
 
   final Widget child;
@@ -38,40 +60,78 @@ class LiquidGlass extends StatelessWidget {
   /// 圆角：胶囊按钮传 `KitShapes.pill` 或 `BorderRadius.circular(高度一半)`。
   final BorderRadius borderRadius;
 
-  /// 背景模糊半径（regular 玻璃 24~28 较接近系统质感）。
-  final double blurSigma;
+  /// 玻璃变体，默认 [LiquidGlassVariant.regular]。
+  final LiquidGlassVariant variant;
 
-  /// 染色；null = 中性玻璃（浅色白玻璃、深色深灰玻璃）。
+  /// 背景模糊半径；null 时 regular 用 24、clear 用 18。
+  final double? blurSigma;
+
+  /// 染色；null = 中性玻璃（浅底白玻璃、深底深灰玻璃）。
   final Color? tint;
 
-  /// 染色不透明度；不传时中性玻璃用 0.54（浅）/ 0.30（深），有色玻璃用 0.92。
+  /// 染色不透明度；不传时 regular 中性玻璃用 0.30（浅）/ 0.22（深），
+  /// 有色玻璃用 0.80；clear 中性玻璃用更低的 0.06~0.10。
   final double? tintOpacity;
 
   final EdgeInsetsGeometry? padding;
   final EdgeInsetsGeometry? margin;
   final VoidCallback? onTap;
 
+  /// 无障碍标签（传给外层 `Semantics`，纯图标玻璃按钮务必传）。
+  final String? semanticLabel;
+
+  /// 是否可用；为 false 时不响应点击与按压形变，并加禁用语义。
+  final bool enabled;
+
   /// 是否画极淡的大弥散环境投影（仅用于悬浮 chrome，如底栏/顶栏玻璃钮/浮动输入条）。
   final bool shadow;
+
+  /// 显式指定是否启用「降低透明度」回退；null 时读 `KitTheme.reduceTransparency`
+  /// 与系统 `MediaQuery.highContrast`。
+  final bool? reduceTransparency;
+
+  /// clear 变体的暗层不透明度（HIG 规定亮背景上 35%）；null 时 clear 且无色染色取 0.35，
+  /// 传 0 可关闭（仅限确认背景始终偏暗的场景）。
+  final double? dimmingOpacity;
 
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final isDark = tokens.isDark;
     final hasTint = tint != null;
+    final isClear = variant == LiquidGlassVariant.clear;
 
+    final reduceTransparency =
+        this.reduceTransparency ?? reduceTransparencyOf(context);
+    // 严禁 glass on glass：已在玻璃内部时，改用普通填充材质（HIG Materials）。
+    final insideGlass =
+        context.dependOnInheritedWidgetOfExactType<_LiquidGlassScope>() != null;
+
+    final defaultAlpha = isClear
+        ? (hasTint ? 0.42 : (isDark ? 0.10 : 0.06))
+        : (hasTint ? 0.80 : (isDark ? 0.22 : 0.30));
     final baseColor = tint ?? (isDark ? const Color(0xFF1C1C1E) : Colors.white);
-    final alpha = tintOpacity ?? (hasTint ? 0.80 : (isDark ? 0.22 : 0.30));
-    final fillColor = baseColor.withValues(alpha: alpha.clamp(0.0, 1.0));
+    final alpha = (tintOpacity ?? defaultAlpha).clamp(0.0, 1.0);
 
-    Widget glass = Padding(
-      padding: margin ?? EdgeInsets.zero,
-      child: DecoratedBox(
+    final blur = blurSigma ?? (isClear ? 18.0 : 24.0);
+    final dimming = isClear ? (dimmingOpacity ?? (hasTint ? 0.0 : 0.35)) : 0.0;
+
+    Widget contentBox({required bool drawRim}) {
+      return DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: borderRadius,
-          // shadow: true 时只给一道极淡的大弥散环境投影（把悬浮玻璃托离背景，
-          // 不形成灰底托）；默认 shadow: false 保持无投影纯折射边。
-          boxShadow: shadow
+          // 内部填充统一由 _buildSolidBody 画一层，避免叠两层 alpha 把浅色压灰。
+          border: insideGlass
+              ? Border.all(
+                  color: hasTint
+                      ? Colors.white.withValues(alpha: 0.22)
+                      : (isDark
+                            ? Colors.white.withValues(alpha: 0.16)
+                            : Colors.black.withValues(alpha: 0.10)),
+                  width: 0.8,
+                )
+              : null,
+          boxShadow: shadow && !reduceTransparency
               ? [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: isDark ? 0.36 : 0.09),
@@ -84,57 +144,171 @@ class LiquidGlass extends StatelessWidget {
         ),
         child: ClipRRect(
           borderRadius: borderRadius,
-          child: BackdropFilter(
-            filter: ImageFilter.compose(
-              outer: ColorFilter.saturation(isDark ? 1.6 : 1.95),
-              inner: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-            ),
-            child: Stack(
-              children: [
-                Positioned.fill(child: ColoredBox(color: fillColor)),
-                Padding(
-                  padding: padding ?? EdgeInsets.zero,
-                  // widthFactor/heightFactor = 1：约束宽松时收缩包裹 child（避免
-                  // Center/Align 把按钮撑满整行），约束紧凑时仍填满父宽（如弹窗）。
-                  child: Align(
-                    alignment: Alignment.center,
-                    widthFactor: 1,
-                    heightFactor: 1,
-                    child: child,
-                  ),
+          child: insideGlass || reduceTransparency
+              ? _buildSolidBody(
+                  isDark: isDark,
+                  baseColor: baseColor,
+                  alpha: alpha,
+                  hasTint: hasTint,
+                  reduceTransparency: reduceTransparency,
+                  drawRim: drawRim,
+                  insideGlass: insideGlass,
+                )
+              : _buildGlassBody(
+                  isDark: isDark,
+                  isClear: isClear,
+                  blur: blur,
+                  fillColor: baseColor.withValues(alpha: alpha),
+                  alpha: alpha,
+                  hasTint: hasTint,
+                  drawRim: drawRim,
+                  dimming: dimming,
                 ),
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: CustomPaint(
-                      painter: _GlassRimPainter(
-                        borderRadius: borderRadius,
-                        isDark: isDark,
-                        hasTint: hasTint,
-                        fillAlpha: alpha.clamp(0.0, 1.0),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
         ),
-      ),
+      );
+    }
+
+    Widget result = Padding(
+      padding: margin ?? EdgeInsets.zero,
+      child: contentBox(drawRim: !insideGlass),
     );
 
     if (onTap != null) {
-      glass = _GlassPressable(onTap: onTap, child: glass);
+      result = _GlassPressable(
+        onTap: enabled ? onTap : null,
+        semanticLabel: semanticLabel,
+        enabled: enabled,
+        child: result,
+      );
+    } else if (semanticLabel != null) {
+      result = Semantics(label: semanticLabel, child: result);
     }
-    return glass;
+
+    if (insideGlass) return result;
+    // 标记子树进入玻璃内部，子级玻璃自动降级，杜绝玻璃叠玻璃。
+    return _LiquidGlassScope(child: result);
+  }
+
+  Widget _buildSolidBody({
+    required bool isDark,
+    required Color baseColor,
+    required double alpha,
+    required bool hasTint,
+    required bool reduceTransparency,
+    required bool drawRim,
+    required bool insideGlass,
+  }) {
+    // 降低透明度回退：接近实色的底（浅 0.94 / 深 0.92），有色玻璃保持饱和但不透。
+    final solidAlpha = hasTint
+        ? alpha.clamp(0.85, 1.0)
+        : (isDark ? 0.92 : 0.94);
+    final bodyColor = (reduceTransparency && !insideGlass)
+        ? (hasTint
+                  ? baseColor
+                  : (isDark ? const Color(0xFF2C2C2E) : Colors.white))
+              .withValues(alpha: solidAlpha)
+        : (insideGlass && !hasTint)
+        ? (isDark
+              ? Colors.white.withValues(alpha: 0.16)
+              : const Color(0x1A767680))
+        : baseColor.withValues(alpha: alpha);
+
+    return Stack(
+      children: [
+        Positioned.fill(child: ColoredBox(color: bodyColor)),
+        Padding(
+          padding: padding ?? EdgeInsets.zero,
+          child: Align(
+            alignment: Alignment.center,
+            widthFactor: 1,
+            heightFactor: 1,
+            child: child,
+          ),
+        ),
+        if (drawRim)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: _GlassRimPainter(
+                  borderRadius: borderRadius,
+                  isDark: isDark,
+                  hasTint: hasTint,
+                  highContrastBorder: reduceTransparency,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildGlassBody({
+    required bool isDark,
+    required bool isClear,
+    required double blur,
+    required Color fillColor,
+    required double alpha,
+    required bool hasTint,
+    required bool drawRim,
+    required double dimming,
+  }) {
+    return BackdropFilter(
+      filter: ImageFilter.compose(
+        outer: ColorFilter.saturation(isClear ? 1.2 : (isDark ? 1.6 : 1.95)),
+        inner: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+      ),
+      child: Stack(
+        children: [
+          Positioned.fill(child: ColoredBox(color: fillColor)),
+          // clear 变体在亮背景上的 35% 暗层（HIG 明确数值），让上方白色符号/文字可读。
+          if (dimming > 0)
+            Positioned.fill(
+              child: ColoredBox(
+                color: Colors.black.withValues(alpha: dimming.clamp(0.0, 1.0)),
+              ),
+            ),
+          Padding(
+            padding: padding ?? EdgeInsets.zero,
+            // widthFactor/heightFactor = 1：约束宽松时收缩包裹 child，紧凑时填满父宽。
+            child: Align(
+              alignment: Alignment.center,
+              widthFactor: 1,
+              heightFactor: 1,
+              child: child,
+            ),
+          ),
+          if (drawRim)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(
+                  painter: _GlassRimPainter(
+                    borderRadius: borderRadius,
+                    isDark: isDark,
+                    hasTint: hasTint,
+                    fillAlpha: alpha,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }
 
-/// 按压回弹 —— Liquid Glass 被按下时轻微内缩，松手用弹簧曲线回弹。
+/// 按压回弹 + 键盘焦点/激活 + 语义 —— HIG 要求所有自定义按钮必须有按压状态。
 class _GlassPressable extends StatefulWidget {
-  const _GlassPressable({required this.onTap, required this.child});
+  const _GlassPressable({
+    required this.onTap,
+    required this.child,
+    this.semanticLabel,
+    required this.enabled,
+  });
 
   final VoidCallback? onTap;
   final Widget child;
+  final String? semanticLabel;
+  final bool enabled;
 
   @override
   State<_GlassPressable> createState() => _GlassPressableState();
@@ -142,68 +316,126 @@ class _GlassPressable extends StatefulWidget {
 
 class _GlassPressableState extends State<_GlassPressable> {
   bool _pressed = false;
+  bool _focused = false;
+
+  bool get _canTap => widget.onTap != null && widget.enabled;
 
   void _setPressed(bool v) {
-    if (_pressed == v || widget.onTap == null) return;
+    if (_pressed == v || !_canTap) return;
     setState(() => _pressed = v);
+  }
+
+  void _triggerTap() {
+    if (_canTap) widget.onTap!();
   }
 
   @override
   Widget build(BuildContext context) {
-    final scale = _pressed && motionAllowsTransform(context) ? 0.96 : 1.0;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: widget.onTap,
-      onTapDown: (_) => _setPressed(true),
-      onTapUp: (_) => _setPressed(false),
-      onTapCancel: () => _setPressed(false),
-      child: AnimatedScale(
-        scale: scale,
-        duration: motionDuration(context, const Duration(milliseconds: 220)),
-        curve: motionCurve(context, Curves.easeOutCubic),
-        child: widget.child,
+    final allowsTransform = motionAllowsTransform(context);
+    final scale = _pressed && allowsTransform ? 0.96 : 1.0;
+    final dim = _pressed ? 0.88 : 1.0;
+
+    return Semantics(
+      button: true,
+      enabled: widget.enabled,
+      label: widget.semanticLabel,
+      onTap: _canTap ? _triggerTap : null,
+      child: FocusableActionDetector(
+        enabled: _canTap,
+        onFocusChange: (v) => setState(() => _focused = v),
+        shortcuts: const <ShortcutActivator, Intent>{
+          SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+          SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+        },
+        actions: <Type, Action<Intent>>{
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              _triggerTap();
+              return null;
+            },
+          ),
+        },
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _canTap ? widget.onTap : null,
+          onTapDown: _canTap ? (_) => _setPressed(true) : null,
+          onTapUp: _canTap ? (_) => _setPressed(false) : null,
+          onTapCancel: _canTap ? () => _setPressed(false) : null,
+          child: AnimatedScale(
+            scale: scale,
+            duration: motionDuration(
+              context,
+              const Duration(milliseconds: 200),
+            ),
+            curve: motionCurve(context, Curves.easeOutCubic),
+            child: AnimatedOpacity(
+              opacity: dim,
+              duration: motionDuration(
+                context,
+                const Duration(milliseconds: 120),
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  border: _focused
+                      ? Border.all(
+                          color: KitTheme.of(context).colorScheme.primary,
+                          width: 2,
+                        )
+                      : null,
+                ),
+                child: widget.child,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
-/// 1pt 镜面折射细边 —— 对照官方参考图：边缘只有一圈干净利落的细亮边，
-/// 左上最亮、底部有轻微折射反光，内部没有任何白色雾光。
+/// 1pt 镜面折射细边 —— 边缘干净细亮弧 + 底部透镜聚光，内部无老式白色渐变。
 class _GlassRimPainter extends CustomPainter {
   const _GlassRimPainter({
     required this.borderRadius,
     required this.isDark,
     required this.hasTint,
     this.fillAlpha = 0.54,
+    this.highContrastBorder = false,
   });
 
   final BorderRadius borderRadius;
   final bool isDark;
   final bool hasTint;
   final double fillAlpha;
+  final bool highContrastBorder;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
     final rect = Offset.zero & size;
     final outerRrect = borderRadius.toRRect(rect);
-    // 液态玻璃（含 .glassProminent 蓝玻璃钮）靠边缘镜面折射环与底部透镜聚光立住体积，
-    // 内部填充保持均匀通透；折射边只画在边缘，不做老式 Aqua 顶部大白渐变。
-    const rimScale = 1.0;
 
-    // 极淡外轮廓线：让玻璃落在浅灰底上也有清晰边界（有色玻璃用淡白外沿）。
+    if (highContrastBorder) {
+      final crisp = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4
+        ..color = isDark
+            ? Colors.white.withValues(alpha: 0.85)
+            : Colors.black.withValues(alpha: 0.72);
+      canvas.drawRRect(outerRrect.deflate(0.7), crisp);
+      return;
+    }
+
     final outerHairline = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.7
       ..color = hasTint
-          ? Colors.white.withValues(
-              alpha: (isDark ? 0.12 : 0.20) * rimScale + 0.06,
-            )
+          ? Colors.white.withValues(alpha: isDark ? 0.14 : 0.24)
           : Colors.black.withValues(alpha: isDark ? 0.24 : 0.10);
     canvas.drawRRect(outerRrect.deflate(0.35), outerHairline);
 
     final inner = borderRadius.toRRect(rect).deflate(0.85);
-
     final peak = hasTint ? (isDark ? 0.46 : 0.68) : (isDark ? 0.26 : 0.80);
     final rim = Paint()
       ..style = PaintingStyle.stroke
@@ -225,11 +457,9 @@ class _GlassRimPainter extends CustomPainter {
       ).createShader(rect);
     canvas.drawRRect(inner, rim);
 
-    // 液态玻璃「厚玻璃边缘透镜聚光」：沿底部与右下内壁一圈柔和的折射亮带，
-    // 不盖顶光、不发灰，只让边缘有弧形玻璃的体积感。
     final innerGlowAlpha = hasTint
         ? (isDark ? 0.10 : 0.20)
-        : (isDark ? 0.06 : 0.26);
+        : (isDark ? 0.06 : 0.24);
     final innerGlow = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 5.0
@@ -251,18 +481,18 @@ class _GlassRimPainter extends CustomPainter {
       ).createShader(rect);
     canvas.drawRRect(inner, innerGlow);
 
-    // 极轻微棱镜色散：只在中性玻璃上一点点青/暖色温偏移，几乎不可察觉。
+    // 克制的棱镜色散（只在中性浅玻璃边缘一点色温偏移，不抢内容）。
     if (!hasTint && !isDark) {
       final chroma = Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.55
+        ..strokeWidth = 0.5
         ..shader = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            const Color(0xFF5AC8FA).withValues(alpha: 0.22),
+            const Color(0xFF5AC8FA).withValues(alpha: 0.12),
             Colors.white.withValues(alpha: 0),
-            const Color(0xFFFF7AB2).withValues(alpha: 0.16),
+            const Color(0xFFFF7AB2).withValues(alpha: 0.09),
           ],
           stops: const [0, 0.5, 1],
         ).createShader(rect);
@@ -275,14 +505,15 @@ class _GlassRimPainter extends CustomPainter {
       oldDelegate.borderRadius != borderRadius ||
       oldDelegate.isDark != isDark ||
       oldDelegate.hasTint != hasTint ||
-      oldDelegate.fillAlpha != fillAlpha;
+      oldDelegate.fillAlpha != fillAlpha ||
+      oldDelegate.highContrastBorder != highContrastBorder;
 }
 
 /// iOS 26 底层背景画布。
 ///
 /// 原生 iOS 26 的底色是干净的 `#F2F2F7`（浅）/ 纯黑（深），玻璃浮在干净底色与
-/// 彩色内容上。这里用接近系统底色的微冷灰渐变 + 低饱和、大尺度的环境柔光，
-/// 既让玻璃圆钮/胶囊有颜色可折射、不会消失在纯白里，又不会把整页染成彩色皮肤。
+/// 彩色内容上。这里用接近系统底色的微冷灰渐变 + 低饱和环境柔光，让玻璃圆钮/胶囊
+/// 有内容可折射、不会消失在纯白里，又不会把整页染成彩色皮肤。
 class LiquidGlassBackdrop extends StatelessWidget {
   const LiquidGlassBackdrop({
     super.key,

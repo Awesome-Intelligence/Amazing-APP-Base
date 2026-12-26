@@ -261,31 +261,37 @@ class AddListItem extends StatelessWidget {
     final scheme = tokens.colorScheme;
 
     if (tokens.themeStyle == ThemeStyle.ios26) {
-      // iOS 26 添加行是普通列表行（不是嵌在白卡里的小卡片）：单色蓝 + 与灰字，无蓝圆底。
-      return GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            children: [
-              Icon(
-                themedIcon(context, Icons.add),
-                size: 20,
-                color: scheme.primary,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  text,
-                  style: tokens.textTheme.bodyLarge?.copyWith(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w400,
+      // iOS 26 添加行是普通列表行：蓝色标签文字（小号字加深保证对比）+ ≥44pt 行高与按压态。
+      return Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: tokens.shapes.small,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: Row(
+                children: [
+                  Icon(
+                    themedIcon(context, Icons.add),
+                    size: 20,
                     color: scheme.primary,
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      text,
+                      style: tokens.textTheme.bodyLarge?.copyWith(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w400,
+                        color: themedAccentTextColor(context, smallText: false),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       );

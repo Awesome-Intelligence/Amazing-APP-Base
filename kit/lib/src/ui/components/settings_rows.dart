@@ -4,7 +4,6 @@ import '../../settings/theme_enums.dart';
 import '../../theme/ios26_colors.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
-import 'liquid_glass.dart';
 
 /// iOS 设置图标的彩色圆角方块底衬色板（Apple 官方系统色）。
 const List<Color> _iosSettingsBadgeColors = [
@@ -71,7 +70,7 @@ class AppSettingsIcon extends StatelessWidget {
         height: 29,
         decoration: BoxDecoration(
           color: badgeColor,
-          borderRadius: BorderRadius.circular(7.5),
+          borderRadius: BorderRadius.circular(29 * 0.225),
         ),
         alignment: Alignment.center,
         child: Icon(themedIcon(context, icon), size: 17, color: Colors.white),
@@ -206,41 +205,48 @@ class AppIconTile extends StatelessWidget {
     final tokens = KitTheme.of(context);
 
     if (tokens.themeStyle == ThemeStyle.ios26) {
-      return GestureDetector(
-        onTap: onClick,
-        behavior: HitTestBehavior.opaque,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              LiquidGlass(
-                borderRadius: BorderRadius.circular(999),
-                blurSigma: 22,
-                tintOpacity: tokens.isDark ? 0.24 : 0.48,
-                child: SizedBox(
+      // 内容卡片内的功能入口不套玻璃（HIG：玻璃只用于导航/控件浮层，避免 glass-on-glass）。
+      final fg = themedAccentTextColor(context, smallText: false);
+      return Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onClick,
+          borderRadius: tokens.shapes.small,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
                   width: 48,
                   height: 48,
+                  decoration: BoxDecoration(
+                    color: tokens.colorScheme.primary.withValues(
+                      alpha: tokens.isDark ? 0.22 : 0.12,
+                    ),
+                    borderRadius: tokens.shapes.small,
+                  ),
+                  alignment: Alignment.center,
                   child: Icon(
                     themedIcon(context, icon),
                     size: 22,
-                    color: tokens.colorScheme.primary,
+                    color: fg,
                     semanticLabel: label,
                   ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                style: tokens.textTheme.labelMedium?.copyWith(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: tokens.colorScheme.onSurface,
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  style: tokens.textTheme.labelMedium?.copyWith(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: tokens.colorScheme.onSurface,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       );

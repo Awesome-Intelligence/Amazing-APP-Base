@@ -25,6 +25,19 @@
 - [ ] 恢复购买入口必须有（审核会查）；交易必须 finish/completePurchase，不确认会重复投递。
 - [ ] 沙盒测试账号与生产环境区分；TestFlight 内部组手动分配时新构建要手动加。
 
+## 评分与评论（引导用户去商店评价）
+
+底座实现：策略内核 `RatingPromptPolicy` / `RatingPromptTracker`（kit 纯 Dart）+ demo 的 `AppReviewGateway`（`platform/app_review_service.dart`）与 `RatingPromptCoordinator`（`growth/rating_prompt_flow.dart`）。
+
+- [ ] **自动引导不弹自定义预询问框**：Google Play 明确禁止在呈现评分卡前或期间问意见类问题（如「Do you like the app?」「Would you rate this app 5 stars?」），也禁止自绘星级打分替代系统卡。达标后直接在自然停顿点请求系统原生评分框。
+- [ ] **不用按钮触发系统评分 API**：两家商店都指出按钮触发的 `requestReview()` 会因配额静默不显示（点了没反应的「坏体验」）。设置页等常驻入口一律调 `openStoreReviewPage()`（跳商店写评价页），失败时给提示。
+- [ ] **iOS/macOS 的 `APP_STORE_ID` 填纯数字 ID**：通过 `--dart-define=APP_STORE_ID=<Apple ID 数字>` 注入，**不能填 bundle id**（`com.example...` 会拼出无效的 `id<bundle>` 链接，点了打不开）。Web 端手动入口如需启用，配 `--dart-define=REVIEW_STORE_URL=<https链接>`。
+- [ ] **不在启动/引导期/出错或付费失败后请求**：只在核心价值动作完成、用户已展现投入后触发；完成关键动作后停顿约 2 秒，确认页面还在前台可视再请求。
+- [ ] **限频按「本地预算 + 系统配额」双层理解**：iOS 365 天内系统最多展示 3 次，Google Play 配额动态不公开且短期重复调用可能不显示；本地用「每版本最多一次 + 冷却期（默认 90 天）+ 365 天滚动预算（默认 3）」辅助控制，但**不要假设调了 API 用户就一定看到**，流程不得依赖它。
+- [ ] **绝不利诱或筛选好评**：不得给评分/评论提供积分、会员天数、解锁功能等奖励（Apple 准则 3.2.2 与 Play 评论操纵政策红线）；不做「只让满意用户去商店」的 gating。
+- [ ] **把「联系支持 / 意见反馈」入口放在用户容易找到的地方**：Apple 官方建议给遇到问题的用户一条直达开发者的渠道（这是常驻支持能力，不是评分前的拦截提问），减少问题直接变成商店差评。
+- [ ] **知道真机/测试环境的差异**：iOS **debug 构建**调用 `requestReview` 总会显示（方便联调 UI）；**TestFlight 构建**调用 `requestReview` 不显示（Apple 明确行为，不是 bug）；Play In-App Review 需要设备装有 Play 商店、满足 API 21+，且应用已在 Play Console 对应测试轨道发布。
+
 ## 通用
 
 - [ ] 商品目录一处声明（底座 `product_catalog`），两平台 ID、档位、周期对齐；价格显示用商店本地化价格，不写死。

@@ -67,7 +67,9 @@ GoRouter createDemoRouter(
   AppStorage? storage,
   BackupFileGateway? backupFiles,
   RatingPromptTracker? ratingPrompt,
+  RatingPromptCoordinator? ratingCoordinator,
   Future<void> Function()? onRequestReview,
+  Future<bool> Function()? onOpenStoreReview,
   ShareService? shareService,
   KitLogBuffer? logBuffer,
   bool? isDebugBuild,
@@ -78,6 +80,12 @@ GoRouter createDemoRouter(
   final effectiveRatingPrompt =
       ratingPrompt ?? RatingPromptTracker(backend: effectiveStorage.ratingPrompt);
   final effectiveRequestReview = onRequestReview ?? requestDemoReview;
+  final effectiveRatingCoordinator = ratingCoordinator ??
+      RatingPromptCoordinator(
+        tracker: effectiveRatingPrompt,
+        version: appVersion,
+        onRequestReview: effectiveRequestReview,
+      );
   final effectiveShareService = shareService ?? const PlatformShareService();
   final effectiveLogBuffer = logBuffer ?? KitLogBuffer();
   final showDevTools = devToolsVisible(isDebug: isDebugBuild);
@@ -139,12 +147,8 @@ GoRouter createDemoRouter(
                   billing: effectiveBilling,
                   agentRuntime: agentRuntime,
                   chatStorage: chatStorage,
-                  onTodoCompleted: () => maybePromptRating(
-                    context,
-                    tracker: effectiveRatingPrompt,
-                    version: appVersion,
-                    onRate: effectiveRequestReview,
-                  ),
+                  onTodoCompleted: () => effectiveRatingCoordinator
+                      .onKeyActionCompleted(context),
                 ),
               ),
             ],
@@ -212,6 +216,7 @@ GoRouter createDemoRouter(
             billing: effectiveBilling,
             files: effectiveBackupFiles,
             shareService: effectiveShareService,
+            onOpenStoreReview: onOpenStoreReview,
             isDebugBuild: isDebugBuild,
             onBackClick: () => context.pop(),
             onBackupRestored: () async {

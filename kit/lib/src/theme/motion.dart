@@ -53,12 +53,16 @@ abstract final class M3Motion {
 /// 当前是否**不要动画** —— 系统减动效，或主题风格本身就禁动画。
 ///
 /// 两档「禁」的理由不同，行为一样（当场跳到终态）：
-/// - 系统减动效：无障碍语义是「不要动画」，慢慢淡入淡出对前庭敏感用户同样是负担；
+/// - 系统减动效（合并 `KitTheme.reducedMotion`、`MediaQuery.disableAnimations` 与
+///   `MediaQuery.reduceMotion` —— 后者才是 iOS「减少动态效果」对应的底层标志）：
+///   无障碍语义是「不要动画」，慢慢淡入淡出对前庭敏感用户同样是负担；
 /// - Swiss：印刷品式的硬切，缓动只会让它像网页；
 /// - E-Ink：电子纸刷新一次要闪一下，动画等于连续刷新几次，纯粹是负担。
 ///
 bool motionDisabled(BuildContext context) {
   if (KitTheme.reducedMotionOf(context)) return true;
+  final mq = MediaQuery.maybeOf(context);
+  if (mq != null && (mq.disableAnimations || mq.reduceMotion)) return true;
   return switch (KitTheme.of(context).themeStyle) {
     ThemeStyle.swiss || ThemeStyle.eInk => true,
     ThemeStyle.ios26 || null => false,

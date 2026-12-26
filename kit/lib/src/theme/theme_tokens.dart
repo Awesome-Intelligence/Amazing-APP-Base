@@ -160,11 +160,16 @@ Map<String, Color> tagColorsFor(ThemeStyle? style, bool isDark) =>
       null => isDark ? darkTagColors : lightTagColors,
     };
 
-/// 按风格取预设 tokens。
-ThemeTokens tokensFor(ThemeStyle style, bool isDark) => switch (style) {
+/// 按风格取预设 tokens。[highContrast] 目前只对 iOS 26 提供专属高对比色板，
+/// 其它预设保持各自原有色板（Swiss / E-Ink 本身已是高对比黑白/纸墨）。
+ThemeTokens tokensFor(
+  ThemeStyle style,
+  bool isDark, {
+  bool highContrast = false,
+}) => switch (style) {
   ThemeStyle.swiss => swissThemeTokens(isDark),
   ThemeStyle.eInk => eInkThemeTokens(isDark),
-  ThemeStyle.ios26 => ios26ThemeTokens(isDark),
+  ThemeStyle.ios26 => ios26ThemeTokens(isDark, highContrast: highContrast),
 };
 
 /// 底座预置：Swiss（瑞士国际风格）。
@@ -211,24 +216,54 @@ ThemeTokens eInkThemeTokens(bool isDark) => ThemeTokens(
 /// 底座预置：iOS 26（Liquid Glass 液态玻璃）。
 ///
 /// 分组灰底 `#F2F2F7`（深色纯黑 `#000000`）+ 白分组卡 `#FFFFFF`（`#1C1C1E`）+
-/// 系统蓝 `#007AFF`（`#0A84FF`）；SF Pro 字号阶梯；连续圆角 10/12/16/22/28，
-/// 按钮/标签/悬浮栏走胶囊；弹簧动效与位移缩放都放行（玻璃会流动变形）。
+/// 系统蓝 `#007AFF`（`#0A84FF`）；SF Pro 字号阶梯与官方 tracking；连续圆角
+/// 桶 10/12/26/28/32，胶囊按钮/底栏/玻璃浮层走 `KitShapes.pill`；弹簧动效与
+/// 位移缩放在未开启系统「减少动态效果」时放行。
+///
+/// [highContrast] 为 true 时返回 Increase Contrast 色板（供 `MaterialApp` 的
+/// `highContrastTheme` / `highContrastDarkTheme` 与系统高对比开关联动）。
 ///
 /// 玻璃材质本身（模糊 + 镜面高光）在 `LiquidGlass` 组件里，不在 tokens 里 ——
 /// 按 Apple HIG 只给功能浮层用，内容层卡片保持普通材质。
-ThemeTokens ios26ThemeTokens(bool isDark) => ThemeTokens(
-  colorScheme: isDark ? ios26DarkColorScheme : ios26LightColorScheme,
-  extras: isDark ? ios26DarkExtras : ios26LightExtras,
-  extendedColors: isDark ? ios26DarkExtended : ios26LightExtended,
-  textTheme: applyFontStack(
-    ios26TextTheme,
-    family: kSfProFamily,
-    fallback: kSfProFallback,
-  ),
-  shapes: KitShapes.ios26,
-  isDark: isDark,
-  themeStyle: ThemeStyle.ios26,
-  cornerStyle: CornerStyle.rounded,
-  spacing: KitSpacing.ios26,
-  tagColors: tagColorsFor(ThemeStyle.ios26, isDark),
-);
+ThemeTokens ios26ThemeTokens(bool isDark, {bool highContrast = false}) {
+  if (highContrast) {
+    return ThemeTokens(
+      colorScheme: isDark
+          ? ios26DarkHighContrastColorScheme
+          : ios26LightHighContrastColorScheme,
+      extras: isDark
+          ? ios26DarkHighContrastExtras
+          : ios26LightHighContrastExtras,
+      extendedColors: isDark
+          ? ios26DarkHighContrastExtended
+          : ios26LightHighContrastExtended,
+      textTheme: applyFontStack(
+        ios26TextTheme,
+        family: kSfProFamily,
+        fallback: kSfProFallback,
+      ),
+      shapes: KitShapes.ios26,
+      isDark: isDark,
+      themeStyle: ThemeStyle.ios26,
+      cornerStyle: CornerStyle.rounded,
+      spacing: KitSpacing.ios26,
+      tagColors: tagColorsFor(ThemeStyle.ios26, isDark),
+    );
+  }
+  return ThemeTokens(
+    colorScheme: isDark ? ios26DarkColorScheme : ios26LightColorScheme,
+    extras: isDark ? ios26DarkExtras : ios26LightExtras,
+    extendedColors: isDark ? ios26DarkExtended : ios26LightExtended,
+    textTheme: applyFontStack(
+      ios26TextTheme,
+      family: kSfProFamily,
+      fallback: kSfProFallback,
+    ),
+    shapes: KitShapes.ios26,
+    isDark: isDark,
+    themeStyle: ThemeStyle.ios26,
+    cornerStyle: CornerStyle.rounded,
+    spacing: KitSpacing.ios26,
+    tagColors: tagColorsFor(ThemeStyle.ios26, isDark),
+  );
+}

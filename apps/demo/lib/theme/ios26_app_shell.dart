@@ -10,6 +10,7 @@ import 'package:kit/kit_ui.dart'
         PaperTexture,
         ThemeTokens,
         appSupportedLocales,
+        ios26ThemeTokens,
         kitThemeData,
         tokensFor;
 
@@ -26,6 +27,7 @@ class Ios26AppShell extends StatelessWidget {
     this.title = '',
     this.debugShowCheckedModeBanner = false,
     this.contentWrapper,
+    this.reduceTransparency = false,
   });
 
   final AppSettings settings;
@@ -33,23 +35,39 @@ class Ios26AppShell extends StatelessWidget {
   final String title;
   final bool debugShowCheckedModeBanner;
 
+  /// 系统「降低透明度」开关（iOS 无 MediaQuery 直接字段，可由宿主经平台通道传入）。
+  final bool reduceTransparency;
+
   /// 在主题/文案作用域内、Navigator 之上包一层（如断网提示条 host）。
   final Widget Function(BuildContext context, Widget child)? contentWrapper;
 
-  ThemeTokens _tokens(ThemeStyle style, bool isDark) =>
-      tokensFor(style, isDark);
+  ThemeTokens _tokens(
+    ThemeStyle style,
+    bool isDark, {
+    bool highContrast = false,
+  }) => tokensFor(style, isDark, highContrast: highContrast);
 
   Widget _inject(BuildContext context, Widget? child) {
     // Theme 已按 themeMode 定好，反查实际生效的深浅，跟随系统时不用自己监听。
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final mq = MediaQuery.maybeOf(context);
+    final highContrast = mq?.highContrast ?? false;
     final effectiveLanguage = settings.language == AppLanguage.system
         ? AppLanguage.fromLocale(Localizations.localeOf(context))
         : settings.language;
-    final tokens = _tokens(settings.themeStyle, isDark);
+    final tokens = _tokens(
+      settings.themeStyle,
+      isDark,
+      highContrast: highContrast,
+    );
     final content = _backdrop(tokens, child ?? const SizedBox.shrink());
     return KitTheme(
       tokens: tokens,
-      reducedMotion: settings.reducedMotion,
+      reducedMotion:
+          settings.reducedMotion ||
+          (mq?.disableAnimations ?? false) ||
+          (mq?.reduceMotion ?? false),
+      reduceTransparency: reduceTransparency || highContrast,
       child: KitStringsScope(
         strings: KitStrings.forLanguage(effectiveLanguage),
         child: contentWrapper?.call(context, content) ?? content,
@@ -81,6 +99,14 @@ class Ios26AppShell extends StatelessWidget {
           .copyWith(scaffoldBackgroundColor: Colors.transparent),
       darkTheme: kitThemeData(_tokens(style, true))
           .copyWith(scaffoldBackgroundColor: Colors.transparent),
+      highContrastTheme: style == ThemeStyle.ios26
+          ? kitThemeData(ios26ThemeTokens(false, highContrast: true))
+                .copyWith(scaffoldBackgroundColor: Colors.transparent)
+          : null,
+      highContrastDarkTheme: style == ThemeStyle.ios26
+          ? kitThemeData(ios26ThemeTokens(true, highContrast: true))
+                .copyWith(scaffoldBackgroundColor: Colors.transparent)
+          : null,
       themeMode: _themeModeOf(settings.appearanceMode),
       locale: _localeOf(language),
       supportedLocales: appSupportedLocales,

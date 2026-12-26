@@ -4,6 +4,7 @@ import '../../i18n/kit_strings.dart';
 import '../../settings/theme_enums.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
+import '../../theme/motion.dart';
 import '../components/feedback.dart';
 import 'chat_message.dart';
 
@@ -52,8 +53,8 @@ class _ChatMessageListState extends State<ChatMessageList> {
     if (!position.hasContentDimensions) return;
     _controller.animateTo(
       position.maxScrollExtent,
-      duration: const Duration(milliseconds: 180),
-      curve: Curves.easeOut,
+      duration: motionDuration(context, const Duration(milliseconds: 180)),
+      curve: motionCurve(context, Curves.easeOut),
     );
   }
 
@@ -158,14 +159,22 @@ class _ChatStepsFoldState extends State<ChatStepsFold> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        InkWell(
-          onTap: () => setState(() => _expanded = !_expanded),
-          borderRadius: BorderRadius.circular(4),
-          child: Padding(
-            padding: themedInsets(
-              context,
-              const EdgeInsets.symmetric(vertical: 2),
-            ),
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () => setState(() => _expanded = !_expanded),
+            borderRadius: tokens.shapes.extraSmall,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: tokens.themeStyle == ThemeStyle.ios26 ? 44 : 28,
+              ),
+              child: Padding(
+                padding: themedInsets(
+                  context,
+                  EdgeInsets.symmetric(
+                    vertical: tokens.themeStyle == ThemeStyle.ios26 ? 10 : 2,
+                  ),
+                ),
             child: Row(
               children: [
                 Icon(
@@ -184,6 +193,8 @@ class _ChatStepsFoldState extends State<ChatStepsFold> {
                   ),
                 ),
               ],
+            ),
+              ),
             ),
           ),
         ),

@@ -22,7 +22,8 @@
 /// - 版本检查：`AppVersion` / `UpdateChecker` / `UpdateManifest` /
 ///   `HttpUpdateSource` / `GitHubReleaseSource` / `MemoryUpdateStateStore` /
 ///   `UpdateBannerPolicy`
-/// - 增长小件：`RatingPromptPolicy` / `RatingPromptState` / `RatingPromptTracker`
+/// - 增长小件：`RatingPromptPolicy` / `RatingPromptState` / `RatingPromptTracker` /
+///   `RatingPromptDecision` / `StoreReviewLinks`
 /// - 启动错误分类：`StartupFailureKind` / `StartupFailure` / `classifyStartupFailure`
 ///
 /// 注意：文件版实现（`FileEntityStore` / `FileStorageBackend` /
@@ -66,6 +67,7 @@ export 'src/deeplink/app_deep_link.dart';
 
 // 增长小件（纯逻辑 + 存储状态，平台能力由 app 层接线）。
 export 'src/growth/rating_prompt_policy.dart';
+export 'src/growth/store_review_links.dart';
 
 // 启动失败分类（映射大白话文案由 kit_ui 的 KitStrings 负责）。
 export 'src/startup/startup_failure.dart';

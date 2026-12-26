@@ -215,11 +215,7 @@ class TodoPanel extends StatelessWidget {
     );
   }
 
-  Widget _ios26TodoRow(
-    BuildContext context,
-    ui.ThemeTokens tokens,
-    Todo todo,
-  ) {
+  Widget _ios26TodoRow(BuildContext context, ui.ThemeTokens tokens, Todo todo) {
     final scheme = tokens.colorScheme;
     final secondary = scheme.onSurfaceVariant;
     return Padding(
@@ -231,7 +227,7 @@ class TodoPanel extends StatelessWidget {
             onTap: todo.done ? null : () => onComplete(todo),
             child: SizedBox(
               width: 44,
-              height: 40,
+              height: 44,
               child: Icon(
                 ui.themedIcon(
                   context,
@@ -252,7 +248,7 @@ class TodoPanel extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: tokens.textTheme.bodyLarge?.copyWith(
-                    fontSize: 16,
+                    fontSize: 17,
                     fontWeight: FontWeight.w400,
                     decoration: todo.done ? TextDecoration.lineThrough : null,
                     color: todo.done ? secondary : scheme.onSurface,
@@ -280,9 +276,8 @@ class TodoPanel extends StatelessWidget {
             ),
             tooltip: todo.hasReminder ? '修改提醒' : '设置提醒',
             onPressed: () => onSetReminder(todo),
-            constraints: const BoxConstraints.tightFor(width: 34, height: 34),
+            constraints: const BoxConstraints.tightFor(width: 44, height: 44),
             padding: EdgeInsets.zero,
-            visualDensity: VisualDensity.compact,
           ),
           IconButton(
             icon: Icon(
@@ -292,16 +287,14 @@ class TodoPanel extends StatelessWidget {
             ),
             tooltip: '删除',
             onPressed: () => onDelete(todo),
-            constraints: const BoxConstraints.tightFor(width: 34, height: 34),
+            constraints: const BoxConstraints.tightFor(width: 44, height: 44),
             padding: EdgeInsets.zero,
-            visualDensity: VisualDensity.compact,
           ),
           const SizedBox(width: 4),
         ],
       ),
     );
   }
-
 }
 
 String _formatRemindAt(DateTime dt) {

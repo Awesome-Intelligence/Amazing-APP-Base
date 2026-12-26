@@ -7,10 +7,17 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// 这一页自己不做展示，只做**索引**：组件目录和模板屏各自是独立的整屏，
 /// 从这里推过去。好处是底栏只留一个「目录」位，加新页面时页签不会越来越挤。
-class CatalogPage extends StatelessWidget {
+class CatalogPage extends StatefulWidget {
   const CatalogPage({super.key, required this.onOpenSettings});
 
   final VoidCallback onOpenSettings;
+
+  @override
+  State<CatalogPage> createState() => _CatalogPageState();
+}
+
+class _CatalogPageState extends State<CatalogPage> {
+  bool _scrolled = false;
 
   /// 入口清单。路由写死在这里 —— 目录页只负责指路，不负责跳转逻辑。
   static const _entries = [
@@ -34,38 +41,52 @@ class CatalogPage extends StatelessWidget {
     final ios26 = tokens.themeStyle == ThemeStyle.ios26;
 
     final header = Header(
-      title: '组件与模板',
+      title: ios26 ? (_scrolled ? '组件与模板' : '') : '组件与模板',
       maxChars: 12,
       menu: IconButton(
         icon: Icon(themedIcon(context, Icons.settings_outlined)),
         tooltip: '设置',
-        onPressed: onOpenSettings,
+        onPressed: widget.onOpenSettings,
       ),
     );
 
-    final listView = ListView(
-      padding: themedInsets(
-        context,
-        EdgeInsets.fromLTRB(
-          16,
-          ios26 ? MediaQuery.paddingOf(context).top + 56 + 12 : 8,
-          16,
-          ios26 ? MediaQuery.paddingOf(context).bottom + 104 : 32,
-        ),
-      ),
-      children: [
-        Text(
-          '底座能直接拿去用的东西都在这儿。先看组件长什么样，再看页面怎么搭。',
-          style: tokens.textTheme.bodyMedium?.copyWith(
-            color: tokens.colorScheme.onSurfaceVariant,
+    final listView = NotificationListener<ScrollNotification>(
+      onNotification: (n) {
+        if (!ios26 || n.metrics.axis != Axis.vertical) return false;
+        final next = n.metrics.pixels > 16;
+        if (next != _scrolled) setState(() => _scrolled = next);
+        return false;
+      },
+      child: ListView(
+        padding: themedInsets(
+          context,
+          EdgeInsets.fromLTRB(
+            16,
+            ios26 ? MediaQuery.paddingOf(context).top + 56 + 4 : 8,
+            16,
+            ios26 ? MediaQuery.paddingOf(context).bottom + 104 : 32,
           ),
         ),
-        SizedBox(height: themedSpace(context, 16)),
-        for (final entry in _entries) ...[
-          _entryCard(context, entry),
-          SizedBox(height: themedSpace(context, 12)),
+        children: [
+          if (ios26) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 10, 4, 12),
+              child: Text('组件与模板', style: tokens.textTheme.displayLarge),
+            ),
+          ],
+          Text(
+            '底座能直接拿去用的东西都在这儿。先看组件长什么样，再看页面怎么搭。',
+            style: tokens.textTheme.bodyMedium?.copyWith(
+              color: tokens.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          SizedBox(height: themedSpace(context, 16)),
+          for (final entry in _entries) ...[
+            _entryCard(context, entry),
+            SizedBox(height: themedSpace(context, 12)),
+          ],
         ],
-      ],
+      ),
     );
 
     return Scaffold(
@@ -73,11 +94,20 @@ class CatalogPage extends StatelessWidget {
           ? Stack(
               children: [
                 Positioned.fill(child: listView),
+                Positioned(
+                  top: MediaQuery.paddingOf(context).top + 52,
+                  left: 0,
+                  right: 0,
+                  child: ScrollEdgeEffect(visible: _scrolled, height: 26),
+                ),
                 Align(alignment: Alignment.topCenter, child: header),
               ],
             )
           : Column(
-              children: [header, Expanded(child: listView)],
+              children: [
+                header,
+                Expanded(child: listView),
+              ],
             ),
     );
   }

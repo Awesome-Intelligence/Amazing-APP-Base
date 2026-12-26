@@ -1,21 +1,23 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:material_ui/material_ui.dart';
 
+import '../../i18n/kit_strings.dart';
 import '../../settings/theme_enums.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_shapes.dart';
 import '../../theme/kit_theme.dart';
+import '../../theme/theme_tokens.dart';
 import 'buttons.dart';
 import 'liquid_glass.dart';
 
-/// 页头 —— 对齐 M3 TopAppBar 规范。
+/// 页头 —— M3 风格对齐 TopAppBar 规范；iOS 26 风格对齐 HIG Liquid Glass Toolbars。
 ///
-/// 布局：`[leading1][leading2] [标题] [action1][action2][menu]`，
-/// 64 高、标题居中（被左右按钮挤开时自动收字）、没有多余空行。
+/// 非 iOS 26 布局：`[leading1][leading2] [标题] [action1][action2][menu]`，
+/// 64 高、标题居中（被左右按钮挤开时自动收字）、surface 实色底。
 ///
-/// 状态栏内边距在组件内部处理（`SafeArea` 只吃顶部）：内容往下避开状态栏，
-/// 底色仍然铺到屏幕最顶端 —— app 开了 edge-to-edge 也不会被状态栏盖住。
+/// iOS 26：56 高、不铺整条背景色/磨砂条，单色玻璃圆钮/胶囊直接浮在内容上；
+/// 相邻图标按钮自动合并为一颗胶囊分组；`prominentLabel` 用强调色染背景的
+/// 主操作胶囊放在最右侧（每栏最多一个，支持 `prominentLoading` 活动指示器）。
+/// 内容滚动穿过页头下方时，页面可在栏下缘挂载 `ScrollEdgeEffect`。
 class Header extends StatelessWidget {
   const Header({
     super.key,
@@ -28,6 +30,9 @@ class Header extends StatelessWidget {
     this.menu,
     this.onTitleClick,
     this.maxChars,
+    this.prominentLabel,
+    this.onProminentTap,
+    this.prominentLoading = false,
   });
 
   final String title;
@@ -51,6 +56,12 @@ class Header extends StatelessWidget {
   /// 组合 emoji（如 👨‍👩‍👧、国旗）仍算多个字 —— 要完全按视觉字数得上 BreakIterator，
   /// 标题场景用不上。
   final int? maxChars;
+
+  /// HIG 工具栏主操作（如 Done / Save / 完成）：放在 trailing 最右侧、独立分组，
+  /// 用强调色染背景（prominent）而非只给图标上色；整个工具栏最多一个。
+  final String? prominentLabel;
+  final VoidCallback? onProminentTap;
+  final bool prominentLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -123,6 +134,16 @@ class Header extends StatelessWidget {
                         if (action1 != null) action1!,
                         if (action2 != null) action2!,
                         if (menu != null) menu!,
+                        if (prominentLabel != null) ...[
+                          const SizedBox(width: 4),
+                          FilledButton(
+                            onPressed: prominentLoading ? null : onProminentTap,
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(64, 40),
+                            ),
+                            child: Text(prominentLabel!),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -157,11 +178,12 @@ class Header extends StatelessWidget {
       leadingChildren.add(
         _ios26GlassIconCircle(
           context,
-          icon: themedIcon(context, Icons.chevron_left),
+          iconData: themedIcon(context, Icons.chevron_left),
           size: 25,
           onTap: () => Navigator.maybePop(context),
-          tooltip: 'Back',
+          tooltip: KitStringsScope.of(context).back,
           fg: fg,
+          iconColor: fg,
         ),
       );
     }
@@ -170,90 +192,67 @@ class Header extends StatelessWidget {
     }
 
     final trailingChildren = _buildIos26Trailing(context, fg);
-    final isDark = tokens.isDark;
-    return Stack(
-      children: [
-        // 连续毛玻璃顶栏底衬：滚动内容被拦在导航栏下沿时呈现 iOS 原生模糊分界，
-        // 而不是半截文字与透明背景里的玻璃圆钮并排裸露。
-        Positioned.fill(
-          child: ClipRect(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 32, sigmaY: 32),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: isDark
-                        ? const [Color(0xB30B0E17), Color(0x730B0E17)]
-                        : const [Color(0xB8F5F7FC), Color(0x7AF5F7FC)],
-                  ),
+    // HIG「Toolbars / Layout」：不在栏下方铺整条实色或半透明磨砂背景条，
+    // 而是让玻璃钮/胶囊直接浮在内容上（滚动边缘效果由页面在栏下缘挂 ScrollEdgeEffect）。
+    return SafeArea(
+      bottom: false,
+      child: SizedBox(
+        height: 56,
+        child: CustomMultiChildLayout(
+          delegate: _HeaderLayoutDelegate(),
+          children: [
+            LayoutId(
+              id: _HeaderSlot.leading,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 12),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: leadingChildren,
                 ),
               ),
             ),
-          ),
-        ),
-        SafeArea(
-          bottom: false,
-          child: SizedBox(
-            height: 56,
-            child: CustomMultiChildLayout(
-              delegate: _HeaderLayoutDelegate(),
-              children: [
-                LayoutId(
-                  id: _HeaderSlot.leading,
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 12),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: leadingChildren,
-                    ),
-                  ),
-                ),
-                LayoutId(
-                  id: _HeaderSlot.title,
-                  child: title.isEmpty
-                      ? const SizedBox.shrink()
-                      : InkWell(
-                          onTap: onTitleClick,
-                          borderRadius: tokens.shapes.small,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              if (titleIcon != null) ...[
-                                titleIcon!,
-                                SizedBox(width: themedSpace(context, 6)),
-                              ],
-                              Flexible(
-                                child: Text(
-                                  _truncate(title, maxChars),
-                                  style: tokens.textTheme.headlineSmall,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
+            LayoutId(
+              id: _HeaderSlot.title,
+              child: title.isEmpty
+                  ? const SizedBox.shrink()
+                  : InkWell(
+                      onTap: onTitleClick,
+                      borderRadius: tokens.shapes.small,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (titleIcon != null) ...[
+                            titleIcon!,
+                            SizedBox(width: themedSpace(context, 6)),
+                          ],
+                          Flexible(
+                            child: Text(
+                              _truncate(title, maxChars),
+                              style: tokens.textTheme.headlineSmall,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
-                        ),
-                ),
-                LayoutId(
-                  id: _HeaderSlot.trailing,
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 12),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: trailingChildren,
+                        ],
+                      ),
                     ),
-                  ),
-                ),
-              ],
             ),
-          ),
+            LayoutId(
+              id: _HeaderSlot.trailing,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: trailingChildren,
+                ),
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
@@ -263,6 +262,15 @@ class Header extends StatelessWidget {
       action2,
       menu,
     ].whereType<Widget>().toList();
+    if (prominentLabel != null) {
+      items.add(
+        _Ios26ProminentBarAction(
+          label: prominentLabel!,
+          onTap: prominentLoading ? null : onProminentTap,
+          loading: prominentLoading,
+        ),
+      );
+    }
     final out = <Widget>[];
     var i = 0;
     while (i < items.length) {
@@ -294,24 +302,28 @@ class Header extends StatelessWidget {
         tintOpacity: tokens.isDark ? 0.22 : 0.30,
         blurSigma: 28,
         shadow: true,
+        enabled: enabled,
         onTap: enabled ? w.onPressed : null,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (w.icon != null) ...[
-              Icon(themedIcon(context, w.icon!), size: 16, color: fg),
-              const SizedBox(width: 5),
-            ],
-            Text(
-              w.text,
-              style: tokens.textTheme.bodyMedium?.copyWith(
-                fontSize: 15,
-                fontWeight: FontWeight.w500,
-                color: enabled ? fg : fg.withValues(alpha: 0.35),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: SizedBox(
+          height: 44,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (w.icon != null) ...[
+                Icon(themedIcon(context, w.icon!), size: 16, color: fg),
+                const SizedBox(width: 5),
+              ],
+              Text(
+                w.text,
+                style: tokens.textTheme.bodyMedium?.copyWith(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                  color: enabled ? fg : tokens.colorScheme.onSurfaceVariant,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
     }
@@ -356,14 +368,17 @@ class Header extends StatelessWidget {
     final tokens = KitTheme.of(context);
     if (buttons.length == 1) {
       final b = buttons.first;
-      final data = _iconDataOf(context, b.icon);
+      final enabled = b.onPressed != null;
+      final color = enabled ? fg : tokens.colorScheme.onSurfaceVariant;
       return _ios26GlassIconCircle(
         context,
-        icon: data,
+        iconData: _iconDataOf(context, b.icon),
+        fallbackIcon: b.icon,
         size: 20,
         onTap: b.onPressed,
         tooltip: b.tooltip,
         fg: fg,
+        iconColor: color,
       );
     }
     return LiquidGlass(
@@ -371,22 +386,25 @@ class Header extends StatelessWidget {
       tintOpacity: tokens.isDark ? 0.22 : 0.30,
       blurSigma: 28,
       shadow: true,
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 2),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           for (var i = 0; i < buttons.length; i++) ...[
-            if (i > 0) const SizedBox(width: 2),
+            if (i > 0) const SizedBox(width: 0),
             _rawGlassTap(
+              context,
               onTap: buttons[i].onPressed,
               tooltip: buttons[i].tooltip,
-              width: 38,
-              height: 36,
-              child: Icon(
-                _iconDataOf(context, buttons[i].icon),
+              // HIG 触控热区 ≥44×44pt（之前 38×36 明显偏小）。
+              width: 44,
+              height: 44,
+              child: _iconWidgetOf(
+                context,
+                buttons[i].icon,
                 size: 20,
                 color: buttons[i].onPressed == null
-                    ? fg.withValues(alpha: 0.35)
+                    ? tokens.colorScheme.onSurfaceVariant
                     : fg,
               ),
             ),
@@ -398,10 +416,12 @@ class Header extends StatelessWidget {
 
   Widget _ios26GlassIconCircle(
     BuildContext context, {
-    required IconData icon,
+    required IconData? iconData,
+    Widget? fallbackIcon,
     double size = 19,
     required VoidCallback? onTap,
     required Color fg,
+    Color? iconColor,
     String? tooltip,
   }) {
     final tokens = KitTheme.of(context);
@@ -411,30 +431,29 @@ class Header extends StatelessWidget {
       blurSigma: 28,
       shadow: true,
       onTap: onTap,
+      enabled: onTap != null,
+      semanticLabel: tooltip,
       child: SizedBox(
         width: 44,
         height: 44,
         child: Center(
-          child: Icon(
-            icon,
-            size: size,
-            color: onTap == null ? fg.withValues(alpha: 0.35) : fg,
-          ),
+          child: iconData != null
+              ? Icon(iconData, size: size, color: iconColor ?? fg)
+              : IconTheme(
+                  data: IconThemeData(size: size, color: iconColor ?? fg),
+                  child: fallbackIcon ?? const SizedBox.shrink(),
+                ),
         ),
       ),
     );
     if (tooltip != null && tooltip.isNotEmpty) {
       circle = Tooltip(message: tooltip, child: circle);
     }
-    return Semantics(
-      button: true,
-      enabled: onTap != null,
-      label: tooltip,
-      child: circle,
-    );
+    return circle;
   }
 
-  Widget _rawGlassTap({
+  Widget _rawGlassTap(
+    BuildContext context, {
     required VoidCallback? onTap,
     required double width,
     required double height,
@@ -446,6 +465,16 @@ class Header extends StatelessWidget {
       height: height,
       child: Center(child: child),
     );
+    // 在共享玻璃胶囊内部提供按压高亮（每个按钮独立的 44×44pt 热区与按压态）。
+    inner = Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const StadiumBorder(),
+        highlightColor: fgHighlight(KitTheme.of(context)),
+        child: inner,
+      ),
+    );
     if (tooltip != null && tooltip.isNotEmpty) {
       inner = Tooltip(message: tooltip, child: inner);
     }
@@ -453,17 +482,30 @@ class Header extends StatelessWidget {
       button: true,
       enabled: onTap != null,
       label: tooltip,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: inner,
-      ),
+      child: inner,
     );
   }
 
-  IconData _iconDataOf(BuildContext context, Widget w) {
+  Color fgHighlight(ThemeTokens tokens) => tokens.colorScheme.onSurface
+      .withValues(alpha: tokens.isDark ? 0.14 : 0.08);
+
+  IconData? _iconDataOf(BuildContext context, Widget w) {
     if (w is Icon && w.icon != null) return themedIcon(context, w.icon!);
-    return Icons.circle;
+    return null;
+  }
+
+  Widget _iconWidgetOf(
+    BuildContext context,
+    Widget w, {
+    required double size,
+    required Color color,
+  }) {
+    final data = _iconDataOf(context, w);
+    if (data != null) return Icon(data, size: size, color: color);
+    return IconTheme(
+      data: IconThemeData(size: size, color: color),
+      child: w,
+    );
   }
 }
 
@@ -529,4 +571,57 @@ String _truncate(String title, int? maxChars) {
   final runes = title.runes.toList();
   if (runes.length <= maxChars) return title;
   return '${String.fromCharCodes(runes.take(maxChars))}…';
+}
+
+/// 顶栏 prominent 主按钮（HIG：每栏最多一个、放 trailing、用背景染色强调）。
+class _Ios26ProminentBarAction extends StatelessWidget {
+  const _Ios26ProminentBarAction({
+    required this.label,
+    required this.onTap,
+    required this.loading,
+  });
+
+  final String label;
+  final VoidCallback? onTap;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KitTheme.of(context);
+    final disabled = onTap == null && !loading;
+    return LiquidGlass(
+      borderRadius: KitShapes.pill,
+      tint: disabled ? null : tokens.colorScheme.primary,
+      tintOpacity: disabled ? (tokens.isDark ? 0.26 : 0.30) : 0.92,
+      blurSigma: 24,
+      onTap: onTap,
+      enabled: onTap != null,
+      semanticLabel: label,
+      padding: const EdgeInsets.symmetric(horizontal: 18),
+      child: SizedBox(
+        height: 44,
+        child: Center(
+          child: loading
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.2,
+                    color: Colors.white,
+                  ),
+                )
+              : Text(
+                  label,
+                  style: tokens.textTheme.labelLarge?.copyWith(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: disabled
+                        ? tokens.colorScheme.onSurfaceVariant
+                        : Colors.white,
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
 }

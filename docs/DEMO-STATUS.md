@@ -28,7 +28,7 @@
 
 ## 增长小件 / 容错 / Dev tools（批次 D，2026-12-25）
 
-- **评分弹窗**：`RatingPromptPolicy`（kit 纯逻辑，时钟可注入）+ `in_app_review`（app 层）；demo 在「完成待办」达标时触发，每版本最多一次。
+- **评分引导（2026-12-26 升级为合规版）**：`RatingPromptPolicy` / `RatingPromptTracker`（kit 纯逻辑：使用跨度、跨天活跃天数、关键动作次数、冷却、每版本最多一次、365 天滚动预算 ≤3，串行队列防并发丢计数，`evaluate` 给出阻塞原因）。自动路径（`RatingPromptCoordinator`）在「完成待办」达标后**不弹自定义预询问框**，停顿 2 秒且页面仍在前台可视时原子占位并直接调系统评分框（`in_app_review`）；手动路径在设置页「帮助」常驻「去商店评价」入口，直达商店写评价页（iOS 需 `--dart-define=APP_STORE_ID=<纯数字>`），不走有配额的 `requestReview`。DevTools 可查看当前判定与阻塞原因。
 - **更新提示**：非强制 → 顶部可关闭提示条（关闭后冷却 1 天，`UpdateBannerPolicy`）；强制 → 全屏页；`UPDATE_MIN_SUPPORTED_VERSION` 注入最低版本门槛，默认关。
 - **分享**（`share_plus`）入口在设置页；**断网提示条**（`connectivity_plus`）只提示，不阻塞本地功能。
 - **启动错误屏**：初始化失败展示大白话原因（分类文案走 `KitStrings`）+ Try again 重试；**Dev tools** 仅 debug 可见（环境/版本、功能开关一览、假商店状态切换、清空数据、日志尾巴）。

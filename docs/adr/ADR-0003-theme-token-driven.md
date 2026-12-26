@@ -163,3 +163,41 @@ Mono（单色）、Notion（文档）、macOS（毛玻璃）三套预设已整�
   表示「不套任何预设的风格特判」，动效与标签色走通用 M3 基准（替代原先借用 `mono` 的做法）。
 - `VibrancyBackdrop` 作为**可选质感组件**保留导出（不再绑定某个主题枚举），`monoTextTheme`
   作为基础 M3 排版常量保留（`themeTokens()` 默认排版）。
+
+## 后续补充六（2026-12-26）：iOS 26 对齐最新 HIG —— 对比度双 tokens、无障碍回退与玻璃边界
+
+按 Apple HIG 最新修订（Liquid Glass、Toolbars、Tab bars、Menus、Typography、Color、Accessibility）
+全面校准 iOS 26。依然只有一套组件树，但 tokens 增加了「对比度维度」，材质与滚动过渡补了明确边界：
+
+- **高对比度也是 tokens 的一维**：`tokensFor(style, isDark, {highContrast = false})` 与
+  `ios26ThemeTokens(isDark, highContrast: ...)` 产出「增强对比度」整套 tokens（ColorScheme、
+  ColorSchemeExtras、ExtendedColors 一起换），`KitApp` / `KitAppShell` 通过 MaterialApp 原生
+  `highContrastTheme` / `highContrastDarkTheme` 自动挂载。组件内不手写 HC 判断换色，取 `KitTheme` 即可。
+- **文字可读色与填充色分离**：系统蓝 `#007AFF`（白底 4.02:1）与系统红 `#FF3B30`（白底 3.55:1）仍是
+  **填充色 / 图标色**（`primary`、badge 底、按钮底），但**小号文字**走 `themedAccentTextColor` /
+  `Ios26Colors.blueTextLight`（`#0062CE`）、破坏性文字走 `redTextLight`（`#CE0013`）/ `redTextDark`
+  （`#FF7D74`），确保正文/胶囊文字 WCAG ≥4.5:1（UI 图形 ≥3:1）。`ios26TextTheme` 的 letterSpacing 对齐
+  官方 point tracking 表（24pt 以下负字距、24pt 起正字距），Typography 桶对齐官方 Large 基准。
+- **无障碍回退统一入口**：Flutter `MediaQuery` 没有 `reduceTransparency` 字段，因此由
+  `KitTheme.reduceTransparency` 承接宿主平台通道值，顶层 `reduceTransparencyOf(context)` 合并
+  `KitTheme.reduceTransparency` 与 `MediaQuery.highContrast`；`highContrastOf` 读 `MediaQuery.highContrast`；
+  `motionDisabled` 合并 `KitTheme.reducedMotion` 与 `MediaQuery.disableAnimations` / `reduceMotion`。
+  开启回退后，`LiquidGlass` 不挂 `BackdropFilter`（改高不透明实色底 + 清晰描边），`ScrollEdgeEffect`
+  退化为纯颜色渐变；组件不各自读裸 `MediaQuery` 重复实现。
+- **Liquid Glass 材质层职责与硬边界**：
+  1. `LiquidGlassVariant.regular`（默认，功能浮层通用）与 `clear`（只浮在照片/视频等富视觉背景上；
+     无色时按 HIG 默认叠 `dimmingOpacity` 35% 暗层）；
+  2. **防 glass-on-glass**：`_LiquidGlassScope` 标记子树已在玻璃内，内层 `LiquidGlass` 自动降级为
+     无模糊填充/vibrancy 层（不嵌套模糊，保留按压态与圆角），组件作者即使套错也不会叠出双模糊；
+  3. **玻璃只属于功能层**：导航栏玻璃钮/胶囊、悬浮底栏、prominent 主按钮、菜单钮、弹窗外壳、搜索/输入胶囊；
+     列表行、白分组卡、小尺寸内容按钮（`SmallSecondaryButton`）、筛选 Chip、可点标签、审批卡小按钮等
+     **内容层**一律用实色 / `systemFill` 填充材质，不靠玻璃制造层次（卡片浮在 `#F2F2F7` 灰底上即可）；
+  4. **工具栏与滚动边缘**：`Header` 在 iOS 26 不铺整条磨砂底/分隔线，相邻 trailing `IconButton` 合并为
+     一颗玻璃胶囊（≤3 组、图标单色）；`prominentLabel` 是每栏最多一个的 trailing 强调色染底主按钮，
+     禁用态退回中性底灰字；需要分割滚动内容时用 `ScrollEdgeEffect`（羽化渐进模糊/渐隐，非整条磨砂板）。
+     大标题页（`KitListScreen` / `SettingsScreen` / demo 主页）滚动时把 34pt 大标题切换为栏内 17pt 标题。
+- **其它 token 化细节**：弹窗外壳独立到 `dialog_shell.dart`（由 `kit_ui.dart` 直接导出以满足
+  `verify_exports.py` 直接导出检查），iOS 26 用 `shapes.extraLarge`（32）圆角与同心内按钮；
+  分组卡圆角统一 `shapes.medium`（26）、`SettingsCard` 自动补 0.5pt 分隔线（indent 57）；
+  菜单符号在标题左侧、破坏性项用 `colorScheme.error`（浅底已为高对比红）且内项圆角走 `shapes.small`；
+  所有可点控件触控热区 ≥44×44pt；位移/曲线动画统一走 `motionDuration` / `motionCurve`。

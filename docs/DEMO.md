@@ -58,7 +58,7 @@ demo 里的当前版本号是常量 `demoAppVersion = '1.2.0'`（`apps/demo/lib/
 | 每日提醒 | 提醒计划纯 Dart（时间点/去重/撤销/序列化）+ 单条待办提醒 + app 层系统调度（权限 / 动作按钮 / 重启恢复） | `apps/demo/lib/reminder/reminder_page.dart`、`apps/demo/lib/platform/notification_service.dart`、`reminder_service.dart` |
 | 首次启动引导 | 半屏 `FeatureIntroSheet` 闸门，主界面照常可见 | `apps/demo/lib/onboarding/onboarding_gate.dart`、`apps/demo/lib/onboarding/demo_onboarding.dart` |
 
-底栏三个页签（示例 / 对话 / 目录）由 `StatefulShellRoute.indexedStack` 驱动（`apps/demo/lib/app_router.dart`）：**一个分支一个独立 Navigator**，切页签不重建页面、栈和滚动位置都留着，深链直接落到对应页签，web 上 URL 跟着页签走。分支 2（`/blank`）是**预留的空位**，底栏不显示它 —— 加新模块时只改底栏一项，路由不用动。组件目录、模板屏和通知页不占分支，挂在根导航器上（`parentNavigatorKey: _rootNavigatorKey`），从目录页推上去、也可以被深链直接打开。设置页同理，浮在页签之上。通知 payload 统一走 `apps/demo/lib/deep_link_routes.dart` 的深链路由表（`AppDeepLink` 生成 / 解析）。
+导航外壳 `HomeShell` 使用底座 `KitAdaptiveShell`（窄屏底栏 / 宽屏可折叠侧栏，默认断点 840，宽屏底部带「设置」固定入口，支持 `Cmd/Ctrl+B` 折叠与 `Cmd/Ctrl+1..3` 切页签；窄屏 `narrowSidebarMode: push` 推挤模式，示例页左上角有「侧边栏」按钮——窄屏点击把当前页面连同底栏往右顶开、再点露出区域或左滑收回，宽屏点击折叠/展开常驻侧栏）承载三个页签（示例 / 对话 / 目录），分支由 `StatefulShellRoute.indexedStack` 驱动（`apps/demo/lib/app_router.dart`）：**一个分支一个独立 Navigator**，切页签不重建页面、栈和滚动位置都留着，深链直接落到对应页签，web 上 URL 跟着页签走。分支 2（`/blank`）是**预留的空位**，侧栏和底栏都不显示它 —— 加新模块时只改 `HomeShell` 的 `_visibleBranches` 与目的地列表，路由不用动。组件目录、模板屏和通知页不占分支，挂在根导航器上（`parentNavigatorKey: _rootNavigatorKey`），从目录页推上去、也可以被深链直接打开。设置页同理，浮在页签之上。通知 payload 统一走 `apps/demo/lib/deep_link_routes.dart` 的深链路由表（`AppDeepLink` 生成 / 解析）。
 
 ---
 

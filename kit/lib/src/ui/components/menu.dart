@@ -17,6 +17,7 @@ class SimpleMenuItem {
     this.icon,
     this.trailingIcon,
     this.isDivider = false,
+    this.destructive = false,
     this.subItems = const <SimpleMenuItem>[],
   });
 
@@ -26,12 +27,16 @@ class SimpleMenuItem {
       icon = null,
       trailingIcon = null,
       isDivider = true,
+      destructive = false,
       subItems = const <SimpleMenuItem>[];
 
   final String title;
   final IconData? icon;
   final IconData? trailingIcon;
   final bool isDivider;
+
+  /// 破坏性菜单项（删除/清空等）：按 HIG Menus 用红色文字与图标，并配二次确认。
+  final bool destructive;
   final List<SimpleMenuItem> subItems;
 
   bool get hasSubMenu => subItems.isNotEmpty;
@@ -74,13 +79,14 @@ class SimpleMenuButton extends StatelessWidget {
               surfaceTintColor: const WidgetStatePropertyAll(
                 Colors.transparent,
               ),
-              elevation: const WidgetStatePropertyAll(8),
+              elevation: const WidgetStatePropertyAll(6),
               minimumSize: const WidgetStatePropertyAll(Size(230, 0)),
+              // 外圆角 20、内菜单项圆角 12、竖向内边距 6~8，与外角保持同心关系。
               shape: WidgetStatePropertyAll(
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               ),
               padding: const WidgetStatePropertyAll(
-                EdgeInsets.symmetric(vertical: 6),
+                EdgeInsets.symmetric(vertical: 6, horizontal: 6),
               ),
             )
           : null,
@@ -100,12 +106,15 @@ class SimpleMenuButton extends StatelessWidget {
         void toggle() =>
             controller.isOpen ? controller.close() : controller.open();
         if (ios26) {
-          // iOS 26 工具栏菜单：横向三点（ellipsis）收在圆形液态玻璃钮里。
+          // iOS 26 工具栏菜单：横向三点（ellipsis）收在圆形液态玻璃钮里，
+          // 中性玻璃保持通透（tintOpacity 与 Header 玻璃钮一致，不刷成不透明白漆）。
           return LiquidGlass(
             borderRadius: BorderRadius.circular(999),
-            shadow: false,
-            tintOpacity: KitTheme.of(context).isDark ? 0.32 : 0.85,
+            shadow: true,
+            blurSigma: 28,
+            tintOpacity: KitTheme.of(context).isDark ? 0.22 : 0.30,
             onTap: toggle,
+            semanticLabel: label,
             child: SizedBox(
               width: 44,
               height: 44,
@@ -113,7 +122,6 @@ class SimpleMenuButton extends StatelessWidget {
                 themedIcon(context, Icons.more_horiz),
                 size: 20,
                 color: KitTheme.of(context).colorScheme.onSurface,
-                semanticLabel: label,
               ),
             ),
           );
@@ -148,26 +156,53 @@ class _MenuRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final ios26 = tokens.themeStyle == ThemeStyle.ios26;
+    final accentRed = tokens.isDark
+        ? const Color(0xFFFF7D74)
+        : tokens.colorScheme.error;
+    final fg = item.destructive ? accentRed : tokens.colorScheme.onSurface;
     final itemIcon = item.icon;
-    final leading = itemIcon == null || (ios26 && !item.hasSubMenu)
+    // HIG「Menus」：下拉菜单中符号放在标题左侧；尾部只放显式 trailingIcon 或子菜单箭头。
+    final leading = itemIcon == null
         ? null
-        : Icon(themedIcon(context, itemIcon), size: 20);
-    // iOS 上下文菜单把图标放在文字右侧，字号 17 regular。
-    final trailing = ios26
-        ? (itemIcon == null
-              ? null
-              : Icon(themedIcon(context, itemIcon), size: 20))
-        : (item.trailingIcon == null
-              ? null
-              : Icon(themedIcon(context, item.trailingIcon!), size: 20));
+        : Icon(
+            themedIcon(context, itemIcon),
+            size: 20,
+            color: item.destructive ? accentRed : null,
+          );
+    final trailing = item.trailingIcon == null
+        ? null
+        : Icon(
+            themedIcon(context, item.trailingIcon!),
+            size: ios26 ? 18 : 20,
+            color: item.destructive ? accentRed : null,
+          );
     final text = Text(
       item.title,
-      style: ios26 ? tokens.textTheme.bodyLarge : tokens.textTheme.bodyMedium,
+      style: (ios26 ? tokens.textTheme.bodyLarge : tokens.textTheme.bodyMedium)
+          ?.copyWith(color: item.destructive ? accentRed : fg),
     );
 
     if (item.hasSubMenu) {
       return SubmenuButton(
         leadingIcon: leading,
+        trailingIcon: trailing,
+        submenuIcon: ios26
+            ? WidgetStatePropertyAll<Widget>(
+                Icon(
+                  themedIcon(context, Icons.chevron_right),
+                  size: 16,
+                  color: tokens.colorScheme.onSurfaceVariant,
+                ),
+              )
+            : null,
+        style: ios26
+            ? ButtonStyle(
+                minimumSize: const WidgetStatePropertyAll(Size(180, 44)),
+                shape: WidgetStatePropertyAll(
+                  RoundedRectangleBorder(borderRadius: tokens.shapes.small),
+                ),
+              )
+            : null,
         menuChildren: [
           for (var j = 0; j < item.subItems.length; j++)
             if (!item.subItems[j].isDivider)
@@ -185,6 +220,15 @@ class _MenuRow extends StatelessWidget {
     return MenuItemButton(
       leadingIcon: leading,
       trailingIcon: trailing,
+      style: ios26
+          ? ButtonStyle(
+              foregroundColor: WidgetStatePropertyAll(fg),
+              minimumSize: const WidgetStatePropertyAll(Size(180, 44)),
+              shape: WidgetStatePropertyAll(
+                RoundedRectangleBorder(borderRadius: tokens.shapes.small),
+              ),
+            )
+          : null,
       onPressed: () => onSelected(parentIndex, subIndex),
       child: text,
     );
@@ -208,7 +252,11 @@ class ActionMenuRow extends StatelessWidget {
     return SimpleMenuButton(
       items: [
         SimpleMenuItem(title: s.edit, icon: Icons.edit_outlined),
-        SimpleMenuItem(title: s.delete, icon: Icons.delete_outline),
+        SimpleMenuItem(
+          title: s.delete,
+          icon: Icons.delete_outline,
+          destructive: true,
+        ),
       ],
       onItemSelected: (parentIndex, _) => switch (parentIndex) {
         0 => onEdit(),

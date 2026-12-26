@@ -36,10 +36,11 @@ InputDecoration themedInputDecoration(
   final corner = textFieldCorner(context);
 
   if (tokens.themeStyle == ThemeStyle.ios26) {
-    // iOS 26 填充式输入框：三级灰填充 `rgba(118,118,128,0.12)`，常态无边框，圆角 14；
+    // iOS 26 填充式输入框：三级灰填充 `rgba(118,118,128,0.12)`（与 Ios26Colors.fillLight 同源），
+    // 常态无边框，圆角与 themedControlRadius 统一为 12（同心分组容器内缩圆角）；
     // label 放在框外上方小灰字（iOS 表单标题样式），不浮在框内压字。
-    final fill = tokens.isDark ? Ios26Colors.fillDark : const Color(0x14787880);
-    final iosCorner = BorderRadius.circular(14);
+    final fill = tokens.isDark ? Ios26Colors.fillDark : Ios26Colors.fillLight;
+    final iosCorner = corner;
     return InputDecoration(
       labelText: null,
       hintText: (hint != null && hint.isNotEmpty) ? hint : null,
@@ -213,22 +214,25 @@ class _SimpleTextFieldState extends State<SimpleTextField> {
       field = Semantics(label: widget.contentDescription, child: field);
     }
     if (tokens.themeStyle == ThemeStyle.ios26 && widget.label.isNotEmpty) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 6),
-            child: Text(
-              widget.label,
-              style: tokens.textTheme.bodySmall?.copyWith(
-                fontSize: 13,
-                color: tokens.colorScheme.onSurfaceVariant,
+      // MergeSemantics 让外置 label 与输入框合并成一个读屏节点，不会念两遍或失联。
+      return MergeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(left: 4, bottom: 6),
+              child: Text(
+                widget.label,
+                style: tokens.textTheme.bodySmall?.copyWith(
+                  fontSize: 13,
+                  color: tokens.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
-          ),
-          field,
-        ],
+            field,
+          ],
+        ),
       );
     }
     return field;
@@ -311,7 +315,7 @@ class _ComposerFieldState extends State<ComposerField> {
         tintOpacity: tokens.isDark ? 0.24 : 0.42,
         shadow: true,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 2, 12, 2),
+          padding: const EdgeInsets.fromLTRB(16, 2, 4, 2),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 46),
             child: Row(
@@ -345,18 +349,18 @@ class _ComposerFieldState extends State<ComposerField> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 6),
-                GestureDetector(
-                  onTap: widget.onMicTap,
-                  behavior: HitTestBehavior.opaque,
-                  child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: Icon(
-                      themedIcon(context, Icons.mic_none),
-                      size: 20,
-                      color: scheme.onSurfaceVariant,
-                      semanticLabel: widget.micContentDescription,
-                    ),
+                IconButton(
+                  onPressed: widget.onMicTap,
+                  tooltip: widget.micContentDescription,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 44,
+                    height: 44,
+                  ),
+                  icon: Icon(
+                    themedIcon(context, Icons.mic_none),
+                    size: 20,
+                    color: scheme.onSurfaceVariant,
                   ),
                 ),
               ],

@@ -40,9 +40,10 @@ class PrimaryButton extends StatelessWidget {
           borderRadius: KitShapes.pill,
           tint: on ? tokens.colorScheme.primary : null,
           tintOpacity: on
-              ? (tokens.isDark ? 0.78 : 0.80)
-              : (tokens.isDark ? 0.20 : 0.38),
+              ? (tokens.isDark ? 0.84 : 0.88)
+              : (tokens.isDark ? 0.22 : 0.38),
           blurSigma: 22,
+          enabled: on,
           padding: themedInsets(
             context,
             const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
@@ -55,7 +56,7 @@ class PrimaryButton extends StatelessWidget {
               fontWeight: FontWeight.w600,
               color: on
                   ? tokens.colorScheme.onPrimary
-                  : tokens.colorScheme.onSurface.withValues(alpha: 0.34),
+                  : tokens.colorScheme.onSurfaceVariant,
             ),
           ),
         ),
@@ -113,9 +114,10 @@ class SecondaryButton extends StatelessWidget {
         width: expand ? double.infinity : null,
         child: LiquidGlass(
           borderRadius: KitShapes.pill,
-          tintOpacity: tokens.isDark ? 0.26 : 0.55,
-          blurSigma: 26,
-          shadow: true,
+          tintOpacity: tokens.isDark ? 0.24 : 0.36,
+          blurSigma: 24,
+          shadow: false,
+          enabled: on,
           onTap: on ? onPressed : null,
           padding: themedInsets(
             context,
@@ -131,7 +133,7 @@ class SecondaryButton extends StatelessWidget {
                   size: 18,
                   color: on
                       ? tokens.colorScheme.onSurface
-                      : tokens.colorScheme.onSurface.withValues(alpha: 0.34),
+                      : tokens.colorScheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: 6),
               ],
@@ -142,7 +144,7 @@ class SecondaryButton extends StatelessWidget {
                   fontWeight: FontWeight.w500,
                   color: on
                       ? tokens.colorScheme.onSurface
-                      : tokens.colorScheme.onSurface.withValues(alpha: 0.34),
+                      : tokens.colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -210,28 +212,41 @@ class SmallSecondaryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     if (tokens.themeStyle == ThemeStyle.ios26) {
+      // 小按钮属于内容层动作（审批卡/表单行），按 HIG 不用玻璃，改用 systemFill 胶囊；
+      // 同时保住 HIG 要求的 44×44pt 触控热区（之前只有 36pt，极易误触）。
       final on = enabled && onPressed != null;
+      final scheme = tokens.colorScheme;
       return ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 36, minWidth: 64),
-        child: LiquidGlass(
+        constraints: const BoxConstraints(minHeight: 44, minWidth: 64),
+        child: Material(
+          color: on
+              ? scheme.onSurface.withValues(alpha: tokens.isDark ? 0.14 : 0.07)
+              : tokens.extras.surfaceVariant,
           borderRadius: KitShapes.pill,
-          tintOpacity: tokens.isDark ? 0.24 : 0.50,
-          blurSigma: 22,
-          shadow: false,
-          onTap: on ? onPressed : null,
-          padding: themedInsets(
-            context,
-            const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-          ),
-          child: Text(
-            text,
-            textAlign: TextAlign.center,
-            style: tokens.textTheme.bodyMedium?.copyWith(
-              fontSize: 15,
-              fontWeight: FontWeight.w500,
-              color: on
-                  ? tokens.colorScheme.onSurface
-                  : tokens.colorScheme.onSurface.withValues(alpha: 0.34),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: on ? onPressed : null,
+            borderRadius: KitShapes.pill,
+            highlightColor: scheme.primary.withValues(alpha: 0.14),
+            splashColor: scheme.primary.withValues(alpha: 0.08),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: Align(
+                alignment: Alignment.center,
+                widthFactor: 1,
+                heightFactor: 1,
+                child: Text(
+                  text,
+                  textAlign: TextAlign.center,
+                  style: tokens.textTheme.bodyMedium?.copyWith(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    color: on
+                        ? scheme.onSurface
+                        : themedDisabledContentColor(context),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -286,9 +301,11 @@ class FilledIconButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         tint: on ? tokens.colorScheme.primary : null,
         tintOpacity: on
-            ? (tokens.isDark ? 0.78 : 0.80)
-            : (tokens.isDark ? 0.24 : 0.48),
+            ? (tokens.isDark ? 0.84 : 0.88)
+            : (tokens.isDark ? 0.22 : 0.36),
         blurSigma: 24,
+        enabled: on,
+        semanticLabel: tooltip,
         onTap: on ? onPressed : null,
         child: SizedBox(
           width: 50,
@@ -298,7 +315,7 @@ class FilledIconButton extends StatelessWidget {
             size: 22,
             color: on
                 ? tokens.colorScheme.onPrimary
-                : tokens.colorScheme.onSurface.withValues(alpha: 0.36),
+                : themedDisabledContentColor(context),
           ),
         ),
       );
@@ -349,14 +366,15 @@ class TextActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     if (tokens.themeStyle == ThemeStyle.ios26) {
-      // iOS 26 工具行文字动作：15pt regular/medium 系统蓝（不用 M3 labelLarge 粗黑体，不加按钮底）。
+      // iOS 26 文字动作：小号字用加深蓝保证 ≥4.5:1 对比度，触控热区 ≥44×44pt。
       return TextButton(
         onPressed: enabled ? onPressed : null,
         style: TextButton.styleFrom(
-          foregroundColor: tokens.colorScheme.primary,
-          minimumSize: const Size(0, 32),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          foregroundColor: themedAccentTextColor(context, smallText: true),
+          disabledForegroundColor: themedDisabledContentColor(context),
+          minimumSize: const Size(44, 44),
+          tapTargetSize: MaterialTapTargetSize.padded,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           textStyle: tokens.textTheme.bodyMedium?.copyWith(
             fontSize: 15,
             fontWeight: FontWeight.w400,

@@ -24,6 +24,7 @@ import 'demo_billing.dart';
 import 'demo_membership.dart';
 import 'demo_store.dart';
 import 'dev/dev_tools_guard.dart';
+import 'growth/rating_prompt_flow.dart';
 import 'platform/app_review_service.dart';
 import 'platform/app_storage.dart';
 import 'platform/backup_file_gateway.dart';
@@ -76,6 +77,7 @@ class DemoApp extends StatefulWidget {
     this.initialLocation,
     this.ratingPrompt,
     this.onRequestReview,
+    this.onOpenStoreReview,
     this.connectivity,
     this.shareService,
     this.logBuffer,
@@ -121,6 +123,9 @@ class DemoApp extends StatefulWidget {
   /// 测试注入的评分入口；null 时走 in_app_review。
   final Future<void> Function()? onRequestReview;
 
+  /// 测试注入的「去商店评价」手动入口；null 时直接打开商店写评价页。
+  final Future<bool> Function()? onOpenStoreReview;
+
   /// 测试注入的断网状态监控；null 时监听 connectivity_plus。
   final ConnectivityMonitor? connectivity;
 
@@ -158,6 +163,12 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
       widget.shareService ?? const PlatformShareService();
   late final Future<void> Function() _requestReview =
       widget.onRequestReview ?? requestDemoReview;
+  late final RatingPromptCoordinator _ratingCoordinator =
+      RatingPromptCoordinator(
+        tracker: _ratingPrompt,
+        version: demoAppVersion,
+        onRequestReview: _requestReview,
+      );
   late final KitLogBuffer _logBuffer = widget.logBuffer ?? KitLogBuffer();
   bool _logInstalled = false;
   late final ReminderSchedule _schedule =
@@ -183,7 +194,9 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
     backupFiles: _backupFiles,
     initialLocation: widget.initialLocation,
     ratingPrompt: _ratingPrompt,
+    ratingCoordinator: _ratingCoordinator,
     onRequestReview: _requestReview,
+    onOpenStoreReview: widget.onOpenStoreReview,
     shareService: _shareService,
     logBuffer: _logBuffer,
     isDebugBuild: widget.isDebugBuild,
@@ -253,6 +266,7 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
     if (widget.connectivity == null) _connectivity.dispose();
     unawaited(_disposeOwnedBilling?.call());
     _push.dispose();
+    _ratingCoordinator.dispose();
     _router.dispose();
     if (_logInstalled) _logBuffer.uninstall();
     if (widget.logBuffer == null) unawaited(_logBuffer.dispose());

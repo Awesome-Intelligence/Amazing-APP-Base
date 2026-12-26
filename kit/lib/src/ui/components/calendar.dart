@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../format/kit_date_format.dart';
 import '../../i18n/kit_strings.dart';
+import '../../settings/theme_enums.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import '../../theme/motion.dart';
@@ -149,11 +150,12 @@ class _AppCalendarState extends State<AppCalendar> {
           const _WeekdayLabels(),
           SizedBox(height: themedSpace(context, 8)),
           AnimatedSwitcher(
-            duration: noMotion
-                ? Duration.zero
-                : const Duration(milliseconds: 220),
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
+            duration: motionDuration(
+              context,
+              const Duration(milliseconds: 220),
+            ),
+            switchInCurve: motionCurve(context, Curves.easeOutCubic),
+            switchOutCurve: motionCurve(context, Curves.easeInCubic),
             transitionBuilder: (child, animation) {
               if (noMotion) return child;
               // AnimatedSwitcher 的 builder 拿不到前后状态，所以统一成
@@ -356,20 +358,30 @@ class _CalendarDayCell extends StatelessWidget {
     final strings = KitStringsScope.of(context);
 
     // 背景色优先级：选中 > 整周高亮 > 今天 > 普通。
+    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
+    // iOS 系统日历惯例：今天用主色字/浅主色圆底，选中用实心主色圆；周高亮用中性浅灰。
     final background = isSelected
         ? tokens.colorScheme.primary
         : isWeekSelected
-        ? tokens.colorScheme.primaryContainer
+        ? (ios26
+              ? tokens.colorScheme.onSurface.withValues(alpha: 0.08)
+              : tokens.colorScheme.primaryContainer)
         : day.isToday
-        ? tokens.colorScheme.secondaryContainer
+        ? (ios26
+              ? tokens.colorScheme.primary.withValues(alpha: 0.14)
+              : tokens.colorScheme.secondaryContainer)
         : tokens.colorScheme.surface;
 
     final foreground = isSelected
         ? tokens.colorScheme.onPrimary
         : isWeekSelected
-        ? tokens.colorScheme.onPrimaryContainer
+        ? (ios26
+              ? tokens.colorScheme.onSurface
+              : tokens.colorScheme.onPrimaryContainer)
         : day.isToday
-        ? tokens.colorScheme.onSecondaryContainer
+        ? (ios26
+              ? tokens.colorScheme.primary
+              : tokens.colorScheme.onSecondaryContainer)
         : day.isCurrentMonth
         ? tokens.colorScheme.onSurface
         : tokens.colorScheme.onSurfaceVariant.withValues(alpha: 0.5);
@@ -407,6 +419,9 @@ class _CalendarDayCell extends StatelessWidget {
                 child: Text(
                   day.dayNumber,
                   style: tokens.textTheme.bodyMedium?.copyWith(
+                    fontWeight: (isSelected || day.isToday)
+                        ? FontWeight.w600
+                        : null,
                     color: foreground,
                   ),
                 ),

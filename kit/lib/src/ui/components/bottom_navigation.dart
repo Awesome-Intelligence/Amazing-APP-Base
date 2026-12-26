@@ -5,6 +5,7 @@ import '../../theme/kit_icons.dart';
 import '../../theme/kit_shapes.dart';
 import '../../theme/kit_theme.dart';
 import '../../theme/motion.dart';
+import '../../theme/sf_symbol_icons.dart';
 import 'liquid_glass.dart';
 
 /// 底部导航项。
@@ -42,6 +43,7 @@ class AppBottomNavigation extends StatelessWidget {
     this.trailingActionIcon,
     this.onTrailingAction,
     this.trailingActionTooltip,
+    this.minimized = false,
   });
 
   final List<BottomNavItem> items;
@@ -53,6 +55,10 @@ class AppBottomNavigation extends StatelessWidget {
   final IconData? trailingActionIcon;
   final VoidCallback? onTrailingAction;
   final String? trailingActionTooltip;
+
+  /// iOS 26 专属：HIG 允许底栏随向下滚动进入最小化状态（标签收起、图标并排），
+  /// 回到顶部或点按标签时由调用方恢复为 false。
+  final bool minimized;
 
   @override
   Widget build(BuildContext context) {
@@ -70,6 +76,7 @@ class AppBottomNavigation extends StatelessWidget {
         trailingActionIcon: trailingActionIcon,
         onTrailingAction: onTrailingAction,
         trailingActionTooltip: trailingActionTooltip,
+        minimized: minimized,
       );
     }
 
@@ -153,6 +160,8 @@ class AppBottomNavigation extends StatelessWidget {
     Widget content = glyph;
     if (item.badgeCount != null && item.badgeCount! > 0) {
       content = Badge(
+        backgroundColor: const Color(0xFFFF3B30),
+        textColor: Colors.white,
         label: Text(item.badgeCount! > 99 ? '99+' : '${item.badgeCount}'),
         child: content,
       );
@@ -181,6 +190,7 @@ class _Ios26FloatingTabBar extends StatelessWidget {
     this.trailingActionIcon,
     this.onTrailingAction,
     this.trailingActionTooltip,
+    this.minimized = false,
   });
 
   final List<BottomNavItem> items;
@@ -189,6 +199,7 @@ class _Ios26FloatingTabBar extends StatelessWidget {
   final IconData? trailingActionIcon;
   final VoidCallback? onTrailingAction;
   final String? trailingActionTooltip;
+  final bool minimized;
 
   @override
   Widget build(BuildContext context) {
@@ -196,14 +207,17 @@ class _Ios26FloatingTabBar extends StatelessWidget {
     final safeIndex = selectedIndex < 0 || selectedIndex >= items.length
         ? 0
         : selectedIndex;
+    final barHeight = minimized ? 54.0 : 64.0;
 
     final capsule = LiquidGlass(
       borderRadius: KitShapes.pill,
       blurSigma: 34,
       shadow: true,
       tintOpacity: tokens.isDark ? 0.20 : 0.26,
-      child: SizedBox(
-        height: 64,
+      child: AnimatedContainer(
+        duration: motionDuration(context, const Duration(milliseconds: 280)),
+        curve: motionCurve(context, kLiquidGlassSpringCurve),
+        height: barHeight,
         child: LayoutBuilder(
           builder: (context, constraints) {
             const inset = 5.0;
@@ -225,7 +239,8 @@ class _Ios26FloatingTabBar extends StatelessWidget {
                   left: bubbleLeft.clamp(inset, innerW - bubbleWidth + inset),
                   top: 5,
                   width: bubbleWidth,
-                  height: 54,
+                  // 高度随 minimized 同步动画，避免选中泡比胶囊高出去。
+                  height: barHeight - 10,
                   child: const IgnorePointer(child: _TabSelectionBubble()),
                 ),
                 Padding(
@@ -235,10 +250,11 @@ class _Ios26FloatingTabBar extends StatelessWidget {
                       for (var i = 0; i < items.length; i++)
                         SizedBox(
                           width: slot,
-                          height: 64,
+                          height: barHeight,
                           child: _TabButton(
                             item: items[i],
                             selected: i == safeIndex,
+                            minimized: minimized,
                             onTap: () => onItemSelected(i),
                           ),
                         ),
@@ -273,6 +289,8 @@ class _Ios26FloatingTabBar extends StatelessWidget {
                   shadow: true,
                   tintOpacity: tokens.isDark ? 0.20 : 0.26,
                   onTap: onTrailingAction,
+                  enabled: onTrailingAction != null,
+                  semanticLabel: trailingActionTooltip,
                   child: SizedBox(
                     width: 64,
                     height: 64,
@@ -302,12 +320,16 @@ class _TabSelectionBubble extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: isDark
-            ? Colors.white.withValues(alpha: 0.16)
-            : Colors.white.withValues(alpha: 0.68),
+            ? Colors.white.withValues(alpha: 0.18)
+            : Colors.white.withValues(alpha: 0.72),
         borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: isDark ? 0.22 : 0.85),
+          width: 0.8,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.16 : 0.06),
+            color: Colors.black.withValues(alpha: isDark ? 0.16 : 0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
             spreadRadius: 0,
@@ -318,89 +340,151 @@ class _TabSelectionBubble extends StatelessWidget {
   }
 }
 
-class _TabButton extends StatelessWidget {
+/// HIG「Tab bars」：Prefer filled symbols。未显式传 `selectedIcon` 时，
+/// 尽量从常见线性 Material 图标切到对应的实心 SF Symbol。
+IconData _preferredTabSymbol(BottomNavItem item, bool selected) {
+  if (selected && item.selectedIcon != null) return item.selectedIcon!;
+  if (!selected) return item.icon;
+  final map = <IconData, IconData>{
+    Icons.chat_bubble_outline: Icons.chat_bubble,
+    Icons.chat_outlined: Icons.chat,
+    Icons.home_outlined: Icons.home,
+    Icons.person_outline: Icons.person,
+    Icons.person_2_outlined: Icons.person_2,
+    Icons.notifications_none: Icons.notifications,
+    Icons.notifications_outlined: Icons.notifications,
+    Icons.settings_outlined: Icons.settings,
+    Icons.favorite_border: Icons.favorite,
+    Icons.star_border: Icons.star,
+    Icons.list_alt_outlined: Icons.list_alt,
+    Icons.widgets_outlined: Icons.widgets,
+    Icons.folder_outlined: Icons.folder,
+    Icons.mail_outline: Icons.mail,
+    Icons.bookmark_outline: Icons.bookmark,
+  };
+  final mapped = map[item.icon];
+  if (mapped != null && kSfSymbolIcons.containsKey(mapped)) return mapped;
+  return item.icon;
+}
+
+class _TabButton extends StatefulWidget {
   const _TabButton({
     required this.item,
     required this.selected,
     required this.onTap,
+    this.minimized = false,
   });
 
   final BottomNavItem item;
   final bool selected;
   final VoidCallback onTap;
+  final bool minimized;
+
+  @override
+  State<_TabButton> createState() => _TabButtonState();
+}
+
+class _TabButtonState extends State<_TabButton> {
+  bool _pressed = false;
+
+  void _setPressed(bool v) {
+    if (_pressed == v) return;
+    setState(() => _pressed = v);
+  }
 
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final scheme = tokens.colorScheme;
     final isDark = tokens.isDark;
-    // 深色玻璃底上 #0A84FF 原色偏暗难读，用苹果深色无障碍高亮蓝 #409CFF。
+    final item = widget.item;
+    // 深色玻璃底上用更亮的蓝保证对比；浅色下保持系统蓝（≥17pt 以下符号对比 >3:1）。
     final selectedColor = isDark ? const Color(0xFF55A6FF) : scheme.primary;
-    final color = selected ? selectedColor : scheme.onSurface;
+    final color = widget.selected ? selectedColor : scheme.onSurface;
 
+    Widget content;
     if (item.alwaysFilled) {
-      return GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Center(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: scheme.primary,
-              borderRadius: tokens.shapes.medium,
-            ),
-            child: SizedBox(
-              width: 48,
-              height: 32,
-              child: Icon(
-                themedIcon(context, item.icon),
-                size: 22,
-                color: scheme.onPrimary,
-              ),
+      content = Center(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: scheme.primary,
+            borderRadius: tokens.shapes.small,
+          ),
+          child: SizedBox(
+            width: 48,
+            height: 32,
+            child: Icon(
+              themedIcon(context, item.icon),
+              size: 22,
+              color: scheme.onPrimary,
             ),
           ),
         ),
       );
-    }
+    } else {
+      Widget glyph = Icon(
+        themedIcon(context, _preferredTabSymbol(item, widget.selected)),
+        size: 22,
+        color: color,
+      );
+      if (item.badgeCount != null && item.badgeCount! > 0) {
+        glyph = Badge(
+          backgroundColor: const Color(0xFFFF3B30),
+          textColor: Colors.white,
+          label: Text(item.badgeCount! > 99 ? '99+' : '${item.badgeCount}'),
+          child: glyph,
+        );
+      }
 
-    Widget glyph = Icon(
-      themedIcon(
-        context,
-        selected && item.selectedIcon != null ? item.selectedIcon! : item.icon,
-      ),
-      size: 22,
-      color: color,
-    );
-    if (item.badgeCount != null && item.badgeCount! > 0) {
-      glyph = Badge(
-        label: Text(item.badgeCount! > 99 ? '99+' : '${item.badgeCount}'),
-        child: glyph,
+      content = Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(width: 28, height: 25, child: Center(child: glyph)),
+          AnimatedCrossFade(
+            duration: motionDuration(
+              context,
+              const Duration(milliseconds: 180),
+            ),
+            crossFadeState: widget.minimized
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
+            firstChild: Text(
+              item.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: tokens.textTheme.labelSmall?.copyWith(
+                fontSize: 11,
+                height: 1.2,
+                fontWeight: widget.selected ? FontWeight.w600 : FontWeight.w500,
+                letterSpacing: 0,
+                color: widget.selected ? selectedColor : scheme.onSurface,
+              ),
+            ),
+            secondChild: const SizedBox.shrink(),
+          ),
+        ],
       );
     }
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          // 固定图标盒高度，保证图标墨迹与文字之间稳定留出约 5pt 空气。
-          SizedBox(width: 28, height: 25, child: Center(child: glyph)),
-          const SizedBox(height: 1),
-          Text(
-            item.label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: tokens.textTheme.labelSmall?.copyWith(
-              fontSize: 11,
-              height: 1.15,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              letterSpacing: 0,
-              color: selected
-                  ? selectedColor
-                  : scheme.onSurface.withValues(alpha: isDark ? 0.86 : 0.85),
-            ),
-          ),
-        ],
+    // HIG：自定义按钮必须有按压状态；标签栏需暴露 button / selected / label 语义。
+    return Semantics(
+      button: true,
+      selected: widget.selected,
+      label: item.label,
+      onTap: widget.onTap,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        onTapDown: (_) => _setPressed(true),
+        onTapUp: (_) => _setPressed(false),
+        onTapCancel: () => _setPressed(false),
+        child: AnimatedOpacity(
+          opacity: _pressed ? 0.55 : 1.0,
+          duration: motionDuration(context, const Duration(milliseconds: 120)),
+          child: content,
+        ),
       ),
     );
   }

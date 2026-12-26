@@ -53,6 +53,7 @@ class KitAppShell extends StatelessWidget {
     this.tokens,
     this.locale,
     this.debugShowCheckedModeBanner = false,
+    this.reduceTransparency = false,
   }) : assert(
          home != null || routerConfig != null,
          '要么给 home，要么给 routerConfig —— 两个都没有的话没东西可显示',
@@ -83,18 +84,26 @@ class KitAppShell extends StatelessWidget {
 
   final bool debugShowCheckedModeBanner;
 
+  /// 系统是否开启「降低透明度」（iOS Reduce Transparency 无直接 MediaQuery API，
+  /// 可由宿主经平台通道传入；「增强对比度」会自动触发同等回退）。
+  final bool reduceTransparency;
+
   @override
   Widget build(BuildContext context) {
     final style = settings.themeStyle;
     final language = settings.language;
     final router = routerConfig;
+    final isIos26 = style == ThemeStyle.ios26;
 
     // 主题和文案的注入 —— 两条路径（MaterialApp / MaterialApp.router）共用。
     Widget inject(BuildContext context, Widget? child) {
       // 到了这里 Theme 已经按 themeMode 定好，反查就得到「实际生效的深浅」——
       // 跟随系统时不用自己监听平台亮度。
       final isDark = Theme.of(context).brightness == Brightness.dark;
-      final resolved = tokens ?? tokensFor(style, isDark);
+      final mq = MediaQuery.maybeOf(context);
+      final highContrast = mq?.highContrast ?? false;
+      final resolved =
+          tokens ?? tokensFor(style, isDark, highContrast: highContrast);
       // system 语言要按「系统实际给的 locale」落，不能用 settings.language 猜。
       // 必须传整个 Locale：繁简的 languageCode 都是 zh，只看 languageCode 会落回简体。
       final effectiveLanguage = language == AppLanguage.system
@@ -104,7 +113,11 @@ class KitAppShell extends StatelessWidget {
       final content = child ?? const SizedBox.shrink();
       return KitTheme(
         tokens: resolved,
-        reducedMotion: settings.reducedMotion,
+        reducedMotion:
+            settings.reducedMotion ||
+            (mq?.disableAnimations ?? false) ||
+            (mq?.reduceMotion ?? false),
+        reduceTransparency: reduceTransparency || highContrast,
         child: KitStringsScope(
           strings: KitStrings.forLanguage(effectiveLanguage),
           child: resolved.themeStyle == ThemeStyle.ios26
@@ -114,12 +127,21 @@ class KitAppShell extends StatelessWidget {
       );
     }
 
+    final hcLight = isIos26
+        ? kitThemeData(ios26ThemeTokens(false, highContrast: true))
+        : null;
+    final hcDark = isIos26
+        ? kitThemeData(ios26ThemeTokens(true, highContrast: true))
+        : null;
+
     if (router != null) {
       return MaterialApp.router(
         title: title,
         debugShowCheckedModeBanner: debugShowCheckedModeBanner,
         theme: kitThemeData(tokens ?? tokensFor(style, false)),
         darkTheme: kitThemeData(tokens ?? tokensFor(style, true)),
+        highContrastTheme: hcLight,
+        highContrastDarkTheme: hcDark,
         themeMode: _themeModeOf(settings.appearanceMode),
         locale: locale ?? _localeOf(language),
         supportedLocales: appSupportedLocales,
@@ -134,9 +156,11 @@ class KitAppShell extends StatelessWidget {
       debugShowCheckedModeBanner: debugShowCheckedModeBanner,
       theme: kitThemeData(tokens ?? tokensFor(style, false)),
       darkTheme: kitThemeData(tokens ?? tokensFor(style, true)),
+      highContrastTheme: hcLight,
+      highContrastDarkTheme: hcDark,
       themeMode: _themeModeOf(settings.appearanceMode),
       locale: locale ?? _localeOf(language),
-      supportedLocales: const [Locale('zh'), Locale('en')],
+      supportedLocales: appSupportedLocales,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       builder: inject,
       home: home,

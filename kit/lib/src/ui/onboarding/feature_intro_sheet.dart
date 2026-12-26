@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
+import '../../settings/theme_enums.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 
@@ -91,9 +92,13 @@ class FeatureIntroSheet extends StatelessWidget {
             ],
             Text(
               title,
-              style: tokens.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+              style: tokens.themeStyle == ThemeStyle.ios26
+                  ? tokens.textTheme.displayMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    )
+                  : tokens.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
               textAlign: align,
             ),
             SizedBox(height: themedSpace(context, 28)),
@@ -158,7 +163,9 @@ class FeatureIntroSheet extends StatelessWidget {
       elevation: 0,
       constraints: BoxConstraints(maxHeight: height),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(tokens.themeStyle == ThemeStyle.ios26 ? 32 : 28),
+        ),
       ),
       builder: (sheetContext) => SizedBox(
         height: height,
@@ -176,6 +183,7 @@ class FeatureIntroSheet extends StatelessWidget {
   }
 }
 
+/// iOS 26 引入页的单条功能行（17pt 半粗标题 + 15pt 次级说明）。
 class _FeatureRow extends StatelessWidget {
   const _FeatureRow({
     required this.item,
@@ -190,8 +198,9 @@ class _FeatureRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
+    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
     return Padding(
-      padding: themedInsets(context, const EdgeInsets.only(bottom: 28)),
+      padding: themedInsets(context, const EdgeInsets.only(bottom: 24)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -203,9 +212,14 @@ class _FeatureRow extends StatelessWidget {
               children: [
                 Text(
                   item.title,
-                  style: tokens.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: ios26
+                      ? tokens.textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: tokens.colorScheme.onSurface,
+                        )
+                      : tokens.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                   textAlign: align,
                 ),
                 SizedBox(height: themedSpace(context, 6)),

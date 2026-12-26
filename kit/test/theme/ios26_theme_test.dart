@@ -239,7 +239,7 @@ void main() {
       );
       expect(
         tester.widget<Text>(find.text('删除')).style?.color,
-        Ios26Colors.redLight,
+        Ios26Colors.redTextLight,
       );
     });
 
@@ -484,7 +484,7 @@ void main() {
       expect(title.textAlign, TextAlign.left);
       expect(title.style?.fontWeight, FontWeight.w600);
       final delText = tester.widget<Text>(find.text('删除'));
-      expect(delText.style?.color, Ios26Colors.redLight);
+      expect(delText.style?.color, Ios26Colors.redTextLight);
     });
 
     testWidgets('iOS 26 中性玻璃与底栏保持真通透（低白度染色），不被刷成不透明白漆', (tester) async {

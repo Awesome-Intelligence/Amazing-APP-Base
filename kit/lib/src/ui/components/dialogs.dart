@@ -6,58 +6,9 @@ import '../../theme/ios26_colors.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import 'buttons.dart';
+import 'dialog_shell.dart';
 import 'ios26_alert.dart';
-import 'liquid_glass.dart';
 import 'text_fields.dart';
-
-/// 弹窗外壳 —— 统一 28 圆角、surface 底、0 阴影（iOS 26 下为液态玻璃外壳）。
-///
-/// M3 的对话框用色阶分层，不叠阴影；Swiss / E-Ink 更是明确禁阴影。
-Widget kitDialogShell(BuildContext context, Widget child) {
-  final tokens = KitTheme.of(context);
-  if (tokens.themeStyle == ThemeStyle.ios26) {
-    // 不套 Dialog 自带的 Material 壳；但必须像 Dialog 一样自带 Align 居中，
-    // 否则 showDialog 路由给的是全屏紧凑约束，外壳会被拉满全屏高度。
-    final width = MediaQuery.sizeOf(context).width;
-    // 苹果 iOS 原生 alert 宽约 270~284pt，不是 328pt 宽卡片。
-    final cardWidth = width - 80 > 284 ? 284.0 : width - 80;
-    return Align(
-      alignment: Alignment.center,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 32),
-        child: SizedBox(
-          width: cardWidth,
-          child: Material(
-            type: MaterialType.transparency,
-            child: LiquidGlass(
-              borderRadius: BorderRadius.circular(32),
-              blurSigma: 42,
-              tint: tokens.isDark
-                  ? const Color(0xFF242427)
-                  : const Color(0xFFF4F4F7),
-              tintOpacity: tokens.isDark ? 0.76 : 0.80,
-              shadow: true,
-              child: child,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-  return Dialog(
-    backgroundColor: tokens.colorScheme.surface,
-    surfaceTintColor: Colors.transparent,
-    elevation: 0,
-    shape: RoundedRectangleBorder(borderRadius: tokens.shapes.extraLarge),
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 400),
-      child: Padding(
-        padding: themedInsets(context, const EdgeInsets.all(24)),
-        child: child,
-      ),
-    ),
-  );
-}
 
 /// 确认弹窗 —— M3 规范，28 圆角、紧凑内边距。
 ///
@@ -228,6 +179,7 @@ class ConfirmDialog extends StatelessWidget {
     IconData? icon,
     String? iconContentDescription,
     Color? iconBackgroundColor,
+    bool destructive = false,
   }) async {
     final result = await showDialog<bool>(
       context: context,
@@ -239,6 +191,7 @@ class ConfirmDialog extends StatelessWidget {
         icon: icon,
         iconContentDescription: iconContentDescription,
         iconBackgroundColor: iconBackgroundColor,
+        destructive: destructive,
         onConfirm: () => Navigator.of(dialogContext).pop(true),
         onDismiss: () => Navigator.of(dialogContext).pop(false),
       ),
@@ -304,62 +257,78 @@ class _SelectDialogState extends State<SelectDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(22, 22, 22, 14),
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 14),
               child: Text(
                 widget.title,
                 textAlign: TextAlign.left,
-                style: tokens.textTheme.headlineSmall?.copyWith(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
+                style: tokens.textTheme.titleMedium?.copyWith(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Material(
                 color: tokens.isDark
                     ? Ios26Colors.fillDark
                     : tokens.extras.surfaceVariant,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (var i = 0; i < widget.options.length; i++) ...[
-                    if (i > 0)
-                      const Divider(height: 0.5, thickness: 0.5, indent: 14),
-                    InkWell(
-                      onTap: () => setState(() => _pending = i),
-                      child: SizedBox(
-                        height: 44,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  widget.options[i],
-                                  style: tokens.textTheme.bodyLarge?.copyWith(
-                                    fontWeight: FontWeight.w400,
+                borderRadius: tokens.shapes.small,
+                clipBehavior: Clip.antiAlias,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 280),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (var i = 0; i < widget.options.length; i++) ...[
+                          if (i > 0)
+                            const Divider(
+                              height: 0.5,
+                              thickness: 0.5,
+                              indent: 14,
+                            ),
+                          Semantics(
+                            selected: _pending == i,
+                            child: InkWell(
+                              onTap: () => setState(() => _pending = i),
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minHeight: 44,
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 10,
                                   ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          widget.options[i],
+                                          style: tokens.textTheme.bodyLarge
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w400,
+                                              ),
+                                        ),
+                                      ),
+                                      if (_pending == i)
+                                        Icon(
+                                          themedIcon(context, Icons.check),
+                                          size: 20,
+                                          color: tokens.colorScheme.primary,
+                                        ),
+                                    ],
+                                  ),
                                 ),
                               ),
-                              if (_pending == i)
-                                Icon(
-                                  themedIcon(context, Icons.check),
-                                  size: 20,
-                                  color: tokens.colorScheme.primary,
-                                ),
-                            ],
+                            ),
                           ),
-                        ),
-                      ),
+                        ],
+                      ],
                     ),
-                  ],
-                ],
+                  ),
+                ),
               ),
             ),
             Ios26AlertButtonBar(
@@ -615,13 +584,13 @@ class _InputDialogState extends State<InputDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(22, 22, 22, 14),
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 14),
               child: Text(
                 widget.title,
                 textAlign: TextAlign.left,
-                style: tokens.textTheme.headlineSmall?.copyWith(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
+                style: tokens.textTheme.titleMedium?.copyWith(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),

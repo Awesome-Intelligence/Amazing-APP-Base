@@ -7,6 +7,7 @@ import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import '../../theme/motion.dart';
 import '../../theme/theme_tokens.dart';
+import 'liquid_glass.dart';
 
 /// 提示条的语义级别。
 enum NoticeSeverity { info, success, warning, error }
@@ -92,33 +93,51 @@ class AppNotice extends StatelessWidget {
         NoticeSeverity.success =>
           tokens.isDark ? Ios26Colors.greenDark : Ios26Colors.greenLight,
         NoticeSeverity.error =>
-          tokens.isDark ? Ios26Colors.redDark : Ios26Colors.redLight,
-        NoticeSeverity.warning => Ios26Colors.orangeLight,
-        NoticeSeverity.info => scheme.primary,
+          tokens.isDark ? Ios26Colors.redDark : Ios26Colors.redTextLight,
+        NoticeSeverity.warning =>
+          tokens.isDark ? Ios26Colors.orangeDark : Color(0xFFB25000),
+        NoticeSeverity.info => themedAccentTextColor(context, smallText: true),
       };
-      final bg = floating
-          ? scheme.surface.withValues(alpha: 0.95)
-          : accent.withValues(alpha: tokens.isDark ? 0.20 : 0.10);
+      if (floating) {
+        // 浮动轻提示走系统浮层材质（玻璃只用于浮层，符合 HIG）。
+        return Semantics(
+          liveRegion: true,
+          child: LiquidGlass(
+            borderRadius: tokens.shapes.large,
+            tintOpacity: tokens.isDark ? 0.82 : 0.86,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                children: [
+                  Icon(
+                    themedIcon(context, severity.icon),
+                    size: 20,
+                    color: accent,
+                    semanticLabel: severity.label(strings),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      message,
+                      style: tokens.textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      }
+      final bg = accent.withValues(alpha: tokens.isDark ? 0.18 : 0.08);
       return Semantics(
         liveRegion: true,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
             color: bg,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              color: accent.withValues(alpha: 0.22),
-              width: 0.8,
-            ),
-            boxShadow: floating
-                ? [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.10),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    ),
-                  ]
-                : null,
+            borderRadius: tokens.shapes.medium,
           ),
           child: Row(
             children: [
@@ -133,7 +152,6 @@ class AppNotice extends StatelessWidget {
                 child: Text(
                   message,
                   style: tokens.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w400,
                     color: scheme.onSurface,
                   ),
                 ),
@@ -186,6 +204,7 @@ void showAppNotice(
 }) {
   final messenger = ScaffoldMessenger.maybeOf(context);
   if (messenger == null) return;
+  final ios26 = KitTheme.of(context).themeStyle == ThemeStyle.ios26;
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(
@@ -199,10 +218,13 @@ void showAppNotice(
         elevation: 0,
         behavior: SnackBarBehavior.floating,
         padding: EdgeInsets.zero,
-        margin: themedInsets(
-          context,
-          const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        ),
+        // iOS 26 底栏悬浮于内容之上，提示条需上移到标签栏上方避免被遮挡。
+        margin: ios26
+            ? const EdgeInsets.fromLTRB(16, 12, 16, 92)
+            : themedInsets(
+                context,
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              ),
         duration: const Duration(seconds: 3),
       ),
     );
@@ -237,14 +259,19 @@ class LoadingOverlay extends StatelessWidget {
     super.key,
     required this.isLoading,
     required this.child,
+    this.blocking = true,
   });
 
   final bool isLoading;
   final Widget child;
 
+  /// 加载时是否拦截底层触控（默认 true；轻量刷新可传 false）。
+  final bool blocking;
+
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
+    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
     final reduced = motionDisabled(context);
 
     return Stack(
@@ -253,7 +280,7 @@ class LoadingOverlay extends StatelessWidget {
         Positioned.fill(
           child: IgnorePointer(
             // 不加载的时候必须真正不吃事件，否则底层按钮全点不动。
-            ignoring: !isLoading,
+            ignoring: !isLoading || !blocking,
             child: AnimatedOpacity(
               opacity: isLoading ? 1 : 0,
               duration: reduced
@@ -264,13 +291,35 @@ class LoadingOverlay extends StatelessWidget {
               child: TickerMode(
                 enabled: isLoading,
                 child: ColoredBox(
-                  color: tokens.colorScheme.surfaceTint.withValues(alpha: 0.3),
-                  child: const Center(
-                    child: SizedBox(
-                      width: 40,
-                      height: 40,
-                      child: CircularProgressIndicator(strokeWidth: 3),
-                    ),
+                  color: ios26
+                      ? (tokens.isDark
+                            ? Colors.black.withValues(alpha: 0.28)
+                            : Colors.white.withValues(alpha: 0.45))
+                      : tokens.colorScheme.surfaceTint.withValues(alpha: 0.3),
+                  child: Center(
+                    child: ios26
+                        ? LiquidGlass(
+                            borderRadius: BorderRadius.circular(999),
+                            semanticLabel: KitStringsScope.of(context).loading,
+                            child: const SizedBox(
+                              width: 64,
+                              height: 64,
+                              child: Center(
+                                child: SizedBox(
+                                  width: 28,
+                                  height: 28,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.8,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                        : const SizedBox(
+                            width: 40,
+                            height: 40,
+                            child: CircularProgressIndicator(strokeWidth: 3),
+                          ),
                   ),
                 ),
               ),

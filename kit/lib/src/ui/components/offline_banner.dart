@@ -4,6 +4,7 @@ import '../../i18n/kit_strings.dart';
 import '../../i18n/kit_strings_extra.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
+import '../../theme/motion.dart';
 
 /// 断网提示条 —— 顶部一条细条，只做提示。
 ///
@@ -25,7 +26,7 @@ class OfflineBanner extends StatelessWidget {
 
     return IgnorePointer(
       child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 180),
+        duration: motionDuration(context, const Duration(milliseconds: 180)),
         child: offline
             ? Material(
                 key: const ValueKey('offline-banner'),

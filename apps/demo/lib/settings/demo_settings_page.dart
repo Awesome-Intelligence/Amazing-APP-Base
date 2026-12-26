@@ -12,6 +12,7 @@ import '../demo_store.dart';
 import '../dev/dev_tools_guard.dart';
 import '../membership/upgrade_flow.dart';
 import '../onboarding/demo_onboarding.dart';
+import '../platform/app_review_service.dart';
 import '../platform/app_storage.dart';
 import '../platform/backup_file_gateway.dart';
 import '../platform/share_service.dart';
@@ -33,6 +34,7 @@ class DemoSettingsPage extends StatefulWidget {
     required this.onBackClick,
     this.onBackupRestored,
     this.shareService,
+    this.onOpenStoreReview,
     this.isDebugBuild,
   });
 
@@ -45,6 +47,10 @@ class DemoSettingsPage extends StatefulWidget {
 
   /// 分享实现；null 时走 share_plus（测试可注入假实现）。
   final ShareService? shareService;
+
+  /// 「去商店评价」手动入口；null 时走商店写评价页（返回是否成功打开）。
+  /// 手动入口不走系统评分 API，避免配额用完后按钮点了没反应。
+  final Future<bool> Function()? onOpenStoreReview;
 
   /// 覆盖构建模式判断（null = `kDebugMode`）；单测模拟 release 时传 false。
   final bool? isDebugBuild;
@@ -191,6 +197,20 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
     }
   }
 
+  Future<void> _openStoreReview() async {
+    final opener = widget.onOpenStoreReview ?? openDemoStoreReviewPage;
+    try {
+      final ok = await opener();
+      if (!ok && mounted) {
+        _toast(ui.KitStringsScope.of(context).ratingStoreOpenFailed);
+      }
+    } catch (_) {
+      if (mounted) {
+        _toast(ui.KitStringsScope.of(context).ratingStoreOpenFailed);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final canExport = store.membership.has('export');
@@ -252,6 +272,12 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
               title: strings.shareAppTitle,
               subtitle: strings.shareAppSubtitle,
               onClick: _shareApp,
+            ),
+            ui.AppSettingsRow(
+              icon: Icons.star_outline,
+              title: strings.rateAppTitle,
+              subtitle: strings.rateAppSubtitle,
+              onClick: _openStoreReview,
             ),
           ],
         ),

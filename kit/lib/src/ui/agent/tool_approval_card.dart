@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../components/buttons.dart';
 import '../components/feedback.dart';
 import '../../i18n/kit_strings.dart';
+import '../../settings/theme_enums.dart';
+import '../../theme/ios26_colors.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 
@@ -46,8 +48,104 @@ class ToolApprovalCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final strings = KitStringsScope.of(context);
-    // 配色跟提示条走同一套映射 —— 这张卡是「等你确认」，不是「出错了」。
     const severity = NoticeSeverity.warning;
+    if (tokens.themeStyle == ThemeStyle.ios26) {
+      // iOS 26 HIG：内容层不用大面积橙色 warningContainer 底，改用标准白卡 +
+      // 语义色图标点缀 + 浅灰参数块；操作区主次分明且 Wrap 防窄屏溢出。
+      final warn = tokens.isDark
+          ? Ios26Colors.orangeDark
+          : const Color(0xFFB25000);
+      final onSurface = tokens.colorScheme.onSurface;
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: tokens.colorScheme.surface,
+          borderRadius: tokens.shapes.medium,
+          border: Border.all(color: warn.withValues(alpha: 0.28), width: 1),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(themedIcon(context, severity.icon), size: 20, color: warn),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    title ?? strings.chatApprovalTitle,
+                    style: tokens.textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              tool,
+              style: tokens.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: onSurface,
+              ),
+            ),
+            if (args.trim().isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: tokens.colorScheme.onSurface.withValues(
+                    alpha: tokens.isDark ? 0.08 : 0.05,
+                  ),
+                  borderRadius: tokens.shapes.small,
+                ),
+                child: Text(
+                  args,
+                  maxLines: 6,
+                  overflow: TextOverflow.ellipsis,
+                  style: tokens.textTheme.bodySmall?.copyWith(color: onSurface),
+                ),
+              ),
+            ],
+            if ((risk ?? '').trim().isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(
+                risk!,
+                style: tokens.textTheme.bodySmall?.copyWith(
+                  color: tokens.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+            const SizedBox(height: 14),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                SmallSecondaryButton(
+                  text: strings.chatApprovalDeny,
+                  onPressed: onDeny,
+                ),
+                SmallSecondaryButton(
+                  text: strings.chatApprovalAllowAlways,
+                  onPressed: onAllowAlways,
+                ),
+                PrimaryButton(
+                  text: strings.chatApprovalAllowOnce,
+                  onPressed: onAllowOnce,
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+    // 配色跟提示条走同一套映射 —— 这张卡是「等你确认」，不是「出错了」。
     final fg = severity.foreground(tokens);
 
     return Container(

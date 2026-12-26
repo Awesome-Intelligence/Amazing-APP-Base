@@ -1,0 +1,315 @@
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../theme/kit_theme.dart';
+import '../../theme/motion.dart';
+import 'kit_sidebar.dart';
+
+/// 推挤式侧栏的开关控制器：供外部按钮、快捷键或返回键统一驱动。
+///
+/// 与具体布局解耦——`KitAdaptiveShell` 窄屏 push 模式和单独的 [KitPushSidebar]
+/// 都认这个控制器。忘记 `dispose` 时由外壳内部托管的实例会自动释放。
+class KitSidebarController extends ChangeNotifier {
+  KitSidebarController({bool initiallyOpen = false}) : _isOpen = initiallyOpen;
+
+  bool _isOpen;
+
+  bool get isOpen => _isOpen;
+
+  void open() => _setOpen(true);
+  void close() => _setOpen(false);
+  void toggle() => _setOpen(!_isOpen);
+
+  void _setOpen(bool value) {
+    if (_isOpen == value) return;
+    _isOpen = value;
+    notifyListeners();
+  }
+}
+
+/// 推挤式侧边栏：侧栏从左侧滑入的同时，把右侧页面内容整体往右顶开。
+///
+/// 与抽屉（Drawer）的区别：抽屉浮在页面之上（带遮罩盖住内容），而这里是
+/// **内容让位**——侧栏右边缘和页面左边缘始终严丝合缝，像一块板子把内容推过去。
+///
+/// - 点击右侧露出的内容区域、或在内容露出部分左滑、或在侧栏上左滑即可关闭；
+/// - 也支持从左屏幕边缘（左缘 [edgeDragWidth] 宽）右滑打开，不与页面内的
+///   横向滚动列表抢手势（只在屏幕最左缘窄带响应）；
+/// - 平移只改 `RenderTransform`，不重建 [child] 子树，页面滚动位置和输入状态不丢；
+/// - 动效走 `KitTheme` 的 motion token，系统开启「减弱动态效果」时自动瞬时切换。
+class KitPushSidebar extends StatefulWidget {
+  const KitPushSidebar({
+    super.key,
+    required this.sidebar,
+    required this.child,
+    this.controller,
+    this.width = KitSidebar.defaultExpandedWidth,
+    this.edgeDragEnabled = true,
+    this.edgeDragWidth = 24,
+    this.closeOnContentTap = true,
+    this.contentScrimOpacity = 0.0,
+    this.contentBoxShadow,
+  });
+
+  final Widget sidebar;
+
+  /// 被往右顶开的页面内容。
+  final Widget child;
+
+  /// 外部控制器；null 时内部自建（此时只能用手势开合）。
+  final KitSidebarController? controller;
+
+  /// 侧栏宽度；屏幕过窄时会自动收窄，保证右侧至少露出 64px 内容供点按关闭。
+  final double width;
+
+  final bool edgeDragEnabled;
+  final double edgeDragWidth;
+
+  /// 点击右侧露出的内容是否关闭侧栏。
+  final bool closeOnContentTap;
+
+  /// 内容露出区域盖的半透明黑层不透明度（0 = 纯顶开无压暗）。
+  final double contentScrimOpacity;
+
+  /// 侧栏右缘投影；null 时用主题 `shadow` 色自动生成一道柔和阴影。
+  final List<BoxShadow>? contentBoxShadow;
+
+  @override
+  State<KitPushSidebar> createState() => _KitPushSidebarState();
+}
+
+class _KitPushSidebarState extends State<KitPushSidebar>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _anim;
+  late final CurvedAnimation _curve;
+  KitSidebarController? _internalController;
+  bool _motionReady = false;
+  late bool _sidebarInTree = _controller.isOpen;
+
+  KitSidebarController get _controller =>
+      widget.controller ?? (_internalController ??= KitSidebarController());
+
+  @override
+  void initState() {
+    super.initState();
+    _anim = AnimationController(
+      vsync: this,
+      value: _controller.isOpen ? 1 : 0,
+      duration: const Duration(milliseconds: 280),
+    );
+    _curve = CurvedAnimation(
+      parent: _anim,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    _controller.addListener(_syncWithController);
+    _anim.addListener(_onAnimTick);
+  }
+
+  /// 只在「侧栏是否进入可交互/语义树」翻转时 setState，不随动画逐帧重建侧栏。
+  /// 收起动画归零后才 Offstage，避免收起态下屏幕外 -256px 的条目仍被
+  /// 查找命中、Tab 聚焦或被读屏读出（这也是「视觉上关了其实没关干净」）。
+  void _onAnimTick() {
+    final inTree = _controller.isOpen || _anim.value > 0.001;
+    if (inTree != _sidebarInTree && mounted) {
+      setState(() => _sidebarInTree = inTree);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final duration = motionDuration(context, M3Motion.medium2);
+    _anim.duration = duration;
+    _anim.reverseDuration = duration;
+    if (!_motionReady) {
+      _motionReady = true;
+      _anim.value = _controller.isOpen ? 1 : 0;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant KitPushSidebar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      (oldWidget.controller ?? _internalController)?.removeListener(
+        _syncWithController,
+      );
+      if (widget.controller != null) {
+        widget.controller!.addListener(_syncWithController);
+      }
+    }
+  }
+
+  void _syncWithController() {
+    _anim.duration = motionDuration(context, M3Motion.medium2);
+    _anim.reverseDuration = _anim.duration;
+    final curve = motionCurve(context, M3Motion.emphasizedDecelerate);
+    _curve
+      ..curve = curve
+      ..reverseCurve = curve;
+    if (_controller.isOpen) {
+      _anim.forward();
+    } else {
+      _anim.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    (widget.controller ?? _internalController)?.removeListener(
+      _syncWithController,
+    );
+    _anim.removeListener(_onAnimTick);
+    _internalController?.dispose();
+    _curve.dispose();
+    _anim.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KitTheme.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // 极窄屏幕留足右侧可点区域，避免侧栏占满整屏关不掉。
+        final sidebarWidth = constraints.hasBoundedWidth
+            ? math.min(widget.width, math.max(120.0, constraints.maxWidth - 64))
+            : widget.width;
+        final shadows =
+            widget.contentBoxShadow ??
+            [
+              BoxShadow(
+                color: tokens.colorScheme.shadow.withValues(alpha: 0.12),
+                blurRadius: 16,
+                offset: const Offset(4, 0),
+              ),
+            ];
+
+        return ClipRect(
+          child: Stack(
+            clipBehavior: Clip.hardEdge,
+            children: [
+              // 推开后侧栏滑入前的底色，避免露出 Scaffold 以外的底色。
+              Positioned.fill(
+                child: ColoredBox(color: tokens.colorScheme.surface),
+              ),
+              // 页面内容：只套一层 Transform.translate，子树 element 不动。
+              AnimatedBuilder(
+                animation: _curve,
+                builder: (context, child) {
+                  final t = _curve.value;
+                  return Transform.translate(
+                    offset: Offset(sidebarWidth * t, 0),
+                    child: Stack(
+                      children: [
+                        child!,
+                        if (t > 0.01)
+                          Positioned.fill(
+                            child: ColoredBox(
+                              color: Colors.black.withValues(
+                                alpha: widget.contentScrimOpacity * t,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  );
+                },
+                child: KeyedSubtree(
+                  key: const ValueKey('kit_push_sidebar_content'),
+                  child: ExcludeFocus(
+                    excluding: _sidebarInTree,
+                    child: widget.child,
+                  ),
+                ),
+              ),
+              // 右侧露出区域的透明手势层：在内容之上拦截误触并处理关闭。
+              Positioned.fill(
+                child: AnimatedBuilder(
+                  animation: _curve,
+                  builder: (context, _) {
+                    final t = _curve.value;
+                    final contentLeft = sidebarWidth * t;
+                    final interactive = t > 0.05;
+                    return Stack(
+                      children: [
+                        if (interactive && contentLeft < constraints.maxWidth)
+                          Positioned(
+                            left: contentLeft,
+                            right: 0,
+                            top: 0,
+                            bottom: 0,
+                            child: GestureDetector(
+                              key: const ValueKey('kit_push_sidebar_scrim_tap'),
+                              behavior: HitTestBehavior.opaque,
+                              onTap: widget.closeOnContentTap
+                                  ? _controller.close
+                                  : null,
+                              onHorizontalDragEnd: (d) {
+                                if ((d.primaryVelocity ?? 0) < -80) {
+                                  _controller.close();
+                                }
+                              },
+                            ),
+                          ),
+                        if (widget.edgeDragEnabled && t < 0.05)
+                          Positioned(
+                            left: 0,
+                            width: widget.edgeDragWidth,
+                            top: 0,
+                            bottom: 0,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.translucent,
+                              onHorizontalDragEnd: (d) {
+                                if ((d.primaryVelocity ?? 0) > 80) {
+                                  _controller.open();
+                                }
+                              },
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+              // 侧栏：与内容左边缘同步平移，视觉上就是侧栏推着内容走。
+              AnimatedBuilder(
+                animation: _curve,
+                builder: (context, child) {
+                  final t = _curve.value;
+                  return Transform.translate(
+                    offset: Offset(-sidebarWidth * (1 - t), 0),
+                    child: child,
+                  );
+                },
+                child: Offstage(
+                  offstage: !_sidebarInTree,
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: SizedBox(
+                      width: sidebarWidth,
+                      height: double.infinity,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(boxShadow: shadows),
+                        child: GestureDetector(
+                          onHorizontalDragEnd: (d) {
+                            if ((d.primaryVelocity ?? 0) < -80) {
+                              _controller.close();
+                            }
+                          },
+                          child: widget.sidebar,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}

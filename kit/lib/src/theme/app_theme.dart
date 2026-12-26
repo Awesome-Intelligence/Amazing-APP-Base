@@ -236,6 +236,8 @@ ThemeData kitThemeData(ThemeTokens tokens) {
               foregroundColor: scheme.primary,
               shape: const StadiumBorder(),
               textStyle: tokens.textTheme.labelLarge,
+              minimumSize: const Size(44, 44),
+              tapTargetSize: MaterialTapTargetSize.padded,
             ),
           )
         : base.textButtonTheme,
@@ -255,7 +257,11 @@ ThemeData kitThemeData(ThemeTokens tokens) {
         : base.outlinedButtonTheme,
     iconButtonTheme: ios26
         ? IconButtonThemeData(
-            style: IconButton.styleFrom(foregroundColor: scheme.onSurface),
+            style: IconButton.styleFrom(
+              foregroundColor: scheme.onSurface,
+              minimumSize: const Size(44, 44),
+              tapTargetSize: MaterialTapTargetSize.padded,
+            ),
           )
         : base.iconButtonTheme,
     filledButtonTheme: ios26
@@ -288,7 +294,9 @@ ThemeData kitThemeData(ThemeTokens tokens) {
             hoverElevation: 0,
             highlightElevation: 0,
             disabledElevation: 0,
-            shape: const CircleBorder(),
+            // 胶囊形同时兼容普通圆形 FAB（56×56 时是正圆）与 extended FAB，
+            // 避免 CircleBorder 套在 extended 椭圆上裁出不协调的形状。
+            shape: const StadiumBorder(),
           )
         : base.floatingActionButtonTheme,
     bottomSheetTheme: ios26
@@ -378,6 +386,7 @@ class AppTheme extends StatelessWidget {
     this.darkTheme,
     this.tokens,
     this.reducedMotion = false,
+    this.reduceTransparency = false,
     required this.child,
   });
 
@@ -393,6 +402,9 @@ class AppTheme extends StatelessWidget {
 
   /// 系统是否关掉了动画（无障碍设置）。
   final bool reducedMotion;
+
+  /// 系统是否开启了「降低透明度」（Reduce Transparency）。
+  final bool reduceTransparency;
 
   final Widget child;
 
@@ -410,10 +422,11 @@ class AppTheme extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = darkTheme ?? systemDark(context);
+    final mq = MediaQuery.maybeOf(context);
     final resolved =
         tokens ??
         (style != null
-            ? tokensFor(style!, dark)
+            ? tokensFor(style!, dark, highContrast: mq?.highContrast ?? false)
             : themeTokens(
                 colorScheme: dark
                     ? const ColorScheme.dark()
@@ -422,7 +435,11 @@ class AppTheme extends StatelessWidget {
               ));
     return KitTheme(
       tokens: resolved,
-      reducedMotion: reducedMotion,
+      reducedMotion:
+          reducedMotion ||
+          (mq?.disableAnimations ?? false) ||
+          (mq?.reduceMotion ?? false),
+      reduceTransparency: reduceTransparency || (mq?.highContrast ?? false),
       child: child,
     );
   }
@@ -492,16 +509,23 @@ class KitApp extends StatelessWidget {
                 : c;
           }
 
+          final isIos26 = resolved.themeStyle == ThemeStyle.ios26;
+          final hcLight = isIos26
+              ? kitThemeData(ios26ThemeTokens(false, highContrast: true))
+              : null;
+          final hcDark = isIos26
+              ? kitThemeData(ios26ThemeTokens(true, highContrast: true))
+              : null;
           final router = routerConfig;
           if (router != null) {
             return MaterialApp.router(
               title: title,
               debugShowCheckedModeBanner: debugShowCheckedModeBanner,
               theme: kitThemeData(resolved),
+              highContrastTheme: hcLight,
+              highContrastDarkTheme: hcDark,
               themeMode: themeMode,
-              builder: resolved.themeStyle == ThemeStyle.ios26
-                  ? wrapIosBackdrop
-                  : null,
+              builder: isIos26 ? wrapIosBackdrop : null,
               routerConfig: router,
             );
           }
@@ -509,10 +533,10 @@ class KitApp extends StatelessWidget {
             title: title,
             debugShowCheckedModeBanner: debugShowCheckedModeBanner,
             theme: kitThemeData(resolved),
+            highContrastTheme: hcLight,
+            highContrastDarkTheme: hcDark,
             themeMode: themeMode,
-            builder: resolved.themeStyle == ThemeStyle.ios26
-                ? wrapIosBackdrop
-                : null,
+            builder: isIos26 ? wrapIosBackdrop : null,
             home: home,
           );
         },

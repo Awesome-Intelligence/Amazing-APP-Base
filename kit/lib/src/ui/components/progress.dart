@@ -38,7 +38,7 @@ class LinearProgressBar extends StatelessWidget {
         child: TweenAnimationBuilder<double>(
           tween: Tween<double>(end: value),
           duration: reduced ? Duration.zero : const Duration(milliseconds: 300),
-          curve: Curves.easeOutCubic,
+          curve: motionCurve(context, Curves.easeOutCubic),
           builder: (context, v, _) => LinearProgressIndicator(
             value: v,
             color: color ?? tokens.colorScheme.primary,

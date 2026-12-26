@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../settings/theme_enums.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 
@@ -39,18 +40,30 @@ class StatItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
-    return SizedBox(
-      height: 48,
+    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: ios26 ? 56 : 48),
       child: Row(
         children: [
-          Icon(themedIcon(context, icon), size: 16, color: color),
+          Icon(themedIcon(context, icon), size: ios26 ? 18 : 16, color: color),
           SizedBox(width: themedSpace(context, 8)),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(value, style: tokens.textTheme.labelMedium),
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ios26
+                      ? tokens.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: tokens.colorScheme.onSurface,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        )
+                      : tokens.textTheme.labelMedium,
+                ),
                 SizedBox(height: themedSpace(context, 2)),
                 Text(
                   title,
@@ -80,7 +93,9 @@ class StatsCard extends StatelessWidget {
     final tokens = KitTheme.of(context);
 
     return Material(
-      color: tokens.extras.surfaceVariant,
+      color: tokens.themeStyle == ThemeStyle.ios26
+          ? tokens.extras.background
+          : tokens.extras.surfaceVariant,
       borderRadius: tokens.shapes.medium,
       clipBehavior: Clip.antiAlias,
       child: Padding(

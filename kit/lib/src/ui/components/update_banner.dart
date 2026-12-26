@@ -4,7 +4,7 @@ import '../../i18n/kit_strings.dart';
 import '../../i18n/kit_strings_extra.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
-import 'buttons.dart';
+import '../components/buttons.dart';
 
 /// 应用内更新提示条 —— 非强制更新时的顶部细条。
 ///
@@ -68,9 +68,9 @@ class UpdateBanner extends StatelessWidget {
                 onPressed: updateEnabled ? onUpdate : null,
                 style: TextButton.styleFrom(
                   foregroundColor: fg,
-                  visualDensity: VisualDensity.compact,
-                  minimumSize: const Size(0, 32),
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  minimumSize: const Size(44, 44),
+                  tapTargetSize: MaterialTapTargetSize.padded,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                 ),
                 child: Text(strings.updateNow),
               ),
@@ -80,11 +80,9 @@ class UpdateBanner extends StatelessWidget {
                   tooltip: strings.close,
                   icon: Icon(themedIcon(context, Icons.close), size: 18),
                   color: fg,
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
                   constraints: const BoxConstraints.tightFor(
-                    width: 32,
-                    height: 32,
+                    width: 44,
+                    height: 44,
                   ),
                 ),
             ],

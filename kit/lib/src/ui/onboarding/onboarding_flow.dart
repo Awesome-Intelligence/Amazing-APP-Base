@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
+import '../../settings/theme_enums.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import '../../theme/motion.dart';
@@ -101,8 +102,8 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     } else {
       _controller.animateToPage(
         next,
-        duration: M3Motion.medium2,
-        curve: M3Motion.emphasizedDecelerate,
+        duration: motionDuration(context, M3Motion.medium2),
+        curve: motionCurve(context, M3Motion.emphasizedDecelerate),
       );
     }
   }
@@ -112,8 +113,11 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     final tokens = KitTheme.of(context);
     final s = KitStringsScope.of(context);
 
+    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
     return Scaffold(
-      backgroundColor: tokens.colorScheme.surface,
+      backgroundColor: ios26
+          ? tokens.extras.background
+          : tokens.colorScheme.surface,
       body: SafeArea(
         child: Column(
           children: [
@@ -217,15 +221,24 @@ class _OnboardingPageView extends StatelessWidget {
           SizedBox(height: themedSpace(context, 40)),
           Text(
             page.title,
-            style: tokens.textTheme.headlineSmall,
+            style: tokens.themeStyle == ThemeStyle.ios26
+                ? tokens.textTheme.displayMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  )
+                : tokens.textTheme.headlineSmall,
             textAlign: themedTextAlign(context, TextAlign.center),
           ),
           SizedBox(height: themedSpace(context, 16)),
           Text(
             page.body,
-            style: tokens.textTheme.bodyMedium?.copyWith(
-              color: tokens.colorScheme.onSurfaceVariant,
-            ),
+            style:
+                (tokens.themeStyle == ThemeStyle.ios26
+                        ? tokens.textTheme.bodyLarge
+                        : tokens.textTheme.bodyMedium)
+                    ?.copyWith(
+                      color: tokens.colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w400,
+                    ),
             textAlign: themedTextAlign(context, TextAlign.center),
           ),
         ],
@@ -268,7 +281,7 @@ class _OnboardingDots extends StatelessWidget {
                   duration: reduced
                       ? Duration.zero
                       : const Duration(milliseconds: 200),
-                  curve: Curves.easeOut,
+                  curve: motionCurve(context, Curves.easeOut),
                   width: i == current ? 20 : 6,
                   height: 6,
                   decoration: BoxDecoration(

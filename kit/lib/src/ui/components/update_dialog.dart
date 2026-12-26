@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
+import '../../settings/theme_enums.dart';
 import '../../theme/kit_theme.dart';
 import 'buttons.dart';
-import 'dialogs.dart';
+import 'dialog_shell.dart';
 
 /// 用户在更新弹窗上的选择。
 enum UpdateChoice {
@@ -105,104 +106,121 @@ class UpdateDialog extends StatelessWidget {
         : strings.updateAvailableTitle;
     final notes = releaseNotes.trim();
 
-    return kitDialogShell(
-      context,
-      Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: themedCrossAxisAlignment(
-          context,
-          CrossAxisAlignment.center,
+    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
+    final body = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: themedCrossAxisAlignment(
+        context,
+        CrossAxisAlignment.center,
+      ),
+      children: [
+        // 顶部图标块：和删除确认同一套形制，只是换成下载语义
+        Container(
+          width: ios26 ? 52 : 64,
+          height: ios26 ? 52 : 64,
+          decoration: BoxDecoration(
+            color: tokens.colorScheme.primaryContainer,
+            borderRadius: tokens.shapes.large,
+          ),
+          alignment: Alignment.center,
+          child: Icon(
+            Icons.download_outlined,
+            size: ios26 ? 26 : 30,
+            color: tokens.colorScheme.onPrimaryContainer,
+          ),
         ),
-        children: [
-          // 顶部图标块：和删除确认同一套形制，只是换成下载语义
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: tokens.colorScheme.primaryContainer,
-              borderRadius: tokens.shapes.large,
-            ),
-            alignment: Alignment.center,
-            child: Icon(
-              Icons.download_outlined,
-              size: 30,
-              color: tokens.colorScheme.onPrimaryContainer,
+        SizedBox(height: themedSpace(context, ios26 ? 12 : 16)),
+        Text(
+          title,
+          textAlign: themedTextAlign(context, TextAlign.center),
+          style: tokens.textTheme.titleMedium?.copyWith(
+            fontSize: ios26 ? 17 : null,
+            fontWeight: ios26 ? FontWeight.w600 : null,
+            color: tokens.colorScheme.onSurface,
+          ),
+        ),
+        SizedBox(height: themedSpace(context, 6)),
+        Text(
+          strings.updateVersionLine(currentVersion, latestVersion),
+          textAlign: themedTextAlign(context, TextAlign.center),
+          style: tokens.textTheme.bodySmall?.copyWith(
+            color: tokens.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        if (mandatory) ...[
+          SizedBox(height: themedSpace(context, 12)),
+          Text(
+            strings.updateRequiredHint,
+            textAlign: themedTextAlign(context, TextAlign.center),
+            style: tokens.textTheme.bodyMedium?.copyWith(
+              color: tokens.colorScheme.error,
             ),
           ),
+        ],
+        if (notes.isNotEmpty) ...[
           SizedBox(height: themedSpace(context, 16)),
-          Text(
-            title,
-            textAlign: themedTextAlign(context, TextAlign.center),
-            style: tokens.textTheme.titleMedium?.copyWith(
-              color: tokens.colorScheme.onSurface,
-            ),
-          ),
-          SizedBox(height: themedSpace(context, 6)),
-          Text(
-            strings.updateVersionLine(currentVersion, latestVersion),
-            textAlign: themedTextAlign(context, TextAlign.center),
-            style: tokens.textTheme.bodySmall?.copyWith(
-              color: tokens.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          if (mandatory) ...[
-            SizedBox(height: themedSpace(context, 12)),
-            Text(
-              strings.updateRequiredHint,
-              textAlign: themedTextAlign(context, TextAlign.center),
-              style: tokens.textTheme.bodyMedium?.copyWith(
-                color: tokens.colorScheme.error,
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              strings.updateNotesTitle,
+              style: tokens.textTheme.labelLarge?.copyWith(
+                color: tokens.colorScheme.onSurfaceVariant,
               ),
             ),
-          ],
-          if (notes.isNotEmpty) ...[
-            SizedBox(height: themedSpace(context, 20)),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                strings.updateNotesTitle,
-                style: tokens.textTheme.labelLarge?.copyWith(
-                  color: tokens.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-            SizedBox(height: themedSpace(context, 8)),
-            // 更新说明是不可信文本：只当纯文本渲染，不当 Markdown/HTML 执行。
-            // 高度封顶 + 可滚：说明写一千字也不该把按钮挤出屏幕。
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 180),
-              child: SingleChildScrollView(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    notes,
-                    style: tokens.textTheme.bodySmall?.copyWith(
-                      color: tokens.colorScheme.onSurface,
-                      height: 1.5,
-                    ),
+          ),
+          SizedBox(height: themedSpace(context, 8)),
+          // 更新说明是不可信文本：只当纯文本渲染，不当 Markdown/HTML 执行。
+          // 高度封顶 + 可滚：说明写一千字也不该把按钮挤出屏幕。
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 150),
+            child: SingleChildScrollView(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  notes,
+                  style: tokens.textTheme.bodySmall?.copyWith(
+                    color: tokens.colorScheme.onSurface,
+                    height: 1.5,
                   ),
                 ),
               ),
             ),
-          ],
-          SizedBox(height: themedSpace(context, 24)),
-          PrimaryButton(
-            text: strings.updateNow,
-            onPressed: onUpdate,
-            enabled: updateEnabled,
-            expand: true,
           ),
-          if (!mandatory) ...[
-            SizedBox(height: themedSpace(context, 8)),
-            TextActionButton(text: strings.updateLater, onPressed: onLater),
-            if (onSkipVersion != null)
-              TextActionButton(
-                text: strings.updateSkipVersion,
-                onPressed: onSkipVersion,
-              ),
-          ],
         ],
-      ),
+        SizedBox(height: themedSpace(context, 20)),
+        PrimaryButton(
+          text: strings.updateNow,
+          onPressed: onUpdate,
+          enabled: updateEnabled,
+          expand: true,
+        ),
+        if (!mandatory) ...[
+          SizedBox(height: themedSpace(context, 4)),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            children: [
+              TextActionButton(text: strings.updateLater, onPressed: onLater),
+              if (onSkipVersion != null)
+                TextActionButton(
+                  text: strings.updateSkipVersion,
+                  onPressed: onSkipVersion,
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+    // iOS 26 的 kitDialogShell 不在外壳里统一塞 padding（ConfirmDialog 等自管边距），
+    // 所以这里显式补上内边距，避免图标、按钮直接贴到玻璃边沿。
+    return kitDialogShell(
+      context,
+      ios26
+          ? Padding(
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 10),
+              child: body,
+            )
+          : body,
     );
   }
 }

@@ -25,7 +25,9 @@ class Ios26AlertButtonBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
-    final red = tokens.isDark ? Ios26Colors.redDark : Ios26Colors.redLight;
+    final red = tokens.isDark
+        ? Ios26Colors.redTextDark
+        : Ios26Colors.redTextLight;
     // 官方 HIG alert-ios 图：卡片 #F4F4F7 上放略深一档的浅灰胶囊，清晰可辨而不发黑。
     final neutralCapsuleColor = tokens.isDark
         ? const Color(0xFF3A3A3E)
@@ -89,18 +91,23 @@ class _AlertCapsule extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 官方 alert 按钮是平坦实心胶囊（无玻璃白圈、无内发光层）。
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        height: 48,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(999),
+    final scheme = KitTheme.of(context).colorScheme;
+    // 官方 alert 按钮是平坦实心胶囊；用 Material + InkWell 保证按压态与 button 语义。
+    return Material(
+      color: color,
+      borderRadius: const BorderRadius.all(Radius.circular(999)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: const BorderRadius.all(Radius.circular(999)),
+        highlightColor: prominent
+            ? Colors.white.withValues(alpha: 0.18)
+            : scheme.primary.withValues(alpha: 0.10),
+        child: SizedBox(
+          height: 48,
+          width: double.infinity,
+          child: Center(child: child),
         ),
-        child: child,
       ),
     );
   }

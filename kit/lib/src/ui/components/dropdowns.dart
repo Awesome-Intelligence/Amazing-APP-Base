@@ -54,7 +54,8 @@ class SelectDropdown<T> extends StatelessWidget {
         .firstOrNull;
     final hint = placeholder ?? s.selectPlaceholder;
     if (tokens.themeStyle == ThemeStyle.ios26) {
-      final iosRadius = BorderRadius.circular(14);
+      // 与 themedInputDecoration 对齐：圆角走 themedControlRadius（12），三级填充色。
+      final iosRadius = themedControlRadius(context, tokens.shapes.small);
       final iosBorder = OutlineInputBorder(
         borderRadius: iosRadius,
         borderSide: BorderSide.none,
@@ -64,94 +65,99 @@ class SelectDropdown<T> extends StatelessWidget {
           color: tokens.isDark ? Ios26Colors.fillDark : Ios26Colors.fillLight,
           borderRadius: iosRadius,
         ),
-        child: InputDecorator(
-          isEmpty: selected == null,
-          decoration: InputDecoration(
-            labelText: null,
-            hintText: hint,
-            hintStyle: tokens.textTheme.bodyLarge?.copyWith(
-              fontWeight: FontWeight.w400,
-              color: tokens.colorScheme.onSurfaceVariant,
-            ),
-            enabled: enabled,
-            filled: false,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 6,
-            ),
-            border: iosBorder,
-            enabledBorder: iosBorder,
-            disabledBorder: iosBorder,
-            focusedBorder: iosBorder,
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<T>(
-              value: selected?.value,
-              isExpanded: true,
-              isDense: true,
-              borderRadius: BorderRadius.circular(20),
-              dropdownColor: tokens.colorScheme.surface,
-              hint: Text(hint, style: tokens.textTheme.bodyLarge),
-              icon: Icon(
-                themedIcon(context, Icons.expand_more),
-                size: 20,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: InputDecorator(
+            isEmpty: selected == null,
+            decoration: InputDecoration(
+              labelText: null,
+              hintText: hint,
+              hintStyle: tokens.textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w400,
                 color: tokens.colorScheme.onSurfaceVariant,
               ),
-              style: tokens.textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w400,
-                color: tokens.colorScheme.onSurface,
+              enabled: enabled,
+              filled: false,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 6,
               ),
-              items: [
-                for (final option in options)
-                  DropdownMenuItem<T>(
-                    value: option.value,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            option.label,
-                            style: tokens.textTheme.bodyLarge?.copyWith(
-                              fontWeight: FontWeight.w400,
+              border: iosBorder,
+              enabledBorder: iosBorder,
+              disabledBorder: iosBorder,
+              focusedBorder: iosBorder,
+            ),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<T>(
+                value: selected?.value,
+                isExpanded: true,
+                isDense: true,
+                borderRadius: BorderRadius.circular(20),
+                dropdownColor: tokens.colorScheme.surface,
+                hint: Text(hint, style: tokens.textTheme.bodyLarge),
+                icon: Icon(
+                  themedIcon(context, Icons.expand_more),
+                  size: 20,
+                  color: tokens.colorScheme.onSurfaceVariant,
+                ),
+                style: tokens.textTheme.bodyLarge?.copyWith(
+                  fontWeight: FontWeight.w400,
+                  color: tokens.colorScheme.onSurface,
+                ),
+                items: [
+                  for (final option in options)
+                    DropdownMenuItem<T>(
+                      value: option.value,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              option.label,
+                              style: tokens.textTheme.bodyLarge?.copyWith(
+                                fontWeight: FontWeight.w400,
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                        if (option.value == selectedOption)
-                          Icon(
-                            themedIcon(context, Icons.check),
-                            size: 20,
-                            color: tokens.colorScheme.primary,
-                          ),
-                      ],
+                          if (option.value == selectedOption)
+                            Icon(
+                              themedIcon(context, Icons.check),
+                              size: 20,
+                              color: tokens.colorScheme.primary,
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-              ],
-              onChanged: enabled
-                  ? (value) {
-                      if (value != null) onOptionSelected(value);
-                    }
-                  : null,
+                ],
+                onChanged: enabled
+                    ? (value) {
+                        if (value != null) onOptionSelected(value);
+                      }
+                    : null,
+              ),
             ),
           ),
         ),
       );
       if (label.isEmpty) return field;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 6),
-            child: Text(
-              label,
-              style: tokens.textTheme.bodySmall?.copyWith(
-                fontSize: 13,
-                color: tokens.colorScheme.onSurfaceVariant,
+      return MergeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(left: 4, bottom: 6),
+              child: Text(
+                label,
+                style: tokens.textTheme.bodySmall?.copyWith(
+                  fontSize: 13,
+                  color: tokens.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
-          ),
-          field,
-        ],
+            field,
+          ],
+        ),
       );
     }
 

@@ -63,24 +63,45 @@ Dart 没有 source set，用**分入口导出**做编译期隔离：
 **动效也按风格分发**（`motion.dart`）：`motionDisabled(context)`（减动效 / Swiss 硬切 / E-Ink 不刷新）
 与 `motionAllowsTransform(context)`（iOS26 与自定义品牌允许位移缩放，Swiss / E-Ink 禁动画）。
 iOS26 的曲线用 `motionCurve(context, fallback)`（弹簧近似曲线 `kLiquidGlassSpringCurve`）。
-组件里判断「要不要动」用这两个，别直接读 `KitTheme.reducedMotionOf`。
+组件里判断「要不要动」用这两个，别直接读 `KitTheme.reducedMotionOf`。`motionDisabled` 已合并
+`MediaQuery.disableAnimations` / `reduceMotion`；位移/曲线动画统一走 `motionCurve(context, fallback)`（iOS 26 返回 `kLiquidGlassSpringCurve`）。
+
+**iOS 26 无障碍回退与对比度**：开启「降低透明度」或系统「增强对比度」时 `reduceTransparencyOf(context)` 为 true
+（宿主平台通道值传 `KitAppShell.reduceTransparency` / `KitTheme.reduceTransparency`；`MediaQuery` 本身没有
+`reduceTransparency` 字段，但 `MediaQuery.highContrast` 已内置合并）。回退开启时 `LiquidGlass` 不挂 `BackdropFilter`
+（改高不透明实色底 + 清晰描边），`ScrollEdgeEffect` 退化为纯渐变。增强对比度色板由
+`tokensFor(style, isDark, highContrast: true)` 产出，`KitApp` / `KitAppShell` 自动挂 `highContrastTheme`。
+小号蓝字不要直接用 `#007AFF`（白底仅 4.02:1），用 `themedAccentTextColor(context)` / `Ios26Colors.blueTextLight`
+（`#0062CE`）；浅色破坏性红字用 `Ios26Colors.redTextLight`（`#CE0013`）、深色用 `redTextDark`（`#FF7D74`），
+保证 WCAG ≥4.5:1。
 
 **iOS 26 玻璃只给功能层**（HIG 硬规矩）：`ThemeStyle.ios26` 下 `AppCard` 等**内容层**用普通白分组卡，
-**不要**包 `LiquidGlass`（玻璃叠玻璃会糊、字对比度下降）；`LiquidGlass` 只给悬浮顶栏玻璃圆钮/胶囊、悬浮底栏
-（玻璃胶囊岛 + 白玻璃选中泡 + 可选右侧独立玻璃圆钮 `trailingActionIcon`）、按钮（主按钮蓝色玻璃、次按钮 systemGray5 灰胶囊 + 黑字 w500）、
-弹窗外壳、搜索框胶囊、开关。材质本身必须带「模糊 + 饱和度增益（`ImageFilter.compose` + `ColorFilter.saturation`）」+
-中性玻璃内部是**均匀半透明白染色**（默认浅 0.54 / 深 0.30，工具圆钮等局部可调到 0.72~0.85），**不要画顶部大白渐变**
-（会变 2008 Aqua 塑料感），也**不要给 LiquidGlass 画 boxShadow 灰投影**（模拟器/真机上都会在胶囊下方露出脏灰底托；
-玻璃靠模糊 + 饱和度增益、1pt 锐利 SweepGradient 镜面细边、底部内壁一圈 5pt 柔焦折射亮带和极淡外沿来立住边界）。
+**不要**包 `LiquidGlass`（玻璃叠玻璃会糊、字对比度下降；`LiquidGlass` 自带 `_LiquidGlassScope` 防嵌套，子级玻璃会自动降级为无模糊填充）；
+`LiquidGlass` 只给悬浮顶栏玻璃圆钮/胶囊、悬浮底栏（玻璃胶囊岛 + 白玻璃选中泡 + 可选右侧独立玻璃圆钮 `trailingActionIcon`）、
+主按钮蓝色 prominent 玻璃（`SecondaryButton` 可用中性玻璃，但 `SmallSecondaryButton` 等**小号内容层按钮用灰填充胶囊不用玻璃**）、
+弹窗外壳、搜索框胶囊、开关。玻璃变体分 `LiquidGlassVariant.regular`（默认）与 `clear`（只用于照片/视频等富视觉背景，
+无色时默认叠 **35% 暗层** `dimmingOpacity`）。材质本身带「模糊 + 饱和度增益（`ImageFilter.compose` + `ColorFilter.saturation`）」+
+中性玻璃内部是**均匀半透明白染色**（默认浅 0.30 / 深 0.22，顶栏玻璃钮一致），**不要画顶部大白渐变**
+（会变 2008 Aqua 塑料感）；`boxShadow` 灰投影默认关闭，只有悬浮 chrome 传 `shadow: true` 时才画极淡大弥散环境投影。
+所有可点控件热区必须 **≥44×44pt**。
 `LiquidGlass` 内部 child 包的是 `Align(widthFactor: 1, heightFactor: 1)`（收缩包裹内容），胶囊里不要再用 `Center` 撑宽。
 高不透明度染色胶囊（`fillAlpha >= 0.62`，如实心蓝主按钮/发送球）要压低镜面内环与底部聚光（`_GlassRimPainter` 的 `solidFactor`），避免像老式 Aqua 高光塑料钮。
 底色由 `LiquidGlassBackdrop` 垫（`KitAppShell` / `KitApp` 在 ios26 下自动挂）：浅底用接近 `#F2F2F7` 的干净微冷灰底 +
 低饱和大尺度环境柔光，深底近黑 + 蓝紫环境光 —— **不要**铺满高饱和紫粉大色团（否则像彩色皮肤，不像原生 iOS）。
 组件在 ios26 下还须遵守的 HIG 细节（均已内建分支，勿退回 Material 默认）：
-导航栏 `Header` 高 56、铺连续毛玻璃顶栏底衬 + 极淡底部发丝线（`BackdropFilter` blur 28，保证列表文字被拦在栏底沿时是干净模糊分界，不与悬浮玻璃钮并排裸露半截文字），`IconButton` 自动转成单色玻璃圆钮（相邻多个合并进同一颗玻璃胶囊），
-文字按钮转玻璃胶囊，未传 `leading` 且可返回时自动补玻璃返回圆钮；图标默认 `onSurface` 单色，不用全员系统蓝；
-`SettingsScreen` 用 34pt 大标题（Header title 传空）；设置分组卡白底圆角 22、分组标题 13 w500 灰字（浅 `#6C6C70` / 深 `#9E9EA4`）、
-分隔线左缩进 60 右端贯通；设置行/开关行图标用 29×29 彩色圆角方块 + 白 SF 图标（`AppSettingsIcon`）+ 小号灰 chevron。
+导航栏 `Header` 在 iOS 26 高 56、**不铺整条磨砂背景条或发丝分隔线**，玻璃圆钮/胶囊直接浮在内容上；
+trailing 相邻多个 `IconButton` 自动合并进同一颗玻璃胶囊分组（≤3 组），文字按钮转玻璃胶囊，
+未传 `leading` 且可返回时自动补玻璃返回圆钮；图标默认 `onSurface` 单色，不用全员系统蓝；
+需要主操作时用 `Header(prominentLabel: ..., onProminentTap: ..., prominentLoading: ...)`（trailing 最右、每栏最多一个的
+强调色染底胶囊，禁用态退回中性底 + `onSurfaceVariant` 字）；关闭/返回标准页头用 `×` 或返回**符号**而非文字；
+内容滚动穿过顶栏下方时，页面在栏下缘挂 `ScrollEdgeEffect`（羽化渐进模糊/渐隐），不要铺整条实色/磨砂长条。
+大标题页（`KitListScreen` / `SettingsScreen` / demo `ShowcasePage` / `CatalogPage` / `GalleryPage`）首屏显示 34pt
+`displayLarge` 大标题（Header title 传空），向下滚动超过阈值后收起大标题、在 Header 内联显示 17pt 标题并显示 `ScrollEdgeEffect`。
+设置分组卡 `SettingsCard` 白底圆角 26（`tokens.shapes.medium`），自动在行与行间插入 0.5pt 分隔线（左缩进 57 右端贯通，
+外部传入 `extraSections` 同样生效，已显式传 `Divider` 的不重复插）；分组标题 13pt w400 `onSurfaceVariant` 灰字
+（内边距 `fromLTRB(28, 22, 28, 8)`，与 26 外圆角 + 16 水平边距保持同心内缩进）；表单分组 `FormSection` 同用 26 圆角白卡 +
+13pt `onSurfaceVariant` 灰标题；`KitFormScreen` 在 iOS 26 下左侧用 `×` 关闭符号（`tooltip: strings.close`）、右侧用 prominent「保存」；
+设置行/开关行图标用 29×29 彩色圆角方块（圆角 `29*0.225` 同心比例）+ 白 SF 图标（`AppSettingsIcon`）+ 小号灰 chevron。
 底栏胶囊高 64、底边距 = 底部安全区 + 8pt（顶边距屏幕底 `safeBottom + 72pt`）；选中泡是白玻璃泡（深色白 0.14），选中蓝图标蓝字（深色选中用高亮蓝 `#55A6FF`，原色 `#0A84FF` 在深灰泡上太暗），未选中图标文字用 `onSurface` 单色；底栏图标 22pt 固定 25pt 图标盒 + 1pt 间距 + 11pt 标签，避免字形盒底紧贴中文标签。
 确认/删除/单选/输入弹窗走 `kitDialogShell` 的 32 圆角高亮玻璃卡（宽 `min(屏宽-80, 284)`，**不套 `Dialog` 自带的 Material 壳**），全局 `dialogTheme.barrierColor` 在 ios26 下设为黑 0.14（浅雾遮罩，不用 black54 压灰布），
 **标题 17pt w600 左对齐（标题旁不放垃圾桶等大图标）、正文 14pt 灰字左对齐**（HIG iOS 26 `alert-ios` 图），按钮用 `Ios26AlertButtonBar`
@@ -90,7 +111,9 @@ iOS26 的曲线用 `motionCurve(context, fallback)`（弹簧近似曲线 `kLiqui
 `KitCheckbox` 用圆形勾选圈；下拉 `SelectDropdown` 用灰填充无边框 + 右侧勾；`KitFilterChip` / `SelectableTag` 用自绘平坦胶囊
 （未选中系统灰填充黑字、选中系统蓝填充白字，圆角全胶囊，不用 Material FilterChip 默认框线）；滑块轨道 10pt + 34×28 椭圆白玻璃圆钮；
 聊天气泡按 iOS Messages：外发实色蓝底白字、接收 `#E9E9EB`（深 `#262628`）黑字、外角 22 / 内下角 6 不对称尾巴圆角；
-`AppNotice` 用浅色/白胶囊 + 彩色 SF 图标 + 深色正文；菜单按钮是圆形玻璃横三点 `ellipsis`、菜单项图标放右侧。
+`AppNotice` 浮动模式用单块玻璃胶囊 + 语义色 SF 图标（错误用 `redTextLight`、信息用 `themedAccentTextColor`）+ 正文，非浮动用低透明语义色底（SnackBar margin 底部 92 避让悬浮底栏）；`ActionToast` 用玻璃胶囊 + 44pt 撤销文字钮并底部避让 `92 + safeBottom`；
+菜单按钮是圆形玻璃横三点 `ellipsis`，下拉/弹出菜单**符号放标题左侧**（`leadingIcon`）、尾部只放显式 `trailingIcon` 或子菜单箭头，
+破坏性项红字红图标（`colorScheme.error` 浅底已为高对比红），行高 ≥44、内项圆角 `tokens.shapes.small`（12）与菜单外框 20 圆角同心，内边距左右 6。
 悬浮 chrome 避让：`HomeShell` 在 ios26 下 `extendBody: true`，所以页面里固定在底部的输入条（如聊天输入栏）与 `FloatingActionButton`
 必须给底栏让位——聊天输入胶囊底边留白精确取 `MediaQuery.paddingOf(context).bottom + 86`（在 `safeBottom + 72` 的底栏顶上方再留 14pt 净空气），输入胶囊高 50 与 50×50 发送圆钮垂直居中对齐；自定义 FAB location 上移 76pt；`KitListScreen` 筛选行在 ios26 下铺透明底，
 不铺整条不透明白横条。`PopupMenuButton` 放进 `Header.menu` 也会被包成 44×44 玻璃圆钮。
@@ -337,6 +360,7 @@ sheet 的排版照 iOS 提醒事项首次打开那张**逐像素对过**：左�
 | `UndoHistory` | `kit/lib/src/ui/components/undo_history.dart`（Flutter） | **文本编辑器**的撤销 / 重做栈（文本 + 光标快照） | **不是**业务写操作撤销；和 `UndoRegistry` 互不相干 |
 | `ActionContract` / `runActionSamples` | `kit/lib/src/contract/action_contract.dart` | 跨端共享的黄金样例契约（文案 / 动作名对齐） | **不是** `ActionResult`；它钉契约，不承载一次写操作 |
 | `AIConsentGate` | `kit-agent/lib/src/ai_consent_gate.dart`（纯 Dart） | 首次把数据发给 AI 前的**同意状态机**（超时、并发、撤销） | **不是**启动引导，也不是 UI；`presentationStream` 只通知外层该弹什么 |
+| `RatingPromptTracker` / `RatingPromptPolicy` | `kit/lib/src/growth/rating_prompt_policy.dart`（纯 Dart） | 评分引导的**本地发起策略与占位状态**（活跃天数、关键动作、冷却、每版本一次、365 天滚动预算） | **不是**系统评分框本身，也不知道系统有没有弹 / 用户评没评；`openStoreReviewPage` 等商店跳转归 app 层 |
 | `OnboardingGate` / `OnboardingFlow` / `FeatureIntroSheet` / `OnboardingStore` | demo 闸门 + `kit_ui` / `kit` | 首次启动**功能介绍**的闸门、全屏分页、半屏 sheet 与完成状态 | **不是** AI 同意，也不阻断主界面（半屏 sheet 保留 child） |
 | `UpdateGate` | `apps/demo/lib/platform/update_gate.dart`（app 层） | 冷启动检查更新并弹 `UpdateDialog` | **不是**同意门 / 引导闸门；没配更新源就完全不检查 |
 | `KitAppShell` vs `Ios26AppShell` | `kit/lib/src/ui/shell/` vs `apps/demo/lib/theme/` | 前者是底座通用外壳（token 驱动）；后者是 demo 自带的 iOS26 明暗双 token 外壳 | **不是**底座新增主题；demo 专有实现，fork 可删 |
@@ -345,8 +369,8 @@ sheet 的排版照 iOS 提醒事项首次打开那张**逐像素对过**：左�
 
 ### iOS 26 液态玻璃第六轮（按 iPhone 模拟器原生设置/Safari/提醒事项真机实拍校准）
 - **中性玻璃不能刷成白漆**：`LiquidGlass` 中性默认 `tintOpacity` 为 `0.30`（浅）/ `0.22`（深），背景模糊饱和度增益 `1.95`（深 `1.6`）；顶栏玻璃钮/胶囊 `0.30`（深 `0.22`）、底栏与右侧独立圆钮 `0.26`（深 `0.20`）、输入胶囊 `0.42`、搜索胶囊 `0.38`，都要透出背景色。`shadow: true` 会画极淡大弥散环境投影（alpha 0.09 / blur 26 / offset y10 / spread -4），仅用于悬浮 chrome；实心/染色蓝玻璃也要保留镜面折射边（`peak` 0.68 / 深 0.46）与克制的底部内发光（浅色 0.20 / 深 0.10），不能做成无折射的哑光蓝贴纸。
-- **顶栏内容铺底**：iOS 26 下 `GalleryPage`、`SettingsScreen` 用 `Stack`（全屏 `ListView` 在下、`Header` 浮在上），`ListView` 顶 padding 取 `MediaQuery.paddingOf(context).top + 56 + 12`（设置页 `+4`）——滚动内容进入顶栏后面被 `BackdropFilter` 模糊，避免 `Column` 视口把卡片在栏底利落切断。顶栏底衬为半透渐变（顶 `0xB8` → 底 `0x7A`，深 `0xB3` → `0x73`），不画底部硬发丝线。
-- **壁纸与圆角**：`_Ios26Wallpaper` 用平滑竖向微渐变（中央 `#F2F2F7`，顶 `#F3F5FC` / 底 `#EEF3FB`），不用径向光斑（会在页面中央叠出蓝紫色团）。`KitShapes.ios26.medium` 为 **26**（对齐原生设置分组卡）、`large` 28、`extraLarge` 32；弹窗外框 32、`tintOpacity` 浅 0.80 / 深 0.76。
-- **按钮与选择控件**：`PrimaryButton` / `FilledIconButton` 蓝玻璃 `tintOpacity` `0.80`（深 `0.78`）；`SecondaryButton` / `SmallSecondaryButton` 用中性玻璃（tint 为 null、`0.55`/`0.50`）+ 玻璃边，不用实色灰块。`KitFilterChip` iOS 26 直接走 `LiquidGlass` 胶囊（选中蓝玻璃 0.82 白字、未选中性玻璃 0.46 黑字）。`KitCheckbox` 按 HIG 用 8 圆角方框、`BorderSide.none`、未选 `#E5E5EA` / 选中蓝填充。`ColorDot` 选中用「4pt 白间隙 + 1.5pt 外细环」而非紧贴色圆的黑粗边。
-- **标签、徽章、图标块**：iOS 26 下 `TagText` 去 `#` 前缀改软色底圆角小胶囊（底色 alpha 0.13、圆角 7）；`AppListItem` 数字徽章改 `primary` 14% 浅底 + 蓝字 w600（不用实心蓝饼白字）；`AppIconTile` 图标包进 48×48 磨砂玻璃圆钮（`LiquidGlass` 0.48）；分组卡标题 13 regular `#6C6C70`、左缩进 20。
+- **顶栏内容铺底与滚动边缘（2026-12-26 更新）**：iOS 26 下 `KitListScreen`、`SettingsScreen`、`GalleryPage` 等用 `Stack`（列表铺满在下、`Header` 浮在上），`Header` **不再铺半透渐变或整条磨砂底衬**；大标题随滚动收起切内联标题，并在栏下缘挂 `ScrollEdgeEffect`（`ScrollEdgeEffect` 自带羽化模糊与雾色，减少透明度/高对比时纯渐变）——按 HIG 用渐进 scroll edge effect，不画底部硬发丝线。
+- **壁纸与圆角**：`_Ios26Wallpaper` 用平滑竖向微渐变（中央 `#F2F2F7`，顶 `#F3F5FC` / 底 `#EEF3FB`），不用径向光斑（会在页面中央叠出蓝紫色团）。`KitShapes.ios26.medium` 为 **26**（对齐原生设置分组卡）、`large` 28、`extraLarge` 32；弹窗外框在 `dialog_shell.dart`（`kit_ui.dart` 直接导出）用 32、`blurSigma: 40`、`tintOpacity` 浅 0.86 / 深 0.84。
+- **按钮与选择控件（2026-12-26 更新）**：`PrimaryButton` / `FilledIconButton` 蓝玻璃 prominent；`SecondaryButton` 用中性玻璃（黑字 w500），但**小号内容层** `SmallSecondaryButton` 不用玻璃、改 systemFill 灰胶囊 + 黑字（热区 ≥44）；`KitFilterChip` / `TagText`（可点）在 iOS 26 **不走 `LiquidGlass`**（避免横向滚动列表里一排玻璃叠玻璃/玻璃压内容），改用 `_Ios26FilledPill` 自绘平坦胶囊（未选 systemFill 灰、选中 primary 蓝底白字，视觉高 32、外热区 ≥44）或软色小标签 + 44pt 热区。`KitCheckbox` 按 HIG 用圆角方框、`BorderSide.none`。`ColorDot` 选中用「4pt 白间隙 + 1.5pt 外细环」而非紧贴色圆的黑粗边。
+- **标签、徽章、图标块（2026-12-26 更新）**：iOS 26 下 `TagText` 去 `#` 前缀改软色底圆角小标签（底色 alpha 0.13）；`AppListItem` 数字徽章用 `primary` 浅底 + 强调字色（高对比文字蓝）；`AppIconTile` 在 iOS 26 去玻璃圆球，改 `Material` + `InkWell`（圆角 `shapes.small`）内 48×48 主色 12%（深 22%）alpha 圆角色块 + `themedAccentTextColor` 图标；`AppSettingsIcon` 圆角用 `29*0.225` 同心比例；分组卡标题 13 regular `onSurfaceVariant`、左右缩进 28。
 

@@ -416,16 +416,27 @@
     this.icon,
     this.trailingIcon,
     this.isDivider = false,
+    this.destructive = false,
     this.subItems = const <SimpleMenuItem>[],
   });
 ```
+
+**iOS 26 菜单 HIG 规矩**（已内建，其他主题同样受益）：
+- 菜单符号放标题**左侧**（`leadingIcon`），尾部只放显式 `trailingIcon` 或子菜单箭头（子菜单箭头用 chevron 符号）；
+- 破坏性项传 `destructive: true`：红字 + 红图标（浅色 `colorScheme.error` 已为高对比 `redTextLight`），危险操作配二次确认；
+- 菜单行触控热区 ≥44pt（iOS 26 最小宽 180、高 44），内项圆角 `tokens.shapes.small`（12）与外框圆角（20）保持同心、外框内边距 6；
+- iOS 26 下 `SimpleMenuButton` 自带 44×44 玻璃圆钮（横向 `ellipsis` 符号），放进 `Header.menu` 直接透传不重复包壳；裸 `PopupMenuButton` 放进 `Header` 会自动包 44×44 玻璃圆钮。
 
 ---
 
 ## 11. 动画规范
 
-动效**全部**来自 `kit/lib/src/theme/motion.dart` 的 `M3Motion`。
+动效时长与曲线**统一走** `kit/lib/src/theme/motion.dart` 的 `motionDuration` / `motionCurve` /
+`motionDisabled` / `motionAllowsTransform`（底层时长档位取自 `M3Motion`）。
 页面/组件里**不许手写** `tween` / `spring` 的时长与 easing 字面量 —— 需要新节奏就先加 token。
+`motionDisabled` 已合并 `KitTheme.reducedMotion` 与系统 `MediaQuery.disableAnimations` / `reduceMotion`
+（返回 true 时 `motionDuration` 为 `Duration.zero`）；iOS 26 的 `motionCurve` 返回液态玻璃弹簧近似曲线
+`kLiquidGlassSpringCurve`。
 
 选型表（什么场景用哪个预设）在 `rules/GOOGLE_STYLE.md` §动效，**这里不重复**：两处维护必然漂移，
 （这条规矩本身就是因为本文件曾长期写着一段代码里并不存在的 `AppAnimations` 才立的）。
