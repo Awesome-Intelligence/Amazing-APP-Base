@@ -96,12 +96,12 @@ class _KitPushSidebarState extends State<KitPushSidebar>
     _anim = AnimationController(
       vsync: this,
       value: _controller.isOpen ? 1 : 0,
-      duration: const Duration(milliseconds: 280),
+      duration: M3Motion.medium2,
     );
     _curve = CurvedAnimation(
       parent: _anim,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
+      curve: Ios26Motion.smooth,
+      reverseCurve: Ios26Motion.smooth,
     );
     _controller.addListener(_syncWithController);
     _anim.addListener(_onAnimTick);
@@ -120,9 +120,17 @@ class _KitPushSidebarState extends State<KitPushSidebar>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final duration = motionDuration(context, M3Motion.medium2);
+    final duration = ios26MotionDuration(
+      context,
+      Ios26Motion.standard,
+      fallback: M3Motion.medium2,
+    );
     _anim.duration = duration;
     _anim.reverseDuration = duration;
+    final curve = motionCurve(context, M3Motion.emphasizedDecelerate);
+    _curve
+      ..curve = curve
+      ..reverseCurve = curve;
     if (!_motionReady) {
       _motionReady = true;
       _anim.value = _controller.isOpen ? 1 : 0;
@@ -143,7 +151,11 @@ class _KitPushSidebarState extends State<KitPushSidebar>
   }
 
   void _syncWithController() {
-    _anim.duration = motionDuration(context, M3Motion.medium2);
+    _anim.duration = ios26MotionDuration(
+      context,
+      Ios26Motion.standard,
+      fallback: M3Motion.medium2,
+    );
     _anim.reverseDuration = _anim.duration;
     final curve = motionCurve(context, M3Motion.emphasizedDecelerate);
     _curve

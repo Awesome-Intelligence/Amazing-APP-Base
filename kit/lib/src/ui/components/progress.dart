@@ -26,8 +26,6 @@ class LinearProgressBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
-    // 进度条长短变化算位移类动画：只变色的风格与禁动画时直接到位。
-    final reduced = !motionAllowsTransform(context);
     final value = progress.clamp(0.0, 1.0).toDouble();
 
     final ios26 = tokens.themeStyle == ThemeStyle.ios26;
@@ -37,7 +35,11 @@ class LinearProgressBar extends StatelessWidget {
         height: ios26 ? 6 : 8,
         child: TweenAnimationBuilder<double>(
           tween: Tween<double>(end: value),
-          duration: reduced ? Duration.zero : const Duration(milliseconds: 300),
+          duration: ios26MotionDuration(
+            context,
+            Ios26Motion.standard,
+            fallback: const Duration(milliseconds: 300),
+          ),
           curve: motionCurve(context, Curves.easeOutCubic),
           builder: (context, v, _) => LinearProgressIndicator(
             value: v,
@@ -74,20 +76,27 @@ class CircularProgressIndicatorWithText extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final s = KitStringsScope.of(context);
-    // 进度条长短变化算位移类动画：只变色的风格与禁动画时直接到位。
-    final reduced = !motionAllowsTransform(context);
     final value = progress.clamp(0.0, 1.0).toDouble();
-    final textStyle = size >= 60
+    final baseStyle = size >= 60
         ? tokens.textTheme.labelMedium
         : tokens.textTheme.labelSmall;
+    // 等宽数字防止百分比变化时左右跳动。
+    final textStyle = baseStyle?.copyWith(
+      fontFeatures: const [FontFeature.tabularFigures()],
+      color: tokens.colorScheme.onSurface,
+    );
 
     return SizedBox(
       width: size,
       height: size,
       child: TweenAnimationBuilder<double>(
         tween: Tween<double>(end: value),
-        duration: reduced ? Duration.zero : const Duration(milliseconds: 300),
-        curve: Curves.easeOutCubic,
+        duration: ios26MotionDuration(
+          context,
+          Ios26Motion.standard,
+          fallback: const Duration(milliseconds: 300),
+        ),
+        curve: motionCurve(context, Curves.easeOutCubic),
         builder: (context, v, _) => Stack(
           alignment: Alignment.center,
           children: [

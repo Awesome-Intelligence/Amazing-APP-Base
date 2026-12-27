@@ -150,14 +150,22 @@ class _AppCalendarState extends State<AppCalendar> {
           const _WeekdayLabels(),
           SizedBox(height: themedSpace(context, 8)),
           AnimatedSwitcher(
-            duration: motionDuration(
-              context,
-              const Duration(milliseconds: 220),
-            ),
+            duration: ios26ReducedDissolveDuration(context) > Duration.zero
+                ? ios26ReducedDissolveDuration(context)
+                : ios26MotionDuration(
+                    context,
+                    Ios26Motion.standard,
+                    fallback: const Duration(milliseconds: 220),
+                  ),
             switchInCurve: motionCurve(context, Curves.easeOutCubic),
             switchOutCurve: motionCurve(context, Curves.easeInCubic),
             transitionBuilder: (child, animation) {
-              if (noMotion) return child;
+              // HIG Reduced Motion：iOS 26 减动效下承载信息的翻页改为无位移溶解。
+              if (noMotion) {
+                return ios26ReducedDissolveDuration(context) > Duration.zero
+                    ? FadeTransition(opacity: animation, child: child)
+                    : child;
+              }
               // AnimatedSwitcher 的 builder 拿不到前后状态，所以统一成
               // 「淡入 + 轻微横移」，翻页方向由 _forward 决定。
               final begin = Offset(_forward ? 0.12 : -0.12, 0);
@@ -236,9 +244,12 @@ class _AppCalendarState extends State<AppCalendar> {
     );
 
     if (widget.onWeekSelected == null || firstDate == null) return row;
+    final ios26 = KitTheme.of(context).themeStyle == ThemeStyle.ios26;
     return InkWell(
       onTap: () => widget.onWeekSelected!(firstDate),
       borderRadius: themedCorner(context, 12),
+      highlightColor: ios26 ? ios26PressHighlightColor(context) : null,
+      splashColor: ios26 ? Colors.transparent : null,
       child: row,
     );
   }
@@ -286,6 +297,12 @@ class _CalendarHeader extends StatelessWidget {
               child: InkWell(
                 onTap: onTitleClick,
                 borderRadius: tokens.shapes.small,
+                highlightColor: tokens.themeStyle == ThemeStyle.ios26
+                    ? ios26PressHighlightColor(context)
+                    : null,
+                splashColor: tokens.themeStyle == ThemeStyle.ios26
+                    ? Colors.transparent
+                    : null,
                 child: Padding(
                   padding: themedInsets(
                     context,
@@ -380,7 +397,7 @@ class _CalendarDayCell extends StatelessWidget {
               : tokens.colorScheme.onPrimaryContainer)
         : day.isToday
         ? (ios26
-              ? tokens.colorScheme.primary
+              ? themedAccentTextColor(context, smallText: true)
               : tokens.colorScheme.onSecondaryContainer)
         : day.isCurrentMonth
         ? tokens.colorScheme.onSurface
@@ -398,38 +415,46 @@ class _CalendarDayCell extends StatelessWidget {
       label.write(strings.weekSelectedSuffix);
     }
 
-    return Semantics(
-      label: label.toString(),
-      button: true,
-      // 排掉子节点的语义：不然读屏会把「11月15日，已选中」和格子里的「15」念两遍。
-      excludeSemantics: true,
-      child: AspectRatio(
-        aspectRatio: 1,
-        child: Padding(
-          padding: themedInsets(context, const EdgeInsets.all(2)),
-          child: Material(
-            color: background,
-            shape: RoundedRectangleBorder(
-              borderRadius: themedCircleShape(context),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onTap,
-              child: Center(
-                child: Text(
-                  day.dayNumber,
-                  style: tokens.textTheme.bodyMedium?.copyWith(
-                    fontWeight: (isSelected || day.isToday)
-                        ? FontWeight.w600
-                        : null,
-                    color: foreground,
-                  ),
-                ),
+    final cell = Padding(
+      padding: themedInsets(context, const EdgeInsets.all(2)),
+      child: Material(
+        color: background,
+        shape: RoundedRectangleBorder(borderRadius: themedCircleShape(context)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          highlightColor: tokens.themeStyle == ThemeStyle.ios26
+              ? ios26PressHighlightColor(context)
+              : null,
+          splashColor: tokens.themeStyle == ThemeStyle.ios26
+              ? Colors.transparent
+              : null,
+          child: Center(
+            child: Text(
+              day.dayNumber,
+              style: tokens.textTheme.bodyMedium?.copyWith(
+                fontWeight: (isSelected || day.isToday)
+                    ? FontWeight.w600
+                    : null,
+                color: foreground,
               ),
             ),
           ),
         ),
       ),
+    );
+
+    return Semantics(
+      label: label.toString(),
+      button: true,
+      selected: isSelected,
+      // 排掉子节点的语义并补 onTap：不然读屏双击无法选中日期。
+      excludeSemantics: true,
+      onTap: onTap,
+      // 窄屏（如 320pt）AspectRatio(1) 会把格高压到 44 以下；iOS 下保证点击区 ≥44pt。
+      child: ios26
+          ? SizedBox(height: 48, child: cell)
+          : AspectRatio(aspectRatio: 1, child: cell),
     );
   }
 }

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../theme/motion.dart';
+
 /// 底部导航「已选中项再点一次」的联动：tick 变化时执行 [onScrollToTop]。
 /// 首次组合不触发，只有 tick **变化**那一刻触发 —— 所以从别的 tab 切回来、
 /// 或者页面重建，都不会莫名其妙跳回顶部。调用方在 reselect 时对 tick 自增即可。
@@ -67,8 +69,8 @@ class ScrollToTopControllerEffect extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 系统「减少动效」时不做动画：滚动也是动效，别只认转场
-    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    // 系统或应用内「减少动效」时不做动画：滚动也是动效，别只认转场
+    final reduceMotion = motionDisabled(context);
     return ScrollToTopEffect(
       tick: tick,
       onScrollToTop: () async {
@@ -77,7 +79,15 @@ class ScrollToTopControllerEffect extends StatelessWidget {
         if (reduceMotion) {
           controller.jumpTo(0);
         } else {
-          await controller.animateTo(0, duration: duration, curve: curve);
+          await controller.animateTo(
+            0,
+            duration: ios26MotionDuration(
+              context,
+              Ios26Motion.standard,
+              fallback: duration,
+            ),
+            curve: motionCurve(context, curve),
+          );
         }
       },
     );

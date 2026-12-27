@@ -79,7 +79,7 @@ iOS26 的曲线用 `motionCurve(context, fallback)`（弹簧近似曲线 `kLiqui
 **不要**包 `LiquidGlass`（玻璃叠玻璃会糊、字对比度下降；`LiquidGlass` 自带 `_LiquidGlassScope` 防嵌套，子级玻璃会自动降级为无模糊填充）；
 `LiquidGlass` 只给悬浮顶栏玻璃圆钮/胶囊、悬浮底栏（玻璃胶囊岛 + 白玻璃选中泡 + 可选右侧独立玻璃圆钮 `trailingActionIcon`）、
 主按钮蓝色 prominent 玻璃（`SecondaryButton` 可用中性玻璃，但 `SmallSecondaryButton` 等**小号内容层按钮用灰填充胶囊不用玻璃**）、
-弹窗外壳、搜索框胶囊、开关。玻璃变体分 `LiquidGlassVariant.regular`（默认）与 `clear`（只用于照片/视频等富视觉背景，
+弹窗外壳、`inToolbar: true` 的工具栏搜索胶囊、输入条浮层（开关为纯绿轨道+白圆钮，不用玻璃）。**内联在内容区的搜索框（`KitSearchBar` 默认 `inToolbar: false`）按 WWDC26 用标准灰填充圆角矩形，不套玻璃**；iOS 搜索框聚焦时尾部出现「取消」按钮（清空并收起键盘）。玻璃变体分 `LiquidGlassVariant.regular`（默认）与 `clear`（只用于照片/视频等富视觉背景，
 无色时默认叠 **35% 暗层** `dimmingOpacity`）。材质本身带「模糊 + 饱和度增益（`ImageFilter.compose` + `ColorFilter.saturation`）」+
 中性玻璃内部是**均匀半透明白染色**（默认浅 0.30 / 深 0.22，顶栏玻璃钮一致），**不要画顶部大白渐变**
 （会变 2008 Aqua 塑料感）；`boxShadow` 灰投影默认关闭，只有悬浮 chrome 传 `shadow: true` 时才画极淡大弥散环境投影。

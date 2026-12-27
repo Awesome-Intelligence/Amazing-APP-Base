@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoActivityIndicator;
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
@@ -5,7 +6,6 @@ import '../../settings/theme_enums.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_shapes.dart';
 import '../../theme/kit_theme.dart';
-import '../../theme/theme_tokens.dart';
 import 'buttons.dart';
 import 'liquid_glass.dart';
 
@@ -219,6 +219,8 @@ class Header extends StatelessWidget {
                   : InkWell(
                       onTap: onTitleClick,
                       borderRadius: tokens.shapes.small,
+                      highlightColor: ios26PressHighlightColor(context),
+                      splashColor: Colors.transparent,
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -471,7 +473,8 @@ class Header extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         customBorder: const StadiumBorder(),
-        highlightColor: fgHighlight(KitTheme.of(context)),
+        highlightColor: ios26PressHighlightColor(context),
+        splashColor: Colors.transparent,
         child: inner,
       ),
     );
@@ -485,9 +488,6 @@ class Header extends StatelessWidget {
       child: inner,
     );
   }
-
-  Color fgHighlight(ThemeTokens tokens) => tokens.colorScheme.onSurface
-      .withValues(alpha: tokens.isDark ? 0.14 : 0.08);
 
   IconData? _iconDataOf(BuildContext context, Widget w) {
     if (w is Icon && w.icon != null) return themedIcon(context, w.icon!);
@@ -602,13 +602,9 @@ class _Ios26ProminentBarAction extends StatelessWidget {
         height: 44,
         child: Center(
           child: loading
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.2,
-                    color: Colors.white,
-                  ),
+              ? CupertinoActivityIndicator(
+                  radius: 9,
+                  color: tokens.colorScheme.onPrimary,
                 )
               : Text(
                   label,
@@ -617,7 +613,7 @@ class _Ios26ProminentBarAction extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                     color: disabled
                         ? tokens.colorScheme.onSurfaceVariant
-                        : Colors.white,
+                        : tokens.colorScheme.onPrimary,
                   ),
                 ),
         ),

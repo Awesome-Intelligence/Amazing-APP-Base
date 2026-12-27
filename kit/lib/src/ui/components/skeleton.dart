@@ -1,13 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../settings/theme_enums.dart' show ThemeStyle;
 import '../../theme/kit_theme.dart';
 import '../../theme/motion.dart';
 
-/// 骨架占位 —— 符合 M3 规范。
+/// 骨架占位 —— 符合 M3 / iOS 26 规范。
 ///
 /// - 基础色：浅色用 `surfaceContainerHighest`，深色用 `surfaceContainerLow`
 ///   （深色下如果用 Highest 会亮得像张卡，不像"占位"）
-/// - 动效：呼吸脉动（1.0 ↔ 0.55，1.1s 往复），不用 M2 的 shimmer
+/// - 动效：呼吸脉动（M3 1.0 ↔ 0.55 / 1.1s；iOS 26 收敛为 1.0 ↔ 0.72 / 1.2s）
 /// - 系统开了「减动效」时**不脉动**，停在完全不透明 —— 静止的灰块比闪烁更友好
 ///
 /// 每个占位块各自跑一个 `AnimationController`。它们在同一帧里启动，视觉上同步；
@@ -26,9 +27,20 @@ class _PulseBox extends StatefulWidget {
 
 class _PulseBoxState extends State<_PulseBox>
     with SingleTickerProviderStateMixin {
+  // HIG Motion：iOS 26 骨架屏是持续装饰性运动，幅度收敛到 1.0 ↔ 0.72，
+  // 避免大幅明暗闪烁；其它主题保留 M3 的 1.0 ↔ 0.55。
+  static double _pulseEnd(BuildContext context) =>
+      KitTheme.of(context).themeStyle == ThemeStyle.ios26 ? 0.72 : 0.55;
+
+  static Duration _pulseDuration(BuildContext context) => ios26MotionDuration(
+    context,
+    const Duration(milliseconds: 1200),
+    fallback: const Duration(milliseconds: 1100),
+  );
+
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1100),
+    duration: _pulseDuration(context),
     // 0 = Tween 的 begin 端 = 完全不透明。首帧从全亮开始，
     // 而不是从最暗那帧闪一下。
     value: 0,
@@ -36,12 +48,18 @@ class _PulseBoxState extends State<_PulseBox>
 
   late final Animation<double> _opacity = Tween<double>(
     begin: 1,
-    end: 0.55,
-  ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+    end: _pulseEnd(context),
+  ).animate(
+    CurvedAnimation(
+      parent: _controller,
+      curve: motionCurve(context, Curves.easeInOut),
+    ),
+  );
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _controller.duration = _pulseDuration(context);
     // 无障碍开关 / 主题风格可能在运行时被改（设置页），所以放 didChangeDependencies 而不是 initState。
     if (motionDisabled(context)) {
       _controller.stop();
@@ -61,16 +79,19 @@ class _PulseBoxState extends State<_PulseBox>
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
-    return FadeTransition(
-      opacity: _opacity,
-      child: Container(
-        width: widget.width ?? double.infinity,
-        height: widget.height,
-        decoration: BoxDecoration(
-          color: tokens.isDark
-              ? tokens.colorScheme.surfaceContainerLow
-              : tokens.colorScheme.surfaceContainerHighest,
-          borderRadius: widget.borderRadius ?? tokens.shapes.small,
+    // 骨架占位对读屏无意义，整体排除语义，避免焦点落在空灰块上。
+    return ExcludeSemantics(
+      child: FadeTransition(
+        opacity: _opacity,
+        child: Container(
+          width: widget.width ?? double.infinity,
+          height: widget.height,
+          decoration: BoxDecoration(
+            color: tokens.isDark
+                ? tokens.colorScheme.surfaceContainerLow
+                : tokens.colorScheme.surfaceContainerHighest,
+            borderRadius: widget.borderRadius ?? tokens.shapes.small,
+          ),
         ),
       ),
     );

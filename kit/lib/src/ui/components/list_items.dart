@@ -4,6 +4,7 @@ import '../../settings/theme_enums.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import 'cards.dart';
+import 'progress.dart';
 import 'tag_text.dart';
 
 /// 列表条目 —— M3 ListItem 等价物。
@@ -143,17 +144,19 @@ class AppListItem extends StatelessWidget {
               ],
               if (progress != null) ...[
                 SizedBox(height: themedSpace(context, 8)),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(2),
-                  child: LinearProgressIndicator(
-                    value: progress!.clamp(0.0, 1.0).toDouble(),
-                    minHeight: ios26 ? 5 : 4,
-                    color: scheme.primary,
-                    backgroundColor: ios26
-                        ? const Color(0x1A787880)
-                        : tokens.extras.surfaceVariant,
+                if (ios26)
+                  // iOS 26 统一走确定型进度条组件（6pt、3pt 圆角、走减动效 token）。
+                  LinearProgressBar(progress: progress!, color: scheme.primary)
+                else
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(2),
+                    child: LinearProgressIndicator(
+                      value: progress!.clamp(0.0, 1.0).toDouble(),
+                      minHeight: 4,
+                      color: scheme.primary,
+                      backgroundColor: tokens.extras.surfaceVariant,
+                    ),
                   ),
-                ),
               ],
               if (tags.isNotEmpty) ...[
                 SizedBox(height: themedSpace(context, 6)),
@@ -193,7 +196,14 @@ class AppListItem extends StatelessWidget {
     );
 
     if (onTap == null) return body;
-    return InkWell(onTap: onTap, child: body);
+    return InkWell(
+      onTap: onTap,
+      highlightColor: ios26
+          ? scheme.onSurface.withValues(alpha: tokens.isDark ? 0.14 : 0.08)
+          : null,
+      splashColor: ios26 ? Colors.transparent : null,
+      child: body,
+    );
   }
 
   Widget? _buildLeading(BuildContext context) {
@@ -234,7 +244,9 @@ class AppListItem extends StatelessWidget {
           child: Text(
             label,
             style: KitTheme.of(context).textTheme.titleSmall?.copyWith(
-              color: isIos26 ? color : scheme.surface,
+              color: isIos26
+                  ? _readableBadgeText(context, color)
+                  : scheme.surface,
               fontWeight: isIos26 ? FontWeight.w600 : null,
             ),
           ),
@@ -244,6 +256,27 @@ class AppListItem extends StatelessWidget {
 
     return null;
   }
+}
+
+/// iOS 26 优先级徽章是 14% 同色淡底 + 彩色数字，浅色系统蓝/橙等小字需加深至 ≥4.5:1。
+Color _readableBadgeText(BuildContext context, Color color) {
+  final tokens = KitTheme.of(context);
+  final base = tokens.isDark ? const Color(0xFF1C1C1E) : Colors.white;
+  final bg = Color.alphaBlend(color.withValues(alpha: 0.14), base);
+  double contrast(Color a, Color b) {
+    final la = a.computeLuminance();
+    final lb = b.computeLuminance();
+    final hi = la > lb ? la : lb;
+    final lo = la > lb ? lb : la;
+    return (hi + 0.05) / (lo + 0.05);
+  }
+
+  var current = color;
+  final target = tokens.isDark ? Colors.white : Colors.black;
+  for (var i = 0; i < 12 && contrast(current, bg) < 4.5; i++) {
+    current = Color.lerp(current, target, 0.15)!;
+  }
+  return current;
 }
 
 /// 列表底部的添加入口。
@@ -267,6 +300,8 @@ class AddListItem extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           borderRadius: tokens.shapes.small,
+          highlightColor: ios26PressHighlightColor(context),
+          splashColor: Colors.transparent,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 44),
             child: Padding(

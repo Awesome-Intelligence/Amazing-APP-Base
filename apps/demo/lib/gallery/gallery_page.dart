@@ -59,11 +59,13 @@ class GalleryPage extends StatefulWidget {
 
 class _GalleryPageState extends State<GalleryPage> {
   int _filterIndex = 0;
+  bool _tagSelected = false;
   bool _scrolled = false;
   bool _checked = true;
   bool _toggle = true;
   String _colorName = 'rose';
   String _field = '';
+  String _errorField = '';
   String _composer = '';
   String _query = '';
   DateTime _selectedDate = DateTime(2026, 11, 15);
@@ -191,8 +193,8 @@ class _GalleryPageState extends State<GalleryPage> {
                     TagText(text: '标签', color: tokens.tagColor('sage')),
                     SelectableTag(
                       text: '可选中',
-                      isSelected: _filterIndex == 0,
-                      onTap: () => setState(() => _filterIndex = 0),
+                      isSelected: _tagSelected,
+                      onTap: () => setState(() => _tagSelected = !_tagSelected),
                     ),
                     AddTagChip(onTap: () {}),
                     AnswerChip(text: '快捷回答', onTap: () {}),
@@ -236,13 +238,14 @@ class _GalleryPageState extends State<GalleryPage> {
                 ),
                 SizedBox(height: themedSpace(context, 12)),
                 SimpleTextField(
-                  value: '',
-                  onValueChange: (_) {},
-                  label: '错误态',
-                  isError: true,
+                  value: _errorField,
+                  onValueChange: (v) => setState(() => _errorField = v),
+                  label: '错误态（输入后恢复）',
+                  isError: _errorField.trim().isEmpty,
                   helperText: '这一项必填',
                 ),
                 SizedBox(height: themedSpace(context, 12)),
+                // 内联放在内容区的搜索框按 HIG 用标准灰填充样式；工具栏内才传 inToolbar: true。
                 KitSearchBar(
                   query: _query,
                   onQueryChange: (v) => setState(() => _query = v),
@@ -264,6 +267,7 @@ class _GalleryPageState extends State<GalleryPage> {
           ),
           GallerySection(
             title: '列表行',
+            cardPadding: ios26 ? EdgeInsets.zero : null,
             child: Column(
               children: [
                 AppListItem(
@@ -277,19 +281,33 @@ class _GalleryPageState extends State<GalleryPage> {
                   progress: 0.6,
                   onTap: () {},
                 ),
+                if (ios26)
+                  const Divider(
+                    height: 0.5,
+                    thickness: 0.5,
+                    indent: 16,
+                    endIndent: 16,
+                  ),
                 AppListItem(
                   headlineText: '带尾部文字的条目',
                   trailingText: '今天',
                   onTap: () {},
                 ),
                 AddListItem(text: '添加一条', onTap: () {}),
-                SizedBox(height: themedSpace(context, 8)),
+                SizedBox(height: themedSpace(context, ios26 ? 0 : 8)),
                 AppSettingsRow(
                   icon: Icons.palette_outlined,
                   title: '设置行（带箭头）',
                   subtitle: '点开去设置页',
                   onClick: widget.onOpenSettings,
                 ),
+                if (ios26)
+                  const Divider(
+                    height: 0.5,
+                    thickness: 0.5,
+                    indent: 57,
+                    endIndent: 16,
+                  ),
                 ToggleRow(
                   title: '开关行',
                   subtitle: '整行可点',
@@ -297,20 +315,23 @@ class _GalleryPageState extends State<GalleryPage> {
                   isChecked: _toggle,
                   onCheckedChange: (v) => setState(() => _toggle = v),
                 ),
-                Wrap(
-                  children: [
-                    AppIconTile(
-                      icon: Icons.star_outline,
-                      label: '收藏',
-                      onClick: () {},
-                    ),
-                    SizedBox(width: themedSpace(context, 24)),
-                    AppIconTile(
-                      icon: Icons.share_outlined,
-                      label: '分享',
-                      onClick: () {},
-                    ),
-                  ],
+                Padding(
+                  padding: EdgeInsets.fromLTRB(16, 4, 16, ios26 ? 12 : 0),
+                  child: Wrap(
+                    children: [
+                      AppIconTile(
+                        icon: Icons.star_outline,
+                        label: '收藏',
+                        onClick: () {},
+                      ),
+                      SizedBox(width: themedSpace(context, 24)),
+                      AppIconTile(
+                        icon: Icons.share_outlined,
+                        label: '分享',
+                        onClick: () {},
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -376,7 +397,11 @@ class _GalleryPageState extends State<GalleryPage> {
                           icon: Icons.drive_file_move_outline,
                         ),
                         SimpleMenuItem.divider(),
-                        SimpleMenuItem(title: '删除', icon: Icons.delete_outline),
+                        SimpleMenuItem(
+                          title: '删除',
+                          icon: Icons.delete_outline,
+                          destructive: true,
+                        ),
                       ],
                       onItemSelected: (p, s) => _toast('选第 $p 项（子索引 $s）'),
                     ),
@@ -447,6 +472,7 @@ class _GalleryPageState extends State<GalleryPage> {
           ),
           GallerySection(
             title: '统计卡',
+            framed: !ios26,
             child: StatsCard(
               stats: [
                 StatItemData(
@@ -494,41 +520,54 @@ class _GalleryPageState extends State<GalleryPage> {
             title: '底部导航 + 分页指示器',
             child: Column(
               children: [
-                AppBottomNavigation(
-                  items: [
-                    const BottomNavItem(
-                      label: '首页',
-                      icon: Icons.home_outlined,
-                      selectedIcon: Icons.home,
-                    ),
-                    BottomNavItem(
-                      label: '消息',
-                      icon: Icons.mail_outline,
-                      selectedIcon: Icons.mail,
-                      badgeCount: widget.unreadCount,
-                    ),
-                    const BottomNavItem(
-                      label: '新建',
-                      icon: Icons.add,
-                      alwaysFilled: true,
-                    ),
-                    const BottomNavItem(
-                      label: '我的',
-                      icon: Icons.person_outline,
-                      selectedIcon: Icons.person,
-                    ),
-                  ],
-                  selectedIndex: _navIndex,
-                  onItemSelected: (i) => setState(() => _navIndex = i),
+                // HIG Tab bars：标签栏只放导航目的地；「新建」这类动作用独立的右侧
+                // 玻璃圆钮（trailingActionIcon）或工具栏按钮呈现。
+                MediaQuery(
+                  data: MediaQuery.of(context).copyWith(
+                    padding: MediaQuery.paddingOf(context).copyWith(bottom: 0),
+                  ),
+                  child: AppBottomNavigation(
+                    items: [
+                      const BottomNavItem(
+                        label: '首页',
+                        icon: Icons.home_outlined,
+                        selectedIcon: Icons.home,
+                      ),
+                      BottomNavItem(
+                        label: '消息',
+                        icon: Icons.mail_outline,
+                        selectedIcon: Icons.mail,
+                        badgeCount: widget.unreadCount,
+                      ),
+                      const BottomNavItem(label: '搜索', icon: Icons.search),
+                      const BottomNavItem(
+                        label: '我的',
+                        icon: Icons.person_outline,
+                        selectedIcon: Icons.person,
+                      ),
+                    ],
+                    selectedIndex: _navIndex,
+                    onItemSelected: (i) => setState(() => _navIndex = i),
+                    trailingActionIcon: ios26 ? Icons.add : null,
+                    onTrailingAction: ios26 ? () => _toast('新建') : null,
+                    trailingActionTooltip: ios26 ? '新建' : null,
+                  ),
                 ),
-                SizedBox(height: themedSpace(context, 16)),
+                SizedBox(height: themedSpace(context, 8)),
                 SizedBox(
-                  height: 80,
+                  height: 64,
                   child: Row(
+                    mainAxisAlignment: ios26
+                        ? MainAxisAlignment.center
+                        : MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('竖排分页点', style: tokens.textTheme.bodyMedium),
-                      const Spacer(),
-                      PageIndicator(pageCount: 4, currentPage: _navIndex % 4),
+                      if (!ios26)
+                        Text('竖排分页点', style: tokens.textTheme.bodyMedium),
+                      PageIndicator(
+                        pageCount: 4,
+                        currentPage: _navIndex % 4,
+                        axis: ios26 ? Axis.horizontal : Axis.vertical,
+                      ),
                     ],
                   ),
                 ),

@@ -5,45 +5,57 @@ import '../../theme/ios26_colors.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 
-/// iOS 设置图标的彩色圆角方块底衬色板（Apple 官方系统色）。
-const List<Color> _iosSettingsBadgeColors = [
-  Ios26Colors.blueLight,
-  Ios26Colors.greenLight,
-  Ios26Colors.orangeLight,
-  Ios26Colors.indigoLight,
-  Ios26Colors.pinkLight,
-  Ios26Colors.tealLight,
-  Ios26Colors.purpleLight,
-  Ios26Colors.redLight,
+/// iOS 设置图标的彩色圆角方块底衬色相（Apple 官方系统色，四态解析）。
+///
+/// 浅色默认下对白卡不足 3:1 的色相由 [Ios26Colors.adaptive] 自动换成同色系
+/// Accessible 加深色，满足 HIG「非文本图标 ≥3:1」；深色用系统深色变体，
+/// 增强对比度进一步切换 Apple Accessible 色。
+const List<Ios26SystemHue> _iosSettingsBadgeHues = [
+  Ios26SystemHue.blue,
+  Ios26SystemHue.green,
+  Ios26SystemHue.orange,
+  Ios26SystemHue.indigo,
+  Ios26SystemHue.pink,
+  Ios26SystemHue.cyan,
+  Ios26SystemHue.purple,
+  Ios26SystemHue.red,
 ];
 
-/// 常用设置图标的固定底衬色（贴近 iOS 设置 App 的配色直觉），未列出的按 codePoint 取色板。
-final Map<int, Color> _iosSemanticIconColors = {
-  Icons.palette_outlined.codePoint: Ios26Colors.purpleLight,
-  Icons.palette.codePoint: Ios26Colors.purpleLight,
-  Icons.dark_mode_outlined.codePoint: Ios26Colors.indigoLight,
-  Icons.dark_mode.codePoint: Ios26Colors.indigoLight,
-  Icons.brightness_6_outlined.codePoint: Ios26Colors.blueLight,
-  Icons.animation_outlined.codePoint: Ios26Colors.orangeLight,
-  Icons.language_outlined.codePoint: Ios26Colors.blueLight,
-  Icons.language.codePoint: Ios26Colors.blueLight,
-  Icons.notifications_none.codePoint: Ios26Colors.redLight,
-  Icons.notifications.codePoint: Ios26Colors.redLight,
-  Icons.person_outline.codePoint: Ios26Colors.blueLight,
-  Icons.person.codePoint: Ios26Colors.blueLight,
-  Icons.lock_outline.codePoint: Ios26Colors.grayLight,
-  Icons.lock.codePoint: Ios26Colors.grayLight,
-  Icons.star_outline.codePoint: Ios26Colors.orangeLight,
-  Icons.star.codePoint: Ios26Colors.orangeLight,
-  Icons.delete_outline.codePoint: Ios26Colors.redLight,
-  Icons.delete.codePoint: Ios26Colors.redLight,
-  Icons.info_outline.codePoint: Ios26Colors.grayLight,
-  Icons.info.codePoint: Ios26Colors.blueLight,
-  Icons.settings_outlined.codePoint: Ios26Colors.grayLight,
-  Icons.settings.codePoint: Ios26Colors.grayLight,
+/// 常用设置图标的固定色相（贴近 iOS 设置 App 的配色直觉），未列出的按 codePoint 取色板。
+final Map<int, Ios26SystemHue> _iosSemanticIconHues = {
+  Icons.palette_outlined.codePoint: Ios26SystemHue.purple,
+  Icons.palette.codePoint: Ios26SystemHue.purple,
+  Icons.dark_mode_outlined.codePoint: Ios26SystemHue.indigo,
+  Icons.dark_mode.codePoint: Ios26SystemHue.indigo,
+  Icons.brightness_6_outlined.codePoint: Ios26SystemHue.blue,
+  Icons.animation_outlined.codePoint: Ios26SystemHue.orange,
+  Icons.language_outlined.codePoint: Ios26SystemHue.blue,
+  Icons.language.codePoint: Ios26SystemHue.blue,
+  Icons.notifications_none.codePoint: Ios26SystemHue.red,
+  Icons.notifications.codePoint: Ios26SystemHue.red,
+  Icons.person_outline.codePoint: Ios26SystemHue.blue,
+  Icons.person.codePoint: Ios26SystemHue.blue,
+  Icons.lock_outline.codePoint: Ios26SystemHue.gray2,
+  Icons.lock.codePoint: Ios26SystemHue.gray2,
+  Icons.star_outline.codePoint: Ios26SystemHue.orange,
+  Icons.star.codePoint: Ios26SystemHue.orange,
+  Icons.delete_outline.codePoint: Ios26SystemHue.red,
+  Icons.delete.codePoint: Ios26SystemHue.red,
+  Icons.info_outline.codePoint: Ios26SystemHue.gray2,
+  Icons.info.codePoint: Ios26SystemHue.blue,
+  Icons.settings_outlined.codePoint: Ios26SystemHue.gray2,
+  Icons.settings.codePoint: Ios26SystemHue.gray2,
 };
 
-/// 设置行图标：其余主题为裸 24 图标；iOS 26 为 29×29 彩色圆角方块 + 白色 SF 图标。
+/// 符号与彩色底的对比色：优先 iOS 原生白符号，白符号对比不足 3:1（亮橙/亮绿等）时换黑，
+/// 满足 HIG「非文字图标 ≥3:1」且保留设置 App 的观感。
+Color _bestIconContrast(Color background) {
+  final luminance = background.computeLuminance();
+  final whiteContrast = 1.05 / (luminance + 0.05);
+  return whiteContrast >= 3.0 ? Colors.white : Colors.black;
+}
+
+/// 设置行图标：其余主题为裸 24 图标；iOS 26 为 29×29 彩色圆角方块 + 高对比 SF 图标。
 class AppSettingsIcon extends StatelessWidget {
   const AppSettingsIcon({
     super.key,
@@ -60,11 +72,16 @@ class AppSettingsIcon extends StatelessWidget {
     if (tokens.themeStyle == ThemeStyle.ios26) {
       final explicit = contentColor;
       final useExplicit = explicit != tokens.colorScheme.onSurfaceVariant;
+      final hue = _iosSemanticIconHues[icon.codePoint] ??
+          _iosSettingsBadgeHues[icon.codePoint.abs() %
+              _iosSettingsBadgeHues.length];
       final badgeColor = useExplicit
           ? explicit
-          : (_iosSemanticIconColors[icon.codePoint] ??
-                _iosSettingsBadgeColors[icon.codePoint.abs() %
-                    _iosSettingsBadgeColors.length]);
+          : Ios26Colors.adaptive(
+              hue,
+              isDark: tokens.isDark,
+              highContrast: ios26HighContrastOf(context),
+            );
       return Container(
         width: 29,
         height: 29,
@@ -73,7 +90,11 @@ class AppSettingsIcon extends StatelessWidget {
           borderRadius: BorderRadius.circular(29 * 0.225),
         ),
         alignment: Alignment.center,
-        child: Icon(themedIcon(context, icon), size: 17, color: Colors.white),
+        child: Icon(
+          themedIcon(context, icon),
+          size: 17,
+          color: _bestIconContrast(badgeColor),
+        ),
       );
     }
     return Icon(themedIcon(context, icon), size: 24, color: contentColor);
@@ -118,6 +139,13 @@ class AppSettingsRow extends StatelessWidget {
 
     return InkWell(
       onTap: onClick,
+      // iOS 26 关闭 M3 水波纹，改用系统按压高亮反馈。
+      highlightColor: ios26
+          ? tokens.colorScheme.onSurface.withValues(
+              alpha: tokens.isDark ? 0.14 : 0.08,
+            )
+          : null,
+      splashColor: ios26 ? Colors.transparent : null,
       child: ConstrainedBox(
         constraints: BoxConstraints(
           minHeight: ios26 ? (subtitle == null ? 46 : 58) : 56,
@@ -207,45 +235,56 @@ class AppIconTile extends StatelessWidget {
     if (tokens.themeStyle == ThemeStyle.ios26) {
       // 内容卡片内的功能入口不套玻璃（HIG：玻璃只用于导航/控件浮层，避免 glass-on-glass）。
       final fg = themedAccentTextColor(context, smallText: false);
-      return Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onClick,
-          borderRadius: tokens.shapes.small,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: tokens.colorScheme.primary.withValues(
-                      alpha: tokens.isDark ? 0.22 : 0.12,
+      return Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onClick,
+            borderRadius: tokens.shapes.small,
+            highlightColor: tokens.colorScheme.onSurface.withValues(
+              alpha: tokens.isDark ? 0.14 : 0.08,
+            ),
+            splashColor: Colors.transparent,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: tokens.colorScheme.primary.withValues(
+                          alpha: tokens.isDark ? 0.22 : 0.12,
+                        ),
+                        borderRadius: tokens.shapes.small,
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        themedIcon(context, icon),
+                        size: 22,
+                        color: fg,
+                      ),
                     ),
-                    borderRadius: tokens.shapes.small,
-                  ),
-                  alignment: Alignment.center,
-                  child: Icon(
-                    themedIcon(context, icon),
-                    size: 22,
-                    color: fg,
-                    semanticLabel: label,
-                  ),
+                    const SizedBox(height: 6),
+                    Text(
+                      label,
+                      style: tokens.textTheme.labelMedium?.copyWith(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: tokens.colorScheme.onSurface,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  label,
-                  style: tokens.textTheme.labelMedium?.copyWith(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: tokens.colorScheme.onSurface,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+              ),
             ),
           ),
         ),

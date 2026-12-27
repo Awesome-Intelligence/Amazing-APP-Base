@@ -16,7 +16,9 @@
 ///   `themedDisabledContentColor` / `themedSpace` / `themedInsets` / `tagColor`
 /// - 无障碍回退：`highContrastOf`（`MediaQuery.highContrast`）、
 ///   `reduceTransparencyOf`（`KitTheme.reduceTransparency` 或系统高对比）——玻璃与
-///   `ScrollEdgeEffect` 开启回退时不挂 `BackdropFilter`，改高不透明实色底或纯渐变
+///   `ScrollEdgeEffect` 开启回退时不挂 `BackdropFilter`，改高不透明实色底或纯渐变；
+///   `reduceBrightnessOf`（iOS 26.4「减少明亮效果」）收敛镜面高光与按压闪亮；
+///   `glassTintLevelOf` / `LiquidGlassTintLevel`（iOS 27 透明度滑块：超透明 ↔ 完全着色）
 /// - 动效：`motionDuration` / `motionDisabled`（合并系统减动效）/ `motionAllowsTransform` /
 ///   `motionCurve`（iOS 26 用弹簧近似曲线）
 /// - 图标：`themedIcon`（iOS 26 换打包的官方 SF Symbols，Swiss / E-Ink 挑 sharp / outlined 变体）

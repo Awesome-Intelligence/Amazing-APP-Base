@@ -54,6 +54,8 @@ class KitAppShell extends StatelessWidget {
     this.locale,
     this.debugShowCheckedModeBanner = false,
     this.reduceTransparency = false,
+    this.reduceBrightness = false,
+    this.glassTintLevel = LiquidGlassTintLevel.regular,
   }) : assert(
          home != null || routerConfig != null,
          '要么给 home，要么给 routerConfig —— 两个都没有的话没东西可显示',
@@ -88,6 +90,12 @@ class KitAppShell extends StatelessWidget {
   /// 可由宿主经平台通道传入；「增强对比度」会自动触发同等回退）。
   final bool reduceTransparency;
 
+  /// 系统是否开启「减少明亮效果」（iOS 26.4+，压抑按压闪光与镜面高光）。
+  final bool reduceBrightness;
+
+  /// iOS 27 Liquid Glass 透明度滑块档位（超透明 ↔ 完全着色）。
+  final LiquidGlassTintLevel glassTintLevel;
+
   @override
   Widget build(BuildContext context) {
     final style = settings.themeStyle;
@@ -118,6 +126,8 @@ class KitAppShell extends StatelessWidget {
             (mq?.disableAnimations ?? false) ||
             (mq?.reduceMotion ?? false),
         reduceTransparency: reduceTransparency || highContrast,
+        reduceBrightness: reduceBrightness || highContrast,
+        glassTintLevel: glassTintLevel,
         child: KitStringsScope(
           strings: KitStrings.forLanguage(effectiveLanguage),
           child: resolved.themeStyle == ThemeStyle.ios26

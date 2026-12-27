@@ -193,13 +193,20 @@ class ActionToast extends StatelessWidget {
     final tokens = KitTheme.of(context);
     final strings = KitStringsScope.of(context);
     if (tokens.themeStyle == ThemeStyle.ios26) {
+      final hc = ios26HighContrastOf(context);
       final accent = switch (payload.severity) {
-        NoticeSeverity.success =>
-          tokens.isDark ? Ios26Colors.greenDark : Color(0xFF248A3D),
-        NoticeSeverity.error =>
-          tokens.isDark ? Ios26Colors.redDark : Ios26Colors.redTextLight,
-        NoticeSeverity.warning =>
-          tokens.isDark ? Ios26Colors.orangeDark : Color(0xFFB25000),
+        NoticeSeverity.success => Ios26Colors.successAccent(
+          isDark: tokens.isDark,
+          highContrast: hc,
+        ),
+        NoticeSeverity.error => Ios26Colors.destructiveText(
+          isDark: tokens.isDark,
+          highContrast: hc,
+        ),
+        NoticeSeverity.warning => Ios26Colors.warningAccent(
+          isDark: tokens.isDark,
+          highContrast: hc,
+        ),
         NoticeSeverity.info => themedAccentTextColor(context),
       };
       return Semantics(
@@ -208,6 +215,7 @@ class ActionToast extends StatelessWidget {
         child: LiquidGlass(
           borderRadius: tokens.shapes.large,
           tintOpacity: tokens.isDark ? 0.84 : 0.88,
+          shadow: true,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 4, 8, 4),
             child: Row(
@@ -240,7 +248,10 @@ class ActionToast extends StatelessWidget {
                     child: Text(
                       payload.actionLabel!,
                       style: const TextStyle(fontWeight: FontWeight.w600),
-                      semanticsLabel: '${strings.undo}: ${payload.message}',
+                      // 只有动作确实是「撤销」时才拼撤销前缀，避免误读其它动作。
+                      semanticsLabel: payload.actionLabel == strings.undo
+                          ? '${strings.undo}: ${payload.message}'
+                          : payload.actionLabel,
                     ),
                   ),
               ],
@@ -394,8 +405,10 @@ class _ToastOverlayBinding {
       center.removeListener(_listener!);
       final entry = _entry;
       _entry = null;
-      // 等退场动画结束再移除入口：期间点击区仍由提示条接住。
-      Future<void>.delayed(const Duration(milliseconds: 220)).then((_) {
+      // 等退场动画结束再移除入口；退场期间提示条已 IgnorePointer 不拦截点击。
+      Future<void>.delayed(
+        Ios26Motion.quick + const Duration(milliseconds: 40),
+      ).then((_) {
         entry?.remove();
       });
     };
@@ -419,6 +432,18 @@ class _ActionToastOverlayState extends State<_ActionToastOverlay> {
   void initState() {
     super.initState();
     _last = widget.center.current;
+    // OverlayEntry 不随外部重建，必须自己监听 center，dismiss 才能可靠触发退场动画。
+    widget.center.addListener(_onCenterChanged);
+  }
+
+  void _onCenterChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    widget.center.removeListener(_onCenterChanged);
+    super.dispose();
   }
 
   @override
@@ -426,14 +451,18 @@ class _ActionToastOverlayState extends State<_ActionToastOverlay> {
     final payload = widget.center.current;
     if (payload != null) _last = payload;
     final visible = payload != null;
-    final reduced = motionDisabled(context);
-    final duration = reduced
-        ? Duration.zero
-        : const Duration(milliseconds: 180);
+    final dissolve = ios26ReducedDissolveDuration(context);
+    // HIG Motion：可取消动效，退场期间不能阻挡用户继续操作底层界面。
+    final duration = dissolve > Duration.zero
+        ? dissolve
+        : ios26MotionDuration(
+            context,
+            Ios26Motion.quick,
+            fallback: const Duration(milliseconds: 180),
+          );
     // 上滑是位移类：禁位移 / 禁动画时只留淡入淡出，不滑。
-    final slideDuration = motionAllowsTransform(context)
-        ? duration
-        : Duration.zero;
+    final allowsTransform = motionAllowsTransform(context);
+    final slideDuration = allowsTransform ? duration : Duration.zero;
 
     return Stack(
       children: [
@@ -443,18 +472,27 @@ class _ActionToastOverlayState extends State<_ActionToastOverlay> {
           bottom:
               (KitTheme.of(context).themeStyle == ThemeStyle.ios26 ? 92 : 16) +
               MediaQuery.viewPaddingOf(context).bottom,
-          child: AnimatedOpacity(
-            opacity: visible ? 1 : 0,
-            duration: duration,
-            child: AnimatedSlide(
-              offset: visible ? Offset.zero : const Offset(0, 0.15),
-              duration: slideDuration,
-              child: _last == null
-                  ? const SizedBox.shrink()
-                  : ActionToast(
-                      payload: _last!,
-                      onDismiss: widget.center.dismiss,
-                    ),
+          child: IgnorePointer(
+            ignoring: !visible,
+            child: AnimatedOpacity(
+              opacity: visible ? 1 : 0,
+              duration: duration,
+              curve: motionCurve(context, Curves.easeOutCubic),
+              child: AnimatedSlide(
+                offset: visible ? Offset.zero : const Offset(0, 0.15),
+                duration: slideDuration,
+                curve: ios26Spring(
+                  context,
+                  Curves.easeOutCubic,
+                  spring: Ios26Motion.snappy,
+                ),
+                child: _last == null
+                    ? const SizedBox.shrink()
+                    : ActionToast(
+                        payload: _last!,
+                        onDismiss: widget.center.dismiss,
+                      ),
+              ),
             ),
           ),
         ),

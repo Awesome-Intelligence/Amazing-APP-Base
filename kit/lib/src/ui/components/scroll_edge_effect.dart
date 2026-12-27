@@ -50,8 +50,9 @@ class ScrollEdgeEffect extends StatelessWidget {
             bg.withValues(alpha: 0),
           ]
         : [
-            bg.withValues(alpha: tokens.isDark ? 0.78 : 0.72),
-            bg.withValues(alpha: hard ? 0.55 : 0.30),
+            // iOS 27：内容滚到悬浮栏下方时加强边缘漫射与对比，保持文字清晰可读。
+            bg.withValues(alpha: tokens.isDark ? 0.88 : 0.84),
+            bg.withValues(alpha: hard ? 0.68 : 0.42),
             bg.withValues(alpha: 0),
           ];
 
@@ -95,7 +96,12 @@ class ScrollEdgeEffect extends StatelessWidget {
                           ),
                         ),
                     child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                      filter: ImageFilter.compose(
+                        outer: ColorFilter.saturation(
+                          tokens.isDark ? 1.8 : 2.2,
+                        ),
+                        inner: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                      ),
                       child: const SizedBox.expand(),
                     ),
                   ),

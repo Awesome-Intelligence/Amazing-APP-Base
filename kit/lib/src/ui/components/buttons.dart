@@ -227,8 +227,8 @@ class SmallSecondaryButton extends StatelessWidget {
           child: InkWell(
             onTap: on ? onPressed : null,
             borderRadius: KitShapes.pill,
-            highlightColor: scheme.primary.withValues(alpha: 0.14),
-            splashColor: scheme.primary.withValues(alpha: 0.08),
+            highlightColor: ios26PressHighlightColor(context),
+            splashColor: Colors.transparent,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               child: Align(

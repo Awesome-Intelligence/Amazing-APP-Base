@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../settings/theme_enums.dart';
+import '../../theme/ios26_colors.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_shapes.dart';
 import '../../theme/kit_theme.dart';
@@ -12,6 +13,10 @@ import 'liquid_glass.dart';
 ///
 /// [alwaysFilled] 是「动作按钮」而不是目的地（比如「快速添加」）：图标常驻一块
 /// 主色底，视觉上不随选中态变化。
+///
+/// 注意：HIG「Tab bars」规定标签栏只用于导航、不用于动作。iOS 26 主题下会忽略
+/// [alwaysFilled] 并渲染成普通导航目的地；动作请放到
+/// `AppBottomNavigation.trailingActionIcon`（独立分离的玻璃圆钮）或工具栏。
 @immutable
 class BottomNavItem {
   const BottomNavItem({
@@ -160,17 +165,34 @@ class AppBottomNavigation extends StatelessWidget {
     Widget content = glyph;
     if (item.badgeCount != null && item.badgeCount! > 0) {
       content = Badge(
-        backgroundColor: const Color(0xFFFF3B30),
-        textColor: Colors.white,
+        backgroundColor: Ios26Colors.badgeRed(
+          isDark: tokens.isDark,
+          highContrast: ios26HighContrastOf(context),
+        ),
+        textColor: Ios26Colors.badgeForeground(
+          isDark: tokens.isDark,
+          highContrast: ios26HighContrastOf(context),
+        ),
         label: Text(item.badgeCount! > 99 ? '99+' : '${item.badgeCount}'),
         child: content,
       );
     }
 
-    if (reduced) return content;
+    // HIG Reduced Motion：减动效下 iOS 26 承载信息的状态变化改为无位移 dissolve，
+    // 而不是硬切；其它主题 / 禁动画风格仍直接换。
+    final dissolve = ios26ReducedDissolveDuration(context);
+    final duration = dissolve > Duration.zero
+        ? dissolve
+        : motionDuration(
+            context,
+            const Duration(milliseconds: 150),
+          );
+    if (reduced && duration == Duration.zero) return content;
     // 选中态换图标时淡入淡出 —— 直接换会「啪」一下。
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 150),
+      duration: duration,
+      switchInCurve: motionCurve(context, Curves.easeOutCubic),
+      switchOutCurve: motionCurve(context, Curves.easeInCubic),
       child: KeyedSubtree(
         key: ValueKey(selected ? 'sel' : 'unsel'),
         child: content,
@@ -215,7 +237,11 @@ class _Ios26FloatingTabBar extends StatelessWidget {
       shadow: true,
       tintOpacity: tokens.isDark ? 0.20 : 0.26,
       child: AnimatedContainer(
-        duration: motionDuration(context, const Duration(milliseconds: 280)),
+        duration: ios26MotionDuration(
+          context,
+          Ios26Motion.standard,
+          fallback: const Duration(milliseconds: 280),
+        ),
         curve: motionCurve(context, kLiquidGlassSpringCurve),
         height: barHeight,
         child: LayoutBuilder(
@@ -223,19 +249,26 @@ class _Ios26FloatingTabBar extends StatelessWidget {
             const inset = 5.0;
             final innerW = constraints.maxWidth - inset * 2;
             final slot = innerW / items.length;
-            final bubbleWidth = slot - (items[safeIndex].alwaysFilled ? 0 : 6);
+            final bubbleWidth = slot - 6;
             final bubbleLeft =
                 inset + safeIndex * slot + (slot - bubbleWidth) / 2;
 
             return Stack(
               alignment: Alignment.topLeft,
               children: [
+                // Apple HIG「Meet Liquid Glass」：状态切换时控件在单一悬浮平面上
+                // 动态形变（morph），走 spring(duration: 0.42, bounce: 0.2) 且可中断。
                 AnimatedPositioned(
-                  duration: motionDuration(
+                  duration: ios26MotionDuration(
                     context,
-                    const Duration(milliseconds: 420),
+                    Ios26Motion.morph,
+                    fallback: const Duration(milliseconds: 420),
                   ),
-                  curve: motionCurve(context, kLiquidGlassSpringCurve),
+                  curve: ios26Spring(
+                    context,
+                    kLiquidGlassSpringCurve,
+                    spring: Ios26Motion.morphCurve,
+                  ),
                   left: bubbleLeft.clamp(inset, innerW - bubbleWidth + inset),
                   top: 5,
                   width: bubbleWidth,
@@ -268,32 +301,38 @@ class _Ios26FloatingTabBar extends StatelessWidget {
       ),
     );
 
-    // 底栏胶囊紧贴安全区上缘再抬 8pt（iPhone 上底距屏幕 42pt、顶距屏幕底 106pt），
-    // 页面底部悬浮输入条据此精确避让。
-    final bottomGap = MediaQuery.paddingOf(context).bottom > 0 ? 8.0 : 12.0;
+    // 底栏胶囊紧贴安全区上缘再抬 8pt（iPhone Home Indicator 34pt 区域时底距屏幕 42pt，
+    // 普通屏底距 12pt），不能把 Home Indicator 区域算进底栏内部高度。
+    final viewBottom = MediaQuery.paddingOf(context).bottom;
+    final bottomGap = viewBottom > 0 ? viewBottom + 8.0 : 12.0;
     return Padding(
       padding: EdgeInsets.only(left: 18, right: 18, bottom: bottomGap),
-      child: Padding(
-        padding: EdgeInsets.zero,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(child: capsule),
-            if (trailingActionIcon != null) ...[
-              const SizedBox(width: 12),
-              Tooltip(
-                message: trailingActionTooltip ?? '',
-                child: LiquidGlass(
-                  borderRadius: KitShapes.pill,
-                  blurSigma: 34,
-                  shadow: true,
-                  tintOpacity: tokens.isDark ? 0.20 : 0.26,
-                  onTap: onTrailingAction,
-                  enabled: onTrailingAction != null,
-                  semanticLabel: trailingActionTooltip,
-                  child: SizedBox(
-                    width: 64,
-                    height: 64,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(child: capsule),
+          if (trailingActionIcon != null) ...[
+            const SizedBox(width: 12),
+            Tooltip(
+              message: trailingActionTooltip ?? '',
+              child: LiquidGlass(
+                borderRadius: KitShapes.pill,
+                blurSigma: 34,
+                shadow: true,
+                tintOpacity: tokens.isDark ? 0.20 : 0.26,
+                onTap: onTrailingAction,
+                enabled: onTrailingAction != null,
+                semanticLabel: trailingActionTooltip,
+                child: AnimatedContainer(
+                  duration: ios26MotionDuration(
+                    context,
+                    Ios26Motion.standard,
+                    fallback: const Duration(milliseconds: 280),
+                  ),
+                  curve: motionCurve(context, kLiquidGlassSpringCurve),
+                  width: barHeight,
+                  height: barHeight,
+                  child: Center(
                     child: Icon(
                       themedIcon(context, trailingActionIcon!),
                       size: 23,
@@ -302,9 +341,9 @@ class _Ios26FloatingTabBar extends StatelessWidget {
                   ),
                 ),
               ),
-            ],
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -317,15 +356,19 @@ class _TabSelectionBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = KitTheme.of(context).isDark;
+    final hc = ios26HighContrastOf(context);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: isDark
-            ? Colors.white.withValues(alpha: 0.18)
-            : Colors.white.withValues(alpha: 0.72),
+            ? Colors.white.withValues(alpha: hc ? 0.32 : 0.18)
+            : Colors.white.withValues(alpha: hc ? 0.92 : 0.72),
         borderRadius: BorderRadius.circular(999),
+        // 增强对比度下浅色玻璃底补清晰深色描边（HIG Accessibility：控件边界 ≥3:1）。
         border: Border.all(
-          color: Colors.white.withValues(alpha: isDark ? 0.22 : 0.85),
-          width: 0.8,
+          color: !isDark && hc
+              ? Colors.black.withValues(alpha: 0.5)
+              : Colors.white.withValues(alpha: isDark ? 0.22 : 0.85),
+          width: hc ? 1 : 0.8,
         ),
         boxShadow: [
           BoxShadow(
@@ -398,74 +441,65 @@ class _TabButtonState extends State<_TabButton> {
     final scheme = tokens.colorScheme;
     final isDark = tokens.isDark;
     final item = widget.item;
-    // 深色玻璃底上用更亮的蓝保证对比；浅色下保持系统蓝（≥17pt 以下符号对比 >3:1）。
-    final selectedColor = isDark ? const Color(0xFF55A6FF) : scheme.primary;
+    // 选中蓝走四态语义（深色用亮蓝、增强对比度用 Apple Accessible 变体）。
+    final selectedColor = Ios26Colors.selectedBlue(
+      isDark: isDark,
+      highContrast: ios26HighContrastOf(context),
+    );
     final color = widget.selected ? selectedColor : scheme.onSurface;
 
-    Widget content;
-    if (item.alwaysFilled) {
-      content = Center(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: scheme.primary,
-            borderRadius: tokens.shapes.small,
-          ),
-          child: SizedBox(
-            width: 48,
-            height: 32,
-            child: Icon(
-              themedIcon(context, item.icon),
-              size: 22,
-              color: scheme.onPrimary,
-            ),
-          ),
+    // HIG「Tab bars」：标签栏只用于导航，不承载动作按钮。非 iOS 主题里
+    // alwaysFilled 的旧调用在这里一律降级为普通导航目的地（图标 + 文字 + 选中泡）。
+    Widget glyph = Icon(
+      themedIcon(context, _preferredTabSymbol(item, widget.selected)),
+      size: 22,
+      color: color,
+    );
+    if (item.badgeCount != null && item.badgeCount! > 0) {
+      glyph = Badge(
+        backgroundColor: Ios26Colors.badgeRed(
+          isDark: isDark,
+          highContrast: ios26HighContrastOf(context),
         ),
-      );
-    } else {
-      Widget glyph = Icon(
-        themedIcon(context, _preferredTabSymbol(item, widget.selected)),
-        size: 22,
-        color: color,
-      );
-      if (item.badgeCount != null && item.badgeCount! > 0) {
-        glyph = Badge(
-          backgroundColor: const Color(0xFFFF3B30),
-          textColor: Colors.white,
-          label: Text(item.badgeCount! > 99 ? '99+' : '${item.badgeCount}'),
-          child: glyph,
-        );
-      }
-
-      content = Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(width: 28, height: 25, child: Center(child: glyph)),
-          AnimatedCrossFade(
-            duration: motionDuration(
-              context,
-              const Duration(milliseconds: 180),
-            ),
-            crossFadeState: widget.minimized
-                ? CrossFadeState.showSecond
-                : CrossFadeState.showFirst,
-            firstChild: Text(
-              item.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: tokens.textTheme.labelSmall?.copyWith(
-                fontSize: 11,
-                height: 1.2,
-                fontWeight: widget.selected ? FontWeight.w600 : FontWeight.w500,
-                letterSpacing: 0,
-                color: widget.selected ? selectedColor : scheme.onSurface,
-              ),
-            ),
-            secondChild: const SizedBox.shrink(),
-          ),
-        ],
+        textColor: Ios26Colors.badgeForeground(
+          isDark: isDark,
+          highContrast: ios26HighContrastOf(context),
+        ),
+        label: Text(item.badgeCount! > 99 ? '99+' : '${item.badgeCount}'),
+        child: glyph,
       );
     }
+
+    final content = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(width: 28, height: 25, child: Center(child: glyph)),
+        AnimatedCrossFade(
+          duration: ios26MotionDuration(
+            context,
+            Ios26Motion.quick,
+            fallback: const Duration(milliseconds: 180),
+          ),
+          crossFadeState: widget.minimized
+              ? CrossFadeState.showSecond
+              : CrossFadeState.showFirst,
+          firstChild: Text(
+            item.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: tokens.textTheme.labelSmall?.copyWith(
+              fontSize: 11,
+              height: 1.2,
+              fontWeight: widget.selected ? FontWeight.w600 : FontWeight.w500,
+              letterSpacing: 0,
+              color: widget.selected ? selectedColor : scheme.onSurface,
+            ),
+          ),
+          secondChild: const SizedBox.shrink(),
+        ),
+      ],
+    );
 
     // HIG：自定义按钮必须有按压状态；标签栏需暴露 button / selected / label 语义。
     return Semantics(
@@ -481,8 +515,17 @@ class _TabButtonState extends State<_TabButton> {
         onTapUp: (_) => _setPressed(false),
         onTapCancel: () => _setPressed(false),
         child: AnimatedOpacity(
-          opacity: _pressed ? 0.55 : 1.0,
-          duration: motionDuration(context, const Duration(milliseconds: 120)),
+          // iOS 26 按压保持图标/文字可读（不淡到 55%），反馈交给选中泡与玻璃材质。
+          opacity: _pressed
+              ? (KitTheme.of(context).themeStyle == ThemeStyle.ios26
+                  ? 0.78
+                  : 0.55)
+              : 1.0,
+          duration: ios26MotionDuration(
+            context,
+            Ios26Motion.press,
+            fallback: const Duration(milliseconds: 120),
+          ),
           child: content,
         ),
       ),

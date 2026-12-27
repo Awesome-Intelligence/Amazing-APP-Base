@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoActivityIndicator;
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
@@ -89,13 +90,21 @@ class AppNotice extends StatelessWidget {
     final scheme = tokens.colorScheme;
     if (tokens.themeStyle == ThemeStyle.ios26) {
       // iOS 26 轻提示：白色/磨砂胶囊 + 彩色 SF 符号图标 + 深色正文，不再用大面积深红深绿底。
+      final hc = ios26HighContrastOf(context);
       final accent = switch (severity) {
-        NoticeSeverity.success =>
-          tokens.isDark ? Ios26Colors.greenDark : Ios26Colors.greenLight,
-        NoticeSeverity.error =>
-          tokens.isDark ? Ios26Colors.redDark : Ios26Colors.redTextLight,
-        NoticeSeverity.warning =>
-          tokens.isDark ? Ios26Colors.orangeDark : Color(0xFFB25000),
+        // 浅底图标对比至少 3:1（#34C759 在白底仅 ~2:1），走四态 Accessible 色。
+        NoticeSeverity.success => Ios26Colors.successAccent(
+          isDark: tokens.isDark,
+          highContrast: hc,
+        ),
+        NoticeSeverity.error => Ios26Colors.destructiveText(
+          isDark: tokens.isDark,
+          highContrast: hc,
+        ),
+        NoticeSeverity.warning => Ios26Colors.warningAccent(
+          isDark: tokens.isDark,
+          highContrast: hc,
+        ),
         NoticeSeverity.info => themedAccentTextColor(context, smallText: true),
       };
       if (floating) {
@@ -105,6 +114,7 @@ class AppNotice extends StatelessWidget {
           child: LiquidGlass(
             borderRadius: tokens.shapes.large,
             tintOpacity: tokens.isDark ? 0.82 : 0.86,
+            shadow: true,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Row(
@@ -237,6 +247,25 @@ class LoadingIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
+    final strings = KitStringsScope.of(context);
+    if (tokens.themeStyle == ThemeStyle.ios26) {
+      // HIG Progress indicators：不确定任务用 iOS 系统活动指示器（12 辐条），不用 M3 圆环。
+      return Semantics(
+        label: strings.loading,
+        liveRegion: true,
+        excludeSemantics: true,
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Center(
+            child: CupertinoActivityIndicator(
+              radius: 12,
+              color: tokens.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      );
+    }
     return SizedBox(
       width: 48,
       height: 48,
@@ -244,7 +273,7 @@ class LoadingIndicator extends StatelessWidget {
         strokeWidth: 4,
         color: tokens.colorScheme.primary,
         backgroundColor: tokens.extras.surfaceVariant,
-        semanticsLabel: KitStringsScope.of(context).loading,
+        semanticsLabel: strings.loading,
       ),
     );
   }
@@ -272,7 +301,6 @@ class LoadingOverlay extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final ios26 = tokens.themeStyle == ThemeStyle.ios26;
-    final reduced = motionDisabled(context);
 
     return Stack(
       children: [
@@ -283,9 +311,12 @@ class LoadingOverlay extends StatelessWidget {
             ignoring: !isLoading || !blocking,
             child: AnimatedOpacity(
               opacity: isLoading ? 1 : 0,
-              duration: reduced
-                  ? Duration.zero
-                  : const Duration(milliseconds: 200),
+              duration: ios26MotionDuration(
+                context,
+                Ios26Motion.quick,
+                fallback: const Duration(milliseconds: 200),
+              ),
+              curve: motionCurve(context, Curves.easeOutCubic),
               // 不加载时必须把 ticker 停掉：转圈是无限动画，opacity 0 也照样每帧
               // 重绘 —— 白耗电，还会让任何等待「画面静止」的代码永远等不到。
               child: TickerMode(
@@ -298,18 +329,21 @@ class LoadingOverlay extends StatelessWidget {
                       : tokens.colorScheme.surfaceTint.withValues(alpha: 0.3),
                   child: Center(
                     child: ios26
-                        ? LiquidGlass(
-                            borderRadius: BorderRadius.circular(999),
-                            semanticLabel: KitStringsScope.of(context).loading,
-                            child: const SizedBox(
-                              width: 64,
-                              height: 64,
-                              child: Center(
-                                child: SizedBox(
-                                  width: 28,
-                                  height: 28,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.8,
+                        ? Semantics(
+                            label: KitStringsScope.of(context).loading,
+                            liveRegion: true,
+                            excludeSemantics: true,
+                            child: LiquidGlass(
+                              borderRadius: BorderRadius.circular(999),
+                              semanticLabel: KitStringsScope.of(context)
+                                  .loading,
+                              child: SizedBox(
+                                width: 64,
+                                height: 64,
+                                child: Center(
+                                  child: CupertinoActivityIndicator(
+                                    radius: 14,
+                                    color: tokens.colorScheme.onSurfaceVariant,
                                   ),
                                 ),
                               ),

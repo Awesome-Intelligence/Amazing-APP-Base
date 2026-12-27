@@ -25,14 +25,17 @@ class StatusMark extends StatelessWidget {
     final tokens = KitTheme.of(context);
     final c = color ?? tokens.colorScheme.onSurfaceVariant;
 
-    return SizedBox.square(
-      dimension: size,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: filled ? c : null,
-          // 空心是描边 —— 直角风格下描边方块和实心方块才区分得开，
-          // 所以这里刻意不跟主题圆角走。
-          border: filled ? null : Border.all(color: c, width: 1),
+    // 纯装饰形状标记：状态由配套文字表达，不向读屏暴露空语义节点。
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: size,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: filled ? c : null,
+            // 空心是描边 —— 直角风格下描边方块和实心方块才区分得开，
+            // 所以这里刻意不跟主题圆角走。
+            border: filled ? null : Border.all(color: c, width: 1),
+          ),
         ),
       ),
     );

@@ -93,8 +93,12 @@ class SelectDropdown<T> extends StatelessWidget {
                 isExpanded: true,
                 isDense: true,
                 borderRadius: BorderRadius.circular(20),
-                dropdownColor: tokens.colorScheme.surface,
-                hint: Text(hint, style: tokens.textTheme.bodyLarge),
+                // 与 SimpleMenuButton 的 iOS 26 菜单材质一致（常规浮层，不用实心板）。
+                dropdownColor: tokens.colorScheme.surface.withValues(
+                  alpha: 0.94,
+                ),
+                elevation: 6,
+                // hint 已由 InputDecorator 绘制，这里不再重复一份（否则未选中时叠字）。
                 icon: Icon(
                   themedIcon(context, Icons.expand_more),
                   size: 20,
@@ -108,24 +112,38 @@ class SelectDropdown<T> extends StatelessWidget {
                   for (final option in options)
                     DropdownMenuItem<T>(
                       value: option.value,
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              option.label,
-                              style: tokens.textTheme.bodyLarge?.copyWith(
-                                fontWeight: FontWeight.w400,
+                      // HIG Menus：菜单行高 ≥44pt、符号在标题左侧、选中项带勾选语义。
+                      child: Semantics(
+                        selected: option.value == selectedOption,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 44),
+                          child: Row(
+                            children: [
+                              // 未选中项留等宽占位，保证所有选项标题左对齐。
+                              if (option.value == selectedOption)
+                                Icon(
+                                  themedIcon(context, Icons.check),
+                                  size: 18,
+                                  color: themedAccentTextColor(
+                                    context,
+                                    smallText: false,
+                                  ),
+                                )
+                              else
+                                const SizedBox(width: 18),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  option.label,
+                                  style: tokens.textTheme.bodyLarge?.copyWith(
+                                    fontWeight: FontWeight.w400,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            ],
                           ),
-                          if (option.value == selectedOption)
-                            Icon(
-                              themedIcon(context, Icons.check),
-                              size: 20,
-                              color: tokens.colorScheme.primary,
-                            ),
-                        ],
+                        ),
                       ),
                     ),
                 ],

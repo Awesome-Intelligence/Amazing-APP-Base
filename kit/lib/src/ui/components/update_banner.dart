@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
 import '../../i18n/kit_strings_extra.dart';
+import '../../settings/theme_enums.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import '../components/buttons.dart';
@@ -39,53 +40,56 @@ class UpdateBanner extends StatelessWidget {
     final bg = tokens.colorScheme.primaryContainer;
     final fg = tokens.colorScheme.onPrimaryContainer;
 
-    return Material(
-      color: bg,
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          child: Row(
-            children: [
-              Icon(
-                themedIcon(context, Icons.system_update_outlined),
-                size: 18,
-                color: fg,
-              ),
-              SizedBox(width: themedSpace(context, 8)),
-              Expanded(
-                child: Text(
-                  strings.updateBannerMessage(latestVersion),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: tokens.textTheme.bodySmall?.copyWith(
-                    color: fg,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-              TextButton(
-                onPressed: updateEnabled ? onUpdate : null,
-                style: TextButton.styleFrom(
-                  foregroundColor: fg,
-                  minimumSize: const Size(44, 44),
-                  tapTargetSize: MaterialTapTargetSize.padded,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                ),
-                child: Text(strings.updateNow),
-              ),
-              if (onDismiss != null)
-                IconButton(
-                  onPressed: onDismiss,
-                  tooltip: strings.close,
-                  icon: Icon(themedIcon(context, Icons.close), size: 18),
+    return Semantics(
+      liveRegion: true,
+      child: Material(
+        color: bg,
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: Row(
+              children: [
+                Icon(
+                  themedIcon(context, Icons.system_update_outlined),
+                  size: 18,
                   color: fg,
-                  constraints: const BoxConstraints.tightFor(
-                    width: 44,
-                    height: 44,
+                ),
+                SizedBox(width: themedSpace(context, 8)),
+                Expanded(
+                  child: Text(
+                    strings.updateBannerMessage(latestVersion),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: tokens.textTheme.bodySmall?.copyWith(
+                      color: fg,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
-            ],
+                TextButton(
+                  onPressed: updateEnabled ? onUpdate : null,
+                  style: TextButton.styleFrom(
+                    foregroundColor: fg,
+                    minimumSize: const Size(44, 44),
+                    tapTargetSize: MaterialTapTargetSize.padded,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  child: Text(strings.updateNow),
+                ),
+                if (onDismiss != null)
+                  IconButton(
+                    onPressed: onDismiss,
+                    tooltip: strings.close,
+                    icon: Icon(themedIcon(context, Icons.close), size: 18),
+                    color: fg,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 44,
+                      height: 44,
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -120,7 +124,9 @@ class UpdateRequiredPage extends StatelessWidget {
     final notes = releaseNotes.trim();
 
     return Material(
-      color: tokens.colorScheme.surface,
+      color: tokens.themeStyle == ThemeStyle.ios26
+          ? tokens.extras.background
+          : tokens.colorScheme.surface,
       child: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -134,18 +140,22 @@ class UpdateRequiredPage extends StatelessWidget {
                   CrossAxisAlignment.center,
                 ),
                 children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      color: tokens.colorScheme.primaryContainer,
-                      borderRadius: tokens.shapes.large,
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      themedIcon(context, Icons.system_update_outlined),
-                      size: 30,
-                      color: tokens.colorScheme.onPrimaryContainer,
+                  ExcludeSemantics(
+                    child: Container(
+                      width: 64,
+                      height: 64,
+                      decoration: BoxDecoration(
+                        color: tokens.colorScheme.primaryContainer,
+                        borderRadius: tokens.themeStyle == ThemeStyle.ios26
+                            ? tokens.shapes.medium
+                            : tokens.shapes.large,
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        themedIcon(context, Icons.system_update_outlined),
+                        size: 30,
+                        color: tokens.colorScheme.onPrimaryContainer,
+                      ),
                     ),
                   ),
                   SizedBox(height: themedSpace(context, 16)),

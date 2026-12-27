@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 腾讯地图瓦片与位置服务需要联网；Key 通过 --dart-define 在 Dart 层注入，不写进 Manifest。 -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <!-- 通知：Android 13+ 运行时权限；定时提醒与重启后恢复；通知动作。 -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.VIBRATE"/>

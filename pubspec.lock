@@ -363,6 +363,22 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  flutter_plugin_android_lifecycle:
+    dependency: transitive
+    description:
+      name: flutter_plugin_android_lifecycle
+      sha256: "3854fe5e3bff0b113c658f260b90c95dea17c92db0f2addeac2e343dd9969785"
+      url: "https://pub.flutter-io.cn"
+    source: hosted
+    version: "2.0.35"
+  flutter_tencent_map:
+    dependency: transitive
+    description:
+      name: flutter_tencent_map
+      sha256: "987c57b9e77b9ed1a60a72a367812da6bb6a06c3d3667b4b77d87e1623042dc8"
+      url: "https://pub.flutter-io.cn"
+    source: hosted
+    version: "1.0.1"
   flutter_test:
     dependency: transitive
     description: flutter

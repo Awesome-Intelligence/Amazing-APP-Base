@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
 import '../../settings/theme_enums.dart';
+import '../../theme/ios26_colors.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import 'liquid_glass.dart';
@@ -18,6 +19,7 @@ class SimpleMenuItem {
     this.trailingIcon,
     this.isDivider = false,
     this.destructive = false,
+    this.enabled = true,
     this.subItems = const <SimpleMenuItem>[],
   });
 
@@ -28,6 +30,7 @@ class SimpleMenuItem {
       trailingIcon = null,
       isDivider = true,
       destructive = false,
+      enabled = true,
       subItems = const <SimpleMenuItem>[];
 
   final String title;
@@ -37,6 +40,9 @@ class SimpleMenuItem {
 
   /// 破坏性菜单项（删除/清空等）：按 HIG Menus 用红色文字与图标，并配二次确认。
   final bool destructive;
+
+  /// HIG Menus：下拉菜单中不可用项要显示（变暗）而不是隐藏；上下文菜单例外。
+  final bool enabled;
   final List<SimpleMenuItem> subItems;
 
   bool get hasSubMenu => subItems.isNotEmpty;
@@ -93,7 +99,16 @@ class SimpleMenuButton extends StatelessWidget {
       menuChildren: [
         for (var i = 0; i < items.length; i++)
           if (items[i].isDivider)
-            const Divider(height: 1)
+            if (ios26)
+              Divider(
+                height: 1,
+                thickness: 0.5,
+                indent: 14,
+                endIndent: 14,
+                color: KitTheme.of(context).colorScheme.outlineVariant,
+              )
+            else
+              const Divider(height: 1)
           else
             _MenuRow(
               item: items[i],
@@ -119,7 +134,10 @@ class SimpleMenuButton extends StatelessWidget {
               width: 44,
               height: 44,
               child: Icon(
-                themedIcon(context, Icons.more_horiz),
+                themedIcon(
+                  context,
+                  icon == Icons.more_vert ? Icons.more_horiz : icon,
+                ),
                 size: 20,
                 color: KitTheme.of(context).colorScheme.onSurface,
               ),
@@ -156,10 +174,15 @@ class _MenuRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final ios26 = tokens.themeStyle == ThemeStyle.ios26;
-    final accentRed = tokens.isDark
-        ? const Color(0xFFFF7D74)
-        : tokens.colorScheme.error;
-    final fg = item.destructive ? accentRed : tokens.colorScheme.onSurface;
+    final accentRed = Ios26Colors.destructiveText(
+      isDark: tokens.isDark,
+      highContrast: ios26HighContrastOf(context),
+    );
+    final fg = item.destructive
+        ? accentRed
+        : (ios26 && !item.enabled
+            ? tokens.colorScheme.onSurfaceVariant.withValues(alpha: 0.5)
+            : tokens.colorScheme.onSurface);
     final itemIcon = item.icon;
     // HIG「Menus」：下拉菜单中符号放在标题左侧；尾部只放显式 trailingIcon 或子菜单箭头。
     final leading = itemIcon == null
@@ -167,22 +190,24 @@ class _MenuRow extends StatelessWidget {
         : Icon(
             themedIcon(context, itemIcon),
             size: 20,
-            color: item.destructive ? accentRed : null,
+            color: fg,
           );
     final trailing = item.trailingIcon == null
         ? null
         : Icon(
             themedIcon(context, item.trailingIcon!),
             size: ios26 ? 18 : 20,
-            color: item.destructive ? accentRed : null,
+            color: fg,
           );
     final text = Text(
       item.title,
       style: (ios26 ? tokens.textTheme.bodyLarge : tokens.textTheme.bodyMedium)
-          ?.copyWith(color: item.destructive ? accentRed : fg),
+          ?.copyWith(color: fg),
     );
 
-    if (item.hasSubMenu) {
+    // HIG「Menus」：上下文/下拉菜单的子菜单最多一层，不继续递归出第三层。
+    // 不可用的子菜单项退化为禁用菜单行（变暗显示，不展开）。
+    if (item.hasSubMenu && subIndex == -1 && item.enabled) {
       return SubmenuButton(
         leadingIcon: leading,
         trailingIcon: trailing,
@@ -197,9 +222,16 @@ class _MenuRow extends StatelessWidget {
             : null,
         style: ios26
             ? ButtonStyle(
+                foregroundColor: WidgetStatePropertyAll(fg),
                 minimumSize: const WidgetStatePropertyAll(Size(180, 44)),
                 shape: WidgetStatePropertyAll(
-                  RoundedRectangleBorder(borderRadius: tokens.shapes.small),
+                  RoundedRectangleBorder(
+                    borderRadius: themedConcentricRadius(
+                      context,
+                      outerRadius: 20,
+                      inset: 6,
+                    ),
+                  ),
                 ),
               )
             : null,
@@ -225,11 +257,17 @@ class _MenuRow extends StatelessWidget {
               foregroundColor: WidgetStatePropertyAll(fg),
               minimumSize: const WidgetStatePropertyAll(Size(180, 44)),
               shape: WidgetStatePropertyAll(
-                RoundedRectangleBorder(borderRadius: tokens.shapes.small),
+                RoundedRectangleBorder(
+                  borderRadius: themedConcentricRadius(
+                    context,
+                    outerRadius: 20,
+                    inset: 6,
+                  ),
+                ),
               ),
             )
           : null,
-      onPressed: () => onSelected(parentIndex, subIndex),
+      onPressed: item.enabled ? () => onSelected(parentIndex, subIndex) : null,
       child: text,
     );
   }

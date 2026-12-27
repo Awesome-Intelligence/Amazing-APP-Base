@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../settings/theme_enums.dart' show ThemeStyle;
 import '../ui/components/liquid_glass.dart';
 import 'ios26_colors.dart';
-import 'kit_theme.dart';
+import 'kit_theme.dart' show KitTheme, LiquidGlassTintLevel;
 import 'theme_tokens.dart';
 
 /// iOS 26 导航转场：直接继承 Cupertino 原生转场（左 1/3 视差、右缘阴影、系统减速曲线），
@@ -131,12 +131,17 @@ ThemeData kitThemeData(ThemeTokens tokens) {
         ? SwitchThemeData(
             trackColor: WidgetStateProperty.resolveWith(
               (states) => states.contains(WidgetState.selected)
-                  ? (tokens.isDark
-                        ? Ios26Colors.greenDark
-                        : Ios26Colors.greenLight)
+                  ? (tokens.highContrast
+                        ? Ios26Colors.successAccent(
+                            isDark: tokens.isDark,
+                            highContrast: true,
+                          )
+                        : (tokens.isDark
+                              ? Ios26Colors.greenDark
+                              : Ios26Colors.greenLight))
                   : (tokens.isDark
                         ? Ios26Colors.fillDark
-                        : const Color(0x29787680)),
+                        : Ios26Colors.fillLight),
             ),
             thumbColor: const WidgetStatePropertyAll(Colors.white),
             trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
@@ -159,10 +164,13 @@ ThemeData kitThemeData(ThemeTokens tokens) {
     checkboxTheme: ios26
         ? CheckboxThemeData(
             shape: const CircleBorder(),
+            // 未选中复选框描边属非文本控件，需 ≥3:1（原 gray2Light 在白底仅 2.21:1）。
             side: BorderSide(
-              color: tokens.isDark
-                  ? Ios26Colors.gray2Dark
-                  : Ios26Colors.gray2Light,
+              color: Ios26Colors.adaptive(
+                Ios26SystemHue.gray2,
+                isDark: tokens.isDark,
+                highContrast: tokens.highContrast,
+              ),
               width: 2,
             ),
             fillColor: WidgetStateProperty.resolveWith(
@@ -318,15 +326,17 @@ ThemeData kitThemeData(ThemeTokens tokens) {
     snackBarTheme: ios26
         ? SnackBarThemeData(
             behavior: SnackBarBehavior.floating,
+            // 深色模式使用「提升色」表面（HIG Dark Mode：base ↔ elevated）。
             backgroundColor:
                 (tokens.isDark
-                        ? const Color(0xFF2C2C2E)
-                        : const Color(0xFF1C1C1E))
+                        ? Ios26Colors.tertiaryGroupedBackgroundDark
+                        : Ios26Colors.gray6Dark)
                     .withValues(alpha: 0.90),
             contentTextStyle: tokens.textTheme.bodyMedium?.copyWith(
               color: Colors.white,
             ),
-            actionTextColor: Ios26Colors.blueDark,
+            // 深底上的动作文字用高亮蓝，≥6:1（系统蓝 #0A84FF 在 #2C2C2E 仅 3.82:1）。
+            actionTextColor: Ios26Colors.blueHighContrastDark,
             shape: const StadiumBorder(),
             elevation: 8,
             insetPadding: const EdgeInsets.symmetric(
@@ -387,6 +397,8 @@ class AppTheme extends StatelessWidget {
     this.tokens,
     this.reducedMotion = false,
     this.reduceTransparency = false,
+    this.reduceBrightness = false,
+    this.glassTintLevel = LiquidGlassTintLevel.regular,
     required this.child,
   });
 
@@ -405,6 +417,12 @@ class AppTheme extends StatelessWidget {
 
   /// 系统是否开启了「降低透明度」（Reduce Transparency）。
   final bool reduceTransparency;
+
+  /// 系统是否开启了「减少明亮效果」（Reduce Brightness，iOS 26.4+）。
+  final bool reduceBrightness;
+
+  /// iOS 27 Liquid Glass 透明度滑块档位（超透明 ↔ 完全着色）。
+  final LiquidGlassTintLevel glassTintLevel;
 
   final Widget child;
 
@@ -440,6 +458,52 @@ class AppTheme extends StatelessWidget {
           (mq?.disableAnimations ?? false) ||
           (mq?.reduceMotion ?? false),
       reduceTransparency: reduceTransparency || (mq?.highContrast ?? false),
+      reduceBrightness: reduceBrightness || (mq?.highContrast ?? false),
+      glassTintLevel: glassTintLevel,
+      child: child,
+    );
+  }
+}
+
+/// 将 MaterialApp 的 `highContrastTheme` 同步到 [KitTheme] 作用域（仅 iOS 26）。
+///
+/// MaterialApp 在系统开启「增强对比度」时只会替换 Material 的 ThemeData；
+/// Kit 组件读的是 [KitTheme]，若不同步就会一半控件高对比、一半普通色板。
+/// 放在 `MaterialApp.builder` 内（即 `MediaQuery` 之下）即可按系统 trait 实时切换。
+class Ios26KitThemeScope extends StatelessWidget {
+  const Ios26KitThemeScope({
+    super.key,
+    required this.tokens,
+    this.reducedMotion = false,
+    this.reduceTransparency = false,
+    this.reduceBrightness = false,
+    this.glassTintLevel = LiquidGlassTintLevel.regular,
+    required this.child,
+  });
+
+  final ThemeTokens tokens;
+  final bool reducedMotion;
+  final bool reduceTransparency;
+  final bool reduceBrightness;
+  final LiquidGlassTintLevel glassTintLevel;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final hc = MediaQuery.highContrastOf(context);
+    final resolved = hc && tokens.themeStyle == ThemeStyle.ios26
+        ? tokensFor(
+            ThemeStyle.ios26,
+            tokens.isDark,
+            highContrast: true,
+          )
+        : tokens;
+    return KitTheme(
+      tokens: resolved,
+      reducedMotion: reducedMotion,
+      reduceTransparency: reduceTransparency || hc,
+      reduceBrightness: reduceBrightness || hc,
+      glassTintLevel: glassTintLevel,
       child: child,
     );
   }
@@ -462,6 +526,8 @@ class KitApp extends StatelessWidget {
     this.darkTheme,
     this.tokens,
     this.reducedMotion = false,
+    this.reduceBrightness = false,
+    this.glassTintLevel = LiquidGlassTintLevel.regular,
     this.debugShowCheckedModeBanner = false,
     this.themeMode,
   }) : assert(
@@ -487,6 +553,8 @@ class KitApp extends StatelessWidget {
   final ThemeTokens? tokens;
 
   final bool reducedMotion;
+  final bool reduceBrightness;
+  final LiquidGlassTintLevel glassTintLevel;
   final bool debugShowCheckedModeBanner;
 
   /// 传给 MaterialApp 的 themeMode；一般不用（深浅由 [darkTheme] 决定）。
@@ -499,17 +567,31 @@ class KitApp extends StatelessWidget {
       darkTheme: darkTheme,
       tokens: tokens,
       reducedMotion: reducedMotion,
+      reduceBrightness: reduceBrightness,
+      glassTintLevel: glassTintLevel,
       child: Builder(
         builder: (context) {
           final resolved = KitTheme.of(context);
-          Widget wrapIosBackdrop(BuildContext context, Widget? child) {
-            final c = child ?? const SizedBox.shrink();
-            return resolved.themeStyle == ThemeStyle.ios26
-                ? LiquidGlassBackdrop(child: c)
-                : c;
-          }
-
           final isIos26 = resolved.themeStyle == ThemeStyle.ios26;
+
+          Widget wrapContent(BuildContext context, Widget? child) {
+            var content = child ?? const SizedBox.shrink();
+            if (isIos26) {
+              content = LiquidGlassBackdrop(child: content);
+              // 宿主未自带品牌 tokens 时，跟随系统「增强对比度」同步切换 KitTheme。
+              if (tokens == null) {
+                content = Ios26KitThemeScope(
+                  tokens: resolved,
+                  reducedMotion: reducedMotion,
+                  reduceTransparency: false,
+                  reduceBrightness: reduceBrightness,
+                  glassTintLevel: glassTintLevel,
+                  child: content,
+                );
+              }
+            }
+            return content;
+          }
           final hcLight = isIos26
               ? kitThemeData(ios26ThemeTokens(false, highContrast: true))
               : null;
@@ -525,7 +607,7 @@ class KitApp extends StatelessWidget {
               highContrastTheme: hcLight,
               highContrastDarkTheme: hcDark,
               themeMode: themeMode,
-              builder: isIos26 ? wrapIosBackdrop : null,
+              builder: isIos26 ? wrapContent : null,
               routerConfig: router,
             );
           }
@@ -536,7 +618,7 @@ class KitApp extends StatelessWidget {
             highContrastTheme: hcLight,
             highContrastDarkTheme: hcDark,
             themeMode: themeMode,
-            builder: isIos26 ? wrapIosBackdrop : null,
+            builder: isIos26 ? wrapContent : null,
             home: home,
           );
         },

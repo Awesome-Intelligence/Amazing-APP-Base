@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
+import '../../settings/theme_enums.dart' show ThemeStyle;
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import '../../theme/motion.dart';
@@ -34,12 +35,15 @@ class UserAvatar extends StatelessWidget {
     final tokens = KitTheme.of(context);
     final url = avatar;
     final hasImage = url != null && url.trim().isNotEmpty;
-    // 字大时用小一号的字号，头像放大到 96 时首字母才不会顶满。
-    final style =
-        initialStyle ??
-        (size >= 64
-            ? tokens.textTheme.headlineSmall
-            : tokens.textTheme.titleMedium);
+    // 首字母底色固定为 primary 蓝，文字必须用 onPrimary（白）而不是主题默认的
+    // onSurface（深色模式下黑字压蓝底对比度极差）；字号按头像直径比例缩放。
+    final base = size >= 64
+        ? tokens.textTheme.headlineSmall
+        : tokens.textTheme.titleMedium;
+    final style = (initialStyle ?? base)?.copyWith(
+      color: initialStyle?.color ?? tokens.colorScheme.onPrimary,
+      fontSize: size * 0.40,
+    );
 
     return Container(
       width: size,
@@ -214,17 +218,24 @@ class _AvatarStackState extends State<AvatarStack> {
     }
 
     return Semantics(
+      container: true,
       button: overflow,
       label: overflow
           ? s.showMoreContacts(contacts.length - widget.maxVisible)
           : null,
       child: GestureDetector(
-        onTap: overflow ? () => setState(() => _expanded = !_expanded) : null,
+        // 只在收起态挂整块展开手势；展开态点头像只走头像自身回调，不整组收起。
+        onTap: overflow && !expanded
+            ? () => setState(() => _expanded = true)
+            : null,
+        behavior: HitTestBehavior.opaque,
         child: AnimatedSize(
-          duration: motionAllowsTransform(context)
-              ? const Duration(milliseconds: 250)
-              : Duration.zero,
-          curve: Curves.easeOutCubic,
+          duration: ios26MotionDuration(
+            context,
+            Ios26Motion.standard,
+            fallback: const Duration(milliseconds: 250),
+          ),
+          curve: motionCurve(context, Curves.easeOutCubic),
           alignment: Alignment.centerLeft,
           child: content,
         ),
@@ -258,59 +269,90 @@ class _AvatarItem extends StatelessWidget {
     // 删除角标是缩放类动画：只允许变色的风格与禁动画时直接到位。
     final reduced = !motionAllowsTransform(context);
 
+    // 手势包在外层热区容器上（HIG 至少 44×44pt），不再只包住内部视觉圆。
+    final hitExtent = (size + 8).clamp(44.0, double.infinity);
     return SizedBox(
-      width: size + 8,
-      height: size + 8,
+      width: hitExtent,
+      height: hitExtent,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          Positioned(
-            left: 4,
-            top: 4,
+          Positioned.fill(
             child: Semantics(
               label: s.avatarDescription(contact.name),
               button: true,
+              excludeSemantics: true,
+              onTap: onTap,
               child: GestureDetector(
                 onTap: onTap,
-                child: Container(
-                  width: size,
-                  height: size,
-                  decoration: BoxDecoration(
-                    color: tokens.colorScheme.primaryContainer,
-                    shape: BoxShape.circle,
+                behavior: HitTestBehavior.opaque,
+                child: Center(
+                  child: Container(
+                    width: size,
+                    height: size,
+                    decoration: BoxDecoration(
+                      color: tokens.colorScheme.primaryContainer,
+                      shape: BoxShape.circle,
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    alignment: Alignment.center,
+                    child: _face(tokens),
                   ),
-                  clipBehavior: Clip.antiAlias,
-                  alignment: Alignment.center,
-                  child: _face(tokens),
                 ),
               ),
             ),
           ),
           if (onRemove != null)
             Positioned(
-              right: 0,
-              top: 0,
+              right: -8,
+              top: -8,
               child: AnimatedScale(
                 scale: showRemove ? 1 : 0,
                 duration: reduced
                     ? Duration.zero
-                    : const Duration(milliseconds: 150),
+                    : ios26MotionDuration(
+                        context,
+                        Ios26Motion.quick,
+                        fallback: const Duration(milliseconds: 150),
+                      ),
+                curve: ios26Spring(
+                  context,
+                  Curves.easeOutCubic,
+                  spring: Ios26Motion.interactive,
+                ),
                 child: IgnorePointer(
                   ignoring: !showRemove,
-                  child: GestureDetector(
+                  child: Semantics(
+                    label: s.remove,
+                    button: true,
+                    excludeSemantics: true,
                     onTap: onRemove,
-                    child: Container(
-                      width: 20,
-                      height: 20,
-                      decoration: BoxDecoration(
-                        color: tokens.colorScheme.errorContainer,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        themedIcon(context, Icons.close),
-                        size: 12,
-                        color: tokens.colorScheme.onErrorContainer,
-                        semanticLabel: s.remove,
+                    child: GestureDetector(
+                      onTap: onRemove,
+                      behavior: HitTestBehavior.opaque,
+                      child: SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Align(
+                          alignment: Alignment.topRight,
+                          child: Container(
+                            width: 20,
+                            height: 20,
+                            decoration: BoxDecoration(
+                              color: tokens.colorScheme.errorContainer,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: tokens.colorScheme.surface,
+                                width: 1.5,
+                              ),
+                            ),
+                            child: Icon(
+                              themedIcon(context, Icons.close),
+                              size: 12,
+                              color: tokens.colorScheme.onErrorContainer,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -367,32 +409,40 @@ class _OverflowBadge extends StatelessWidget {
     final tokens = KitTheme.of(context);
     final s = KitStringsScope.of(context);
 
+    final hitExtent = (size + 8).clamp(44.0, double.infinity);
     return SizedBox(
-      width: size + 8,
-      height: size + 8,
+      width: hitExtent,
+      height: hitExtent,
       child: Center(
-        child: GestureDetector(
+        child: Semantics(
+          label: s.showMoreContacts(count),
+          button: true,
+          excludeSemantics: true,
           onTap: onTap,
-          child: Semantics(
-            label: s.showMoreContacts(count),
-            button: true,
-            child: Container(
-              width: size,
-              height: size,
-              decoration: BoxDecoration(
-                color: tokens.colorScheme.secondaryContainer,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  // 描边用页面底色，让「+N」从被盖住的头像里跳出来。
-                  color: tokens.extras.background,
-                  width: 2,
-                ),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                '+$count',
-                style: tokens.textTheme.labelMedium?.copyWith(
-                  color: tokens.colorScheme.onSecondaryContainer,
+          child: GestureDetector(
+            onTap: onTap,
+            behavior: HitTestBehavior.opaque,
+            child: SizedBox.expand(
+              child: Center(
+                child: Container(
+                  width: size,
+                  height: size,
+                  decoration: BoxDecoration(
+                    color: tokens.colorScheme.secondaryContainer,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      // 描边用页面底色，让「+N」从被盖住的头像里跳出来。
+                      color: tokens.extras.background,
+                      width: 2,
+                    ),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    '+$count',
+                    style: tokens.textTheme.labelMedium?.copyWith(
+                      color: tokens.colorScheme.onSecondaryContainer,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -437,6 +487,12 @@ class ExpandedAvatarRow extends StatelessWidget {
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: () => onContactClick(c),
+                highlightColor: tokens.themeStyle == ThemeStyle.ios26
+                    ? ios26PressHighlightColor(context)
+                    : null,
+                splashColor: tokens.themeStyle == ThemeStyle.ios26
+                    ? Colors.transparent
+                    : null,
                 child: Padding(
                   padding: themedInsets(context, const EdgeInsets.all(8)),
                   child: Row(
@@ -472,20 +528,32 @@ class ExpandedAvatarRow extends StatelessWidget {
                       ),
                       if (onRemoveContact != null) ...[
                         SizedBox(width: themedSpace(context, 8)),
-                        GestureDetector(
+                        Semantics(
+                          label: s.remove,
+                          button: true,
+                          excludeSemantics: true,
                           onTap: () => onRemoveContact!(c),
-                          child: Container(
-                            width: 32,
-                            height: 32,
-                            decoration: BoxDecoration(
-                              color: tokens.colorScheme.errorContainer,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              themedIcon(context, Icons.close),
-                              size: 16,
-                              color: tokens.colorScheme.onErrorContainer,
-                              semanticLabel: s.remove,
+                          child: GestureDetector(
+                            onTap: () => onRemoveContact!(c),
+                            behavior: HitTestBehavior.opaque,
+                            child: SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: Center(
+                                child: Container(
+                                  width: 28,
+                                  height: 28,
+                                  decoration: BoxDecoration(
+                                    color: tokens.colorScheme.errorContainer,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    themedIcon(context, Icons.close),
+                                    size: 16,
+                                    color: tokens.colorScheme.onErrorContainer,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),

@@ -25,13 +25,16 @@ class Ios26AlertButtonBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
-    final red = tokens.isDark
-        ? Ios26Colors.redTextDark
-        : Ios26Colors.redTextLight;
-    // 官方 HIG alert-ios 图：卡片 #F4F4F7 上放略深一档的浅灰胶囊，清晰可辨而不发黑。
-    final neutralCapsuleColor = tokens.isDark
-        ? const Color(0xFF3A3A3E)
-        : const Color(0xFFE5E5EA);
+    final hc = ios26HighContrastOf(context);
+    // 破坏性文字与中性胶囊均按四态解析（浅/深 × 默认/增强对比度），≥4.5:1。
+    final red = Ios26Colors.destructiveText(
+      isDark: tokens.isDark,
+      highContrast: hc,
+    );
+    final neutralCapsuleColor = Ios26Colors.neutralCapsule(
+      isDark: tokens.isDark,
+      highContrast: hc,
+    );
     final labelStyle = tokens.textTheme.bodyLarge?.copyWith(
       fontSize: 16,
       fontWeight: FontWeight.w500,
@@ -65,7 +68,7 @@ class Ios26AlertButtonBar extends StatelessWidget {
               child: Text(
                 confirmText,
                 style: labelStyle?.copyWith(
-                  color: destructive ? red : Colors.white,
+                  color: destructive ? red : tokens.colorScheme.onPrimary,
                 ),
               ),
             ),
@@ -91,7 +94,6 @@ class _AlertCapsule extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = KitTheme.of(context).colorScheme;
     // 官方 alert 按钮是平坦实心胶囊；用 Material + InkWell 保证按压态与 button 语义。
     return Material(
       color: color,
@@ -100,13 +102,19 @@ class _AlertCapsule extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: const BorderRadius.all(Radius.circular(999)),
-        highlightColor: prominent
-            ? Colors.white.withValues(alpha: 0.18)
-            : scheme.primary.withValues(alpha: 0.10),
+        // iOS 26.4「减少明亮效果」下收敛主按钮按压闪亮，且用系统按压高亮取代水波纹。
+        highlightColor: ios26PressHighlightColor(context, prominent: prominent),
+        splashColor: Colors.transparent,
         child: SizedBox(
           height: 48,
           width: double.infinity,
-          child: Center(child: child),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Center(
+              // 长语言文案（如英文/日文按钮名）宁可等比缩小也不折行撑爆胶囊。
+              child: FittedBox(fit: BoxFit.scaleDown, child: child),
+            ),
+          ),
         ),
       ),
     );

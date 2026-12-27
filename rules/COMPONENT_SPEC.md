@@ -75,6 +75,9 @@
 > 注：本节色表源自早期 Mono 视觉规范（`Mono` 预设及 `Mono.*` 色槽常量已移除），
 > 色值仍作通用 M3 参考；现行预设为 Swiss / E-Ink / iOS 26，运行时色值以 `KitTheme.of(context)` 为准。
 
+**iOS 26 系统色四态（HIG「Color / Dark Mode / Accessibility」）**：
+`theme/ios26_colors.dart` 的 `Ios26Colors` 提供分组背景三级（`systemGroupedBackground` / `secondarySystemGroupedBackground` / `tertiarySystemGroupedBackground`）、前景四级（`label` / `secondaryLabel` / `tertiaryLabel` / `quaternaryLabel`）、`placeholderText`、`opaqueSeparator`、`link`，以及 Apple 12 个系统色与灰阶的「浅 / 深 × 默认 / 增强对比度」四态变体。组件一律通过 `Ios26Colors.adaptive(hue, isDark:, highContrast:)` 与 `destructiveText` / `neutralCapsule` / `elevatedSurface` / `successAccent` / `warningAccent` / `selectedBlue` / `badgeRed` / `badgeForeground` 解析，禁止在 iOS 分支再写死系统色。对比度门槛：≤17pt 文字 ≥4.5:1、≥18pt 或粗体 ≥3:1、非文本图标与控件边界 ≥3:1；`KitApp` 通过 `Ios26KitThemeScope` 将 `MediaQuery.highContrast` 同步到 `KitTheme`，避免高对比下 Material 控件与 Kit 组件割裂。
+
 | 用途 | 浅色模式 | 深色模式 | 来源 |
 |------|----------|----------|------|
 | Primary | #1D1915 | #E6E2DE | `Mono.primaryLight/Dark` |
@@ -364,6 +367,10 @@
   });
 ```
 
+**iOS 26（HIG Progress indicators）**：不确定任务一律用原生 `CupertinoActivityIndicator`（12 辐条活动指示器），
+不在 iOS 主题下用 Material `CircularProgressIndicator`；加载态需有 `Semantics(label: strings.loading, liveRegion: true)`。
+确定任务用 `LinearProgressBar` 等确定型进度条（高 6pt、圆角 3pt），完成后由调用方移除。
+
 ---
 
 ## 8. 工具栏组件
@@ -424,7 +431,7 @@
 **iOS 26 菜单 HIG 规矩**（已内建，其他主题同样受益）：
 - 菜单符号放标题**左侧**（`leadingIcon`），尾部只放显式 `trailingIcon` 或子菜单箭头（子菜单箭头用 chevron 符号）；
 - 破坏性项传 `destructive: true`：红字 + 红图标（浅色 `colorScheme.error` 已为高对比 `redTextLight`），危险操作配二次确认；
-- 菜单行触控热区 ≥44pt（iOS 26 最小宽 180、高 44），内项圆角 `tokens.shapes.small`（12）与外框圆角（20）保持同心、外框内边距 6；
+- 菜单行触控热区 ≥44pt（iOS 26 最小宽 180、高 44），内项圆角走 `themedConcentricRadius(outerRadius: 20, inset: 6)` = 14（外 20 − 内边距 6）精确同心，分割线 0.5pt 左右缩进 14；
 - iOS 26 下 `SimpleMenuButton` 自带 44×44 玻璃圆钮（横向 `ellipsis` 符号），放进 `Header.menu` 直接透传不重复包壳；裸 `PopupMenuButton` 放进 `Header` 会自动包 44×44 玻璃圆钮。
 
 ---
@@ -432,11 +439,12 @@
 ## 11. 动画规范
 
 动效时长与曲线**统一走** `kit/lib/src/theme/motion.dart` 的 `motionDuration` / `motionCurve` /
-`motionDisabled` / `motionAllowsTransform`（底层时长档位取自 `M3Motion`）。
+`motionDisabled` / `motionAllowsTransform`，iOS 26 分支另走 `ios26MotionDuration` / `ios26Spring` /
+`ios26ReducedDissolveDuration` 与 `Ios26Motion`（底层 M3 时长档位取自 `M3Motion`）。
 页面/组件里**不许手写** `tween` / `spring` 的时长与 easing 字面量 —— 需要新节奏就先加 token。
 `motionDisabled` 已合并 `KitTheme.reducedMotion` 与系统 `MediaQuery.disableAnimations` / `reduceMotion`
-（返回 true 时 `motionDuration` 为 `Duration.zero`）；iOS 26 的 `motionCurve` 返回液态玻璃弹簧近似曲线
-`kLiquidGlassSpringCurve`。
+（返回 true 时 `motionDuration` 为 `Duration.zero`）；iOS 26 的 `motionCurve` 返回 Apple smooth spring
+等效曲线 `Ios26Motion.smooth`（旧名 `kLiquidGlassSpringCurve`）。
 
 选型表（什么场景用哪个预设）在 `rules/GOOGLE_STYLE.md` §动效，**这里不重复**：两处维护必然漂移，
 （这条规矩本身就是因为本文件曾长期写着一段代码里并不存在的 `AppAnimations` 才立的）。
@@ -500,6 +508,26 @@
 - `motionDuration(context, d)` 在开关打开时返回 `Duration.zero`；
 - `CollapsibleSection` / `AnimatedContentSwitch` 内部已经判断，不用自己写分支。
 
+### 11.6 iOS 26/27 Apple Motion（HIG「Motion」/「Meet Liquid Glass」）
+
+- **弹簧物理**：Apple UI 过渡以 `spring(duration:bounce:)` 为核心，`Ios26Motion` 用 Flutter 的
+  `SpringDescription.withDurationAndBounce`（与 SwiftUI 弹簧等价）提供 `snappy`（0.35s / bounce 0.15）、
+  `morphCurve`（0.42s / 0.2）、`interactive`（0.25s / 0.1）；bounce 不超过 Apple 上限 0.4。
+  **过冲曲线只用于纯位移/缩放**（`AnimatedPositioned` / `AnimatedScale` / `AnimatedAlign`），
+  透明度与颜色插值必须用单调无过冲的 `Ios26Motion.smooth`，避免颜色插值越界与 opacity 断言失败。
+- **节奏档位**：`press` 110ms（触摸即时响应）、`quick` 180ms（图标/显隐/Toast）、
+  `standard` 320ms（展开/内容替换/进度/键盘避让）、`morph` 420ms（标签栏选中泡跨标签形变）。
+  iOS 26 下通过 `ios26MotionDuration(context, Ios26Motion.xxx, fallback: m3)` 分发，其它主题不变。
+- **Liquid Glass 动效原则**：玻璃靠折射/透射变化响应交互，不做整体 alpha 变淡；
+  `LiquidGlass` 按压 110ms `interactive` 轻缩放（0.97）且 `AnimatedOpacity` 恒为 1.0；
+  `AppBottomNavigation` 选中泡走单一悬浮平面的 morph 弹簧且可被后续点击中断；
+  `ActionToast` 退场期 `IgnorePointer` 不拦截点击（可取消动效）。
+- **Reduced Motion 分层**：Apple App Store「Reduced Motion 评估标准」要求**承载信息的状态变化**
+  不直接硬切，而改为无位移 dissolve / highlight fade / color shift；纯装饰性与持续运动仍停用。
+  `ios26ReducedDissolveDuration(context)` 仅在 iOS 26 + 减动效时返回 150ms，
+  供 `CollapsibleSection` / `AnimatedContentSwitch` / `Calendar` / `AppBottomNavigation` / `ActionToast`
+  做无位移淡入淡出；其它主题依旧硬切，持续脉动的 `Skeleton` 在减动效下完全静止。
+
 
 ---
 
@@ -520,6 +548,24 @@
 ```
 
 ---
+
+## 13. iOS 26 组件目录补充规范（HIG）
+
+在 `ThemeStyle.ios26` 下，组件目录除满足上述通用规则外，还须遵守（均以 tokens 分支实现，不单独分叉一套组件）：
+
+- **玻璃分层**：玻璃只出现在功能/浮层（顶栏按钮、悬浮底栏、工具栏搜索、`inToolbar: true`、浮动轻提示、弹窗外壳）；内容层（卡片、列表行、Chip、标签、内联搜索 `inToolbar: false`）用 `surface` 白卡或系统灰填充，严禁玻璃叠玻璃。
+- **标签栏只做导航**：`AppBottomNavigation.items` 只放目的地；新建等动作放右侧独立玻璃圆钮 `trailingActionIcon` 或工具栏。底栏 `bottomPadding = viewPadding.bottom + 8`（无安全区 12），不侵入 Home Indicator 区域。角标红底白字椭圆（>99 显示 `99+`），选中实心 SF 符号。
+- **开关与选择**：`ToggleRow` 在 iOS 26 暴露 `toggled` 语义（不设 `button: true`）并自带 `onTap`，整行热区 ≥44pt；开关轨道 51×31 系统绿。
+- **输入框**：`SimpleTextField` 单行非密码且有文字时尾部提供 44×44 清除按钮；`ComposerField` 无文字显示麦克风、有文字显示蓝色 `arrow.up` 发送圆钮，多行时按钮贴底对齐。
+- **页面控制**：横向翻页场景传 `PageIndicator(axis: Axis.horizontal)`，当前页高亮胶囊、未选中圆点保持可见对比；竖排仅用于纵向全屏详情页侧边指示器。
+- **无障碍回退**：所有模糊/玻璃/毛玻璃组件在 `reduceTransparencyOf(context)` 为 true 时不挂 `BackdropFilter`；位移与时长动画统一走 `motionDuration` / `motionAllowsTransform` / `motionDisabled`（合并系统与应用内减动效）；`Skeleton` 与装饰性图标排除读屏语义。
+- **触控热区与对比度**：所有可点控件热区 ≥44×44pt（视觉小圆钮可用外层透明热区扩位）；浅色小字强调蓝用 `themedAccentTextColor`、`破坏性文字` 与 alert 胶囊、角标、设置图标彩色徽章、状态提示、菜单破坏性项、底栏选中蓝与角标红全部走 `Ios26Colors` 四态语义解析；四态标签色板（`ios26Light/Dark[HighContrast]TagColors`）在对应淡胶囊底上均 ≥4.5:1，非文字徽章与卡片底 ≥3:1，增强对比度下 prominent 按钮前景 ≥4.5:1；颜色不作为唯一信息载体（配图标/形状/文字）。
+- **iOS 27 材质与无障碍演进**：`LiquidGlass` 采用更强的内容漫射、加深边缘与更亮镜面高光；`KitTheme.glassTintLevel`（`clear`/`regular`/`tinted`）对接系统「超透明 ↔ 完全着色」滑块，`KitTheme.reduceBrightness`（及 `AppTheme`/`KitApp`/`KitAppShell` 同名参数）对接 iOS 26.4「减少明亮效果」，开启后收敛镜面高光与按压闪亮；减动效下按压缩放与亮度跳变一律关闭；`ScrollEdgeEffect` 顶部边缘雾度加强，保证内容滚到悬浮栏下时文字可读。
+- **内容层反馈与语义**：iOS 26 分支**所有**可点控件（含 `SmallSecondaryButton` / `TagText` / `KitFilterChip` / `ToggleRow` / `AddListItem` / `TodayBriefCard` / `Header` 标题与按钮组 / `Calendar` / `SelectDialog` / `ExpandedAvatarRow` / `ComposerField` 发送钮 / `Ios26AlertButtonBar`）统一走 `ios26PressHighlightColor(context)` 与 `splashColor: Colors.transparent`，彻底清零 Material 水波纹；`prominent: true` 的按压白色高亮在 `reduceBrightnessOf(context)` 下自动收敛为中性高亮；可点击 `LiquidGlass` 保底 44×44pt 热区；
+  - 可点内容行（`AppCard` / `AppSettingsRow` / `AppIconTile` / `AppListItem` / `AppNotificationList`）iOS 26 下关闭水波纹、改系统按压高亮；`AppNotificationList` 分隔线 0.5pt 并缩进 37pt 对齐标题；`SelectDropdown` 菜单项 ≥44pt、勾选在标题左侧并带 `selected` 语义；`OfflineBanner` / `UpdateBanner` 提供 `liveRegion` 实时播报；装饰性图标/纹理（`IllustratedEmptyState` / `StatItem` / `UpdateDialog` / `UpdateRequiredPage` / `StatusMark` / `PaperTexture`）排除读屏语义。
+- **菜单与标签栏（HIG Menus / Tab bars）**：`SimpleMenuItem.enabled = false` 在下拉菜单里显示变暗并不可点（上下文菜单则隐藏）；`SimpleMenuButton` 子菜单最多一层，第三层不再生成；`SelectDropdown` 浮层材质与 `SimpleMenuButton` 一致（0.94 不透明 + elevation 6）；`AppBottomNavigation` 在 iOS 26 下忽略 `BottomNavItem.alwaysFilled`，一律渲染成带文字标签的普通导航目的地，动作放 `trailingActionIcon`。
+- **动效对齐 Apple HIG Motion**：`theme/motion.dart` 新增 `Ios26Motion` 弹簧体系（`snappy` / `morphCurve` / `interactive` / `smooth`）与 `ios26MotionDuration` / `ios26Spring` / `ios26ReducedDissolveDuration`；按压、标签栏形变、开关旋钮、Toast、日历翻页、进度、弹窗、骨架屏、引导页与侧栏全部接入 Apple 节奏；`LiquidGlass` 按压不再整体变淡、`ActionToast` 退场不拦截点击；减动效下 iOS 26 承载信息状态变化保留无位移溶解。
+- **颜色对齐 Apple HIG Color**：`Ios26Colors` 补齐分组背景三级、前景四级与 Apple 12 系统色+灰阶的四态变体；`Ios26SystemHue` + `Ios26Colors.adaptive` 统一解析设置图标徽章（浅色不足 3:1 的原系统色换同色系 Accessible 加深色），状态提示、菜单破坏性色、alert 胶囊与突出按钮、弹窗提升面、底栏选中蓝与角标、Snackbar/Switch/Checkbox 全部接入四态；`ThemeTokens.highContrast` 与 `Ios26KitThemeScope` 让系统「增强对比度」实时同步到 Kit 组件；新增 `kit/test/theme/ios26_color_hig_test.dart`（11 例）锁定四态对比度。
 
 ## 附录：组件索引
 

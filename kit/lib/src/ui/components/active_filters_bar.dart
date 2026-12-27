@@ -158,6 +158,78 @@ class _FilterChip extends StatelessWidget {
         ? scheme.onSurface.withValues(alpha: tokens.isDark ? 0.10 : 0.06)
         : scheme.secondaryContainer;
     final chipFg = ios26 ? scheme.onSurface : scheme.onSecondaryContainer;
+
+    if (ios26) {
+      // 内容层填充胶囊（不用玻璃）；删除按钮独立提供 44×44pt 透明热区与读屏语义，
+      // 避免 InputChip 在 shrinkWrap 下把关闭图标热区缩到 16pt。
+      return Container(
+        height: 44,
+        constraints: const BoxConstraints(maxWidth: 220),
+        decoration: BoxDecoration(
+          color: chipBg,
+          borderRadius: BorderRadius.circular(22),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Padding(
+                padding: const EdgeInsets.only(left: 12),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (dotColor != null) ...[
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: dotColor,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Flexible(
+                      child: Text(
+                        filter.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: tokens.textTheme.bodySmall?.copyWith(
+                          fontSize: 14,
+                          color: chipFg,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Semantics(
+              label: strings.removeFilter(filter.label),
+              button: true,
+              excludeSemantics: true,
+              onTap: onRemove,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onRemove,
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Center(
+                    child: Icon(
+                      themedIcon(context, Icons.close),
+                      size: 16,
+                      color: chipFg,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return InputChip(
       selected: true,
       onDeleted: onRemove,

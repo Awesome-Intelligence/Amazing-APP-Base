@@ -1,5 +1,6 @@
 import 'dart:ui' show lerpDouble;
 
+import 'package:flutter/physics.dart' show SpringDescription, SpringSimulation;
 import 'package:flutter/widgets.dart';
 
 import '../settings/theme_enums.dart' show ThemeStyle;
@@ -79,14 +80,127 @@ bool motionAllowsTransform(BuildContext context) =>
     (KitTheme.of(context).themeStyle == null ||
         KitTheme.of(context).themeStyle == ThemeStyle.ios26);
 
-/// iOS 26 Liquid Glass 的弹簧近似曲线（Apple 常用的 smooth spring 等效贝塞尔）。
-const Curve kLiquidGlassSpringCurve = Cubic(0.32, 0.72, 0, 1);
+/// Apple iOS 26/27 HIG「Motion」的动效令牌。
+///
+/// Apple 的 UI 过渡以弹簧物理为核心（SwiftUI `spring(duration:bounce:)` /
+/// UIKit `UIView.animate(duration:bounce:)`）：先定感知时长，再调弹性；
+/// `bounce = 0` 临界阻尼（平滑无过冲），`0.15` 尾部轻快，`0.3` 明显弹性，
+/// **不超过 0.4**（再高对 UI 元素会显得夸张）。
+///
+/// 这里的曲线适用于 iOS 26 主题；其它主题沿用 M3 曲线。
+abstract final class Ios26Motion {
+  /// 触摸即时反馈（Liquid Glass「即时倒映 + 凝胶弹性」）。
+  static const Duration press = Duration(milliseconds: 110);
 
-/// 主题化动效曲线：iOS 26 用弹簧平滑曲线，其余用调用方默认曲线。
+  /// 短状态切换（选中泡、图标、显隐、Toast）。
+  static const Duration quick = Duration(milliseconds: 180);
+
+  /// 标准过渡（展开、内容替换、进度、键盘避让）。
+  static const Duration standard = Duration(milliseconds: 320);
+
+  /// 玻璃形态形变（标签栏选中泡跨标签移动、控件融合）。
+  static const Duration morph = Duration(milliseconds: 420);
+
+  /// 减弱动态效果下承载信息的状态变化所保留的**无位移溶解**（dissolve）。
+  /// Apple App Store Reduced Motion 评估标准：这类动画不应完全移除，
+  /// 而应改为 dissolve / highlight fade / color shift。
+  static const Duration dissolve = Duration(milliseconds: 150);
+
+  /// smooth spring 等效贝塞尔（无过冲）——可用于透明度、颜色、尺寸的动画。
+  static const Curve smooth = Cubic(0.32, 0.72, 0, 1);
+
+  /// SwiftUI `.snappy` 等效（duration 0.35, bounce 0.15）：
+  /// 尾部轻快的微过冲，仅用于纯位移/缩放。
+  static const Curve snappy = _Ios26SpringCurve(
+    duration: Duration(milliseconds: 350),
+    bounce: 0.15,
+  );
+
+  /// 玻璃形态形变（duration 0.42, bounce 0.2）：仅用于纯位移/缩放。
+  static const Curve morphCurve = _Ios26SpringCurve(
+    duration: Duration(milliseconds: 420),
+    bounce: 0.2,
+  );
+
+  /// SwiftUI `.interactiveSpring` 等效（duration 0.25, bounce 0.1）：
+  /// 跟手按压反馈，仅用于缩放。
+  static const Curve interactive = _Ios26SpringCurve(
+    duration: Duration(milliseconds: 250),
+    bounce: 0.1,
+  );
+}
+
+/// 由 Apple `spring(duration:bounce:)` 参数求解的阻尼谐振子曲线。
+///
+/// 直接复用 Flutter 3.50 的 [SpringDescription.withDurationAndBounce] ——
+/// 其文档明确说明与 SwiftUI `spring(duration:bounce:blendDuration:)` 等价。
+/// 返回 [0, 1] 区间外的轻微过冲是**有意为之**，因此只可用于位移/缩放；
+/// 透明度与颜色插值必须用 [Ios26Motion.smooth]（单调无过冲）。
+class _Ios26SpringCurve extends Curve {
+  const _Ios26SpringCurve({
+    required this.duration,
+    required this.bounce,
+  }) : assert(bounce >= -1 && bounce <= 0.4);
+
+  final Duration duration;
+  final double bounce;
+
+  @override
+  double transformInternal(double t) {
+    final spring = SpringDescription.withDurationAndBounce(
+      duration: duration,
+      bounce: bounce,
+    );
+    final sim = SpringSimulation(spring, 0, 1, 0);
+    // Apple 的 duration 是「感知稳定时长」，SpringDescription 的 duration 是
+    // 振荡周期；取 1.6 倍物理时间让 t = 1 时弹簧已收敛，避免与 Curve 在
+    // t == 1 强制返回 1 之间跳变，同时保留过冲峰。
+    const stretch = 1.6;
+    final seconds =
+        duration.inMilliseconds / Duration.millisecondsPerSecond * stretch;
+    return sim.x(t * seconds);
+  }
+}
+
+/// iOS 26 Liquid Glass 的弹簧近似曲线（Apple 常用的 smooth spring 等效贝塞尔）。
+///
+/// 保留旧名称以兼容既有调用；与 [Ios26Motion.smooth] 是同一条曲线。
+const Curve kLiquidGlassSpringCurve = Ios26Motion.smooth;
+
+/// 主题化动效曲线：iOS 26 用 Apple smooth spring 等效曲线，其余用调用方默认曲线。
 Curve motionCurve(BuildContext context, Curve fallback) =>
     KitTheme.of(context).themeStyle == ThemeStyle.ios26
-    ? kLiquidGlassSpringCurve
+    ? Ios26Motion.smooth
     : fallback;
+
+/// iOS 26 位移/形变专用的弹簧曲线；其它主题原样返回 [fallback]。
+///
+/// 只给纯位移/缩放用（如 `AnimatedPositioned` / `AnimatedScale` / `SlideTransition`）；
+/// 透明度与颜色插值请继续用 [motionCurve]，那里返回的是单调无过冲的 smooth 曲线。
+Curve ios26Spring(
+  BuildContext context,
+  Curve fallback, {
+  Curve spring = Ios26Motion.snappy,
+}) => KitTheme.of(context).themeStyle == ThemeStyle.ios26 ? spring : fallback;
+
+/// iOS 26 主题下用 Apple 节奏档位，其它主题保留 M3 原档位。
+Duration ios26MotionDuration(
+  BuildContext context,
+  Duration ios26, {
+  required Duration fallback,
+}) => motionDuration(
+  context,
+  KitTheme.of(context).themeStyle == ThemeStyle.ios26 ? ios26 : fallback,
+);
+
+/// 减弱动态效果下，iOS 26 承载信息的状态变化保留的无位移溶解时长。
+///
+/// - iOS 26 + 减动效：150ms（只淡入淡出，不位移、不缩放）；
+/// - 其它主题，或未开减动效：`Duration.zero`（调用方走正常时长 / 硬切）。
+Duration ios26ReducedDissolveDuration(BuildContext context) =>
+    KitTheme.of(context).themeStyle == ThemeStyle.ios26 && motionDisabled(context)
+    ? Ios26Motion.dissolve
+    : Duration.zero;
 
 /// 按「系统是否关了动画 / 主题是否禁动画」返回时长 —— 禁了就 [Duration.zero]，
 /// 动画当场跳到终态。

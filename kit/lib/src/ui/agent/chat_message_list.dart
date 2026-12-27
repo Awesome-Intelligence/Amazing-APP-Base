@@ -53,7 +53,11 @@ class _ChatMessageListState extends State<ChatMessageList> {
     if (!position.hasContentDimensions) return;
     _controller.animateTo(
       position.maxScrollExtent,
-      duration: motionDuration(context, const Duration(milliseconds: 180)),
+      duration: ios26MotionDuration(
+        context,
+        Ios26Motion.quick,
+        fallback: const Duration(milliseconds: 180),
+      ),
       curve: motionCurve(context, Curves.easeOut),
     );
   }

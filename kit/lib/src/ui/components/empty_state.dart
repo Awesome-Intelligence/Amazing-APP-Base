@@ -46,11 +46,14 @@ class IllustratedEmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              themedIcon(context, icon),
-              size: 52,
-              color: tokens.colorScheme.onSurfaceVariant.withValues(
-                alpha: 0.55,
+            // 空状态插图是装饰性的，排除读屏语义；低饱和但不至于看不清。
+            ExcludeSemantics(
+              child: Icon(
+                themedIcon(context, icon),
+                size: 52,
+                color: tokens.colorScheme.onSurfaceVariant.withValues(
+                  alpha: 0.68,
+                ),
               ),
             ),
             const SizedBox(height: 14),

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../i18n/kit_strings.dart';
+import '../../i18n/kit_strings_extra.dart';
 import '../../settings/theme_enums.dart' show ThemeStyle;
 import '../../theme/ios26_colors.dart';
 import '../../theme/kit_icons.dart';
@@ -163,6 +165,16 @@ class _SimpleTextFieldState extends State<SimpleTextField> {
   );
 
   @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_onTextChanged);
+  }
+
+  void _onTextChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void didUpdateWidget(SimpleTextField oldWidget) {
     super.didUpdateWidget(oldWidget);
     // 外部改了 value 才回灌；输入过程中的 value 变化与 controller 已经一致，不会动光标。
@@ -176,6 +188,7 @@ class _SimpleTextFieldState extends State<SimpleTextField> {
 
   @override
   void dispose() {
+    _controller.removeListener(_onTextChanged);
     _controller.dispose();
     super.dispose();
   }
@@ -184,6 +197,31 @@ class _SimpleTextFieldState extends State<SimpleTextField> {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final single = widget.singleLine;
+    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
+    final strings = KitStringsScope.of(context);
+
+    // HIG Text fields：单行非密码输入框有内容时提供尾部一键清除按钮（≥44pt 热区）。
+    final Widget? clearSuffix =
+        ios26 &&
+            single &&
+            !widget.obscureText &&
+            widget.enabled &&
+            _controller.text.isNotEmpty
+        ? IconButton(
+            onPressed: () {
+              _controller.clear();
+              widget.onValueChange('');
+            },
+            tooltip: strings.clear,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+            icon: Icon(
+              themedIcon(context, Icons.cancel),
+              size: 18,
+              color: tokens.colorScheme.onSurfaceVariant,
+            ),
+          )
+        : null;
 
     Widget field = TextField(
       controller: _controller,
@@ -206,7 +244,8 @@ class _SimpleTextFieldState extends State<SimpleTextField> {
         label: widget.label,
         hint: widget.hint,
         helper: widget.helperText,
-        error: widget.isError ? (widget.helperText ?? '') : null,
+        error: widget.isError ? (widget.helperText ?? ' ') : null,
+        suffix: clearSuffix,
       ),
     );
 
@@ -305,6 +344,7 @@ class _ComposerFieldState extends State<ComposerField> {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final scheme = tokens.colorScheme;
+    final strings = KitStringsScope.of(context);
     final hasSubmit = widget.onSubmit != null;
 
     if (tokens.themeStyle == ThemeStyle.ios26) {
@@ -317,9 +357,10 @@ class _ComposerFieldState extends State<ComposerField> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 2, 4, 2),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 46),
+            constraints: const BoxConstraints(minHeight: 48),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+              // 多行输入框撑高时按钮贴底对齐（与 iOS Messages 一致），不悬在中间。
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Expanded(
                   child: TextField(
@@ -349,19 +390,62 @@ class _ComposerFieldState extends State<ComposerField> {
                     ),
                   ),
                 ),
-                IconButton(
-                  onPressed: widget.onMicTap,
-                  tooltip: widget.micContentDescription,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints.tightFor(
-                    width: 44,
-                    height: 44,
-                  ),
-                  icon: Icon(
-                    themedIcon(context, Icons.mic_none),
-                    size: 20,
-                    color: scheme.onSurfaceVariant,
-                  ),
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _controller,
+                  builder: (context, value, _) {
+                    final canSend = hasSubmit && value.text.trim().isNotEmpty;
+                    if (canSend) {
+                      return Semantics(
+                        button: true,
+                        label: strings.send,
+                        excludeSemantics: true,
+                        onTap: widget.onSubmit,
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: widget.onSubmit,
+                            customBorder: const CircleBorder(),
+                            // HIG Buttons：自定义发送按钮必须有按压态；iOS 26 关闭水波纹。
+                            highlightColor: ios26PressHighlightColor(context),
+                            splashColor: Colors.transparent,
+                            child: SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: Center(
+                                child: Container(
+                                  width: 32,
+                                  height: 32,
+                                  decoration: BoxDecoration(
+                                    color: scheme.primary,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    themedIcon(context, Icons.arrow_upward),
+                                    size: 18,
+                                    color: scheme.onPrimary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }
+                    return IconButton(
+                      onPressed: widget.onMicTap,
+                      tooltip: widget.micContentDescription,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 44,
+                        height: 44,
+                      ),
+                      icon: Icon(
+                        themedIcon(context, Icons.mic_none),
+                        size: 20,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    );
+                  },
                 ),
               ],
             ),

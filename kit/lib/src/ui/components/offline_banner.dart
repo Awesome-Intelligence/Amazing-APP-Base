@@ -25,45 +25,54 @@ class OfflineBanner extends StatelessWidget {
     final fg = tokens.extendedColors.onWarningContainer;
 
     return IgnorePointer(
-      child: AnimatedSwitcher(
-        duration: motionDuration(context, const Duration(milliseconds: 180)),
-        child: offline
-            ? Material(
-                key: const ValueKey('offline-banner'),
-                color: bg,
-                child: SafeArea(
-                  bottom: false,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 5,
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          themedIcon(context, Icons.wifi_off_outlined),
-                          size: 15,
-                          color: fg,
-                        ),
-                        SizedBox(width: themedSpace(context, 6)),
-                        Flexible(
-                          child: Text(
-                            strings.offlineBannerMessage,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: tokens.textTheme.bodySmall?.copyWith(
-                              color: fg,
-                              fontWeight: FontWeight.w500,
+      child: Semantics(
+        // 断网状态变化需要读屏实时播报（HIG Accessibility / Live regions）。
+        liveRegion: true,
+        label: offline ? strings.offlineBannerMessage : null,
+        child: AnimatedSwitcher(
+          duration: ios26MotionDuration(
+            context,
+            Ios26Motion.quick,
+            fallback: const Duration(milliseconds: 180),
+          ),
+          child: offline
+              ? Material(
+                  key: const ValueKey('offline-banner'),
+                  color: bg,
+                  child: SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 5,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            themedIcon(context, Icons.wifi_off_outlined),
+                            size: 15,
+                            color: fg,
+                          ),
+                          SizedBox(width: themedSpace(context, 6)),
+                          Flexible(
+                            child: Text(
+                              strings.offlineBannerMessage,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: tokens.textTheme.bodySmall?.copyWith(
+                                color: fg,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              )
-            : const SizedBox.shrink(key: ValueKey('online')),
+                )
+              : const SizedBox.shrink(key: ValueKey('online')),
+        ),
       ),
     );
   }

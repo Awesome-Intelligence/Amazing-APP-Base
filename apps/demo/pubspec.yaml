@@ -47,6 +47,10 @@ dependencies:
   share_plus: ^13.3.1
   # 断网提示条：监听网络连通性（只做提示，不阻塞本地功能）。
   connectivity_plus: ^7.3.2
+  # 腾讯位置服务官方地图插件（GCJ-02、国内合规底图）。
+  # Key 走 --dart-define 注入，不进版本库；仅 Android / iOS 支持，
+  # Web / 桌面通过条件导入退化为说明页，见 lib/map/。
+  flutter_tencent_map: ^1.0.1
 
 dev_dependencies:
   flutter_test:

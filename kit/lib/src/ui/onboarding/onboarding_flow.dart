@@ -102,7 +102,11 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     } else {
       _controller.animateToPage(
         next,
-        duration: motionDuration(context, M3Motion.medium2),
+        duration: ios26MotionDuration(
+          context,
+          Ios26Motion.standard,
+          fallback: M3Motion.medium2,
+        ),
         curve: motionCurve(context, M3Motion.emphasizedDecelerate),
       );
     }
@@ -280,7 +284,11 @@ class _OnboardingDots extends StatelessWidget {
                 AnimatedContainer(
                   duration: reduced
                       ? Duration.zero
-                      : const Duration(milliseconds: 200),
+                      : ios26MotionDuration(
+                          context,
+                          Ios26Motion.quick,
+                          fallback: const Duration(milliseconds: 200),
+                        ),
                   curve: motionCurve(context, Curves.easeOut),
                   width: i == current ? 20 : 6,
                   height: 6,

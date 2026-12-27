@@ -5,7 +5,44 @@
 
 ## [未发布]
 
+### 新增（向后兼容）
+- **Demo 腾讯地图示例（国内合规底图，GCJ-02）与 iOS CocoaPods 接入**（2026-12-27）：
+  - `apps/demo/lib/map/`：官方 `flutter_tencent_map` 条件导入桥接（`dart.library.js_interop` 降级）、Key 走 `--dart-define` 注入、隐私同意前不初始化 SDK（先 `setAgreePrivacy` 再 `start`）、底图/点位/相机/卫星图切换与三段降级页（不支持平台 → 未配 Key → 隐私同意 → 原生地图），目录页新增 `/map` 入口；配套 `apps/demo/test/map/map_page_test.dart` 与 Android 网络权限。
+  - `apps/demo/ios/Podfile`：因官方地图插件只有 podspec、无 Package.swift，iOS 端改为 SwiftPM + CocoaPods 并存；`use_frameworks! :linkage => :static` 适配 `QMapKit.framework` 静态二进制，锁定 `Tencent-MapSDK 6.13.2`（6.15.x 漏声明 `Tencent-MapFoundation` 依赖会导致 `QMapFoundationVersion.h` 找不到），保留模拟器 arm64 架构排除补偿；同步更新 `docs/ENVIRONMENT.md`。
+- **组件目录 iOS 26/27 HIG 第三轮补齐的可选参数**（2026-12-26，纯新增不破坏现有调用）：
+  - `LiquidGlassTintLevel`（`clear` / `regular` / `tinted`）：对接 iOS 27「设置 → Liquid Glass」超透明 ↔ 完全着色滑块；`KitTheme.glassTintLevel`、`AppTheme.glassTintLevel`、`KitApp.glassTintLevel`、`KitAppShell.glassTintLevel` 均可传入（默认 `regular`），所有玻璃组件统一按档位调整染色与漫射强度。
+  - `reduceBrightness`：对接 iOS 26.4「减少明亮效果」，同上四个入口均可传入（默认 `false`，增强对比度自动联动），收敛镜面高光与按压亮度闪动。
+  - `SimpleMenuItem.enabled`（默认 `true`）：对接 HIG Menus「下拉菜单不可用项要显示并变暗」，传 `false` 时菜单行变暗且不可点。
+
 ### 优化
+- **颜色体系对齐 Apple HIG「Color / Dark Mode / Accessibility」（iOS 26/27）**（2026-12-27，仅 iOS 26 分支生效，纯新增 API 向后兼容）：
+  1. **四态系统色与语义层级**：`Ios26Colors` 补齐分组背景三级、前景四级（`tertiaryLabel` / `quaternaryLabel` / `placeholderText` / `opaqueSeparator` / `link`）、Apple 12 系统色 + 灰阶的「浅 / 深 × 默认 / 增强对比度」变体（`Ios26SystemHue` + `Ios26Colors.adaptive`），以及 `destructiveText` / `neutralCapsule` / `elevatedSurface` / `successAccent` / `warningAccent` / `selectedBlue` / `badgeRed` / `badgeForeground` 语义解析。
+  2. **对比度达标**：修正四态标签色板（原浅色 `clay` / `slate` / `rose` / `neutral` 与深色 `mauve` / `rose` 低于 4.5:1）并新增高对比标签色板；设置图标彩色徽章改为四态解析（原浅色绿/橙/青/黄/薄荷/灰2 对白卡低于 3:1）；状态提示、`ActionToast`、菜单破坏性项、alert 胶囊、弹窗提升面、底栏选中蓝与角标、Snackbar / Switch / Checkbox 全部接入四态；增强对比度下 prominent 按钮与角标数字均 ≥4.5:1。
+  3. **高对比度联动**：`ThemeTokens.highContrast` 与新增 `Ios26KitThemeScope` 让 `KitApp` 内 `MediaQuery.highContrast` 实时驱动 `KitTheme` 色板，消除 Material 控件与 Kit 组件的高对比割裂。
+  4. **回归测试与文档**：新增 `kit/test/theme/ios26_color_hig_test.dart`（11 例），同步 `rules/COMPONENT_SPEC.md` §2 / §13。
+- **动效体系对齐 Apple HIG「Motion」与 Liquid Glass（iOS 26/27）**（2026-12-26，仅 iOS 26 分支生效）：
+  1. **Apple 弹簧令牌**：`theme/motion.dart` 新增 `Ios26Motion`（`press` 110ms / `quick` 180ms / `standard` 320ms / `morph` 420ms / `dissolve` 150ms）与基于 `SpringDescription.withDurationAndBounce`（与 SwiftUI `spring(duration:bounce:)` 等价）的 `snappy` / `morphCurve` / `interactive` 弹簧曲线；新增 `ios26MotionDuration` / `ios26Spring` / `ios26ReducedDissolveDuration`，`motionCurve` 收敛为 Apple smooth 等效曲线（兼容旧名 `kLiquidGlassSpringCurve`）。
+  2. **Liquid Glass 与形变**：`LiquidGlass` 按压改为 110ms 跟手轻缩放（0.97）且不再整体 alpha 变淡（保持折射光学完整性）；标签栏选中泡走 `morph` 弹簧且可中断；开关旋钮用 `snappy` 弹簧、轨道颜色用单调 `smooth`；`ActionToast` 退场期 `IgnorePointer` 不拦截点击，并自监听 center 保证退场动画可靠触发。
+  3. **全组件节奏统一与减动效分层**：按压、日历翻页、进度、弹窗、骨架屏（iOS 26 幅度收敛至 1.0 ↔ 0.72）、引导页、侧栏、回顶滚动统一走 Apple 档位；iOS 26 减动效下承载信息的状态变化改为 150ms 无位移溶解（Apple Reduced Motion 评估标准），其它主题行为不变。
+  4. **回归测试**：新增 `kit/test/theme/ios26_motion_hig_test.dart`（11 个用例），同步 `rules/COMPONENT_SPEC.md` §11.6。
+- **组件目录（`kit/lib/src/ui/components/`）iOS 26/27 HIG 第四轮逐元素收尾**（2026-12-26，iOS 分支精准生效）：
+  1. **按压反馈与水波纹清零**：`KitTheme` 新增 `ios26PressHighlightColor(context, prominent:)` 统一系统按压高亮；所有 iOS 26 分支的可点控件（含 `SmallSecondaryButton` / `TagText` / `KitFilterChip` / `ToggleRow` / `AddListItem` / `TodayBriefCard` / `Header` 标题与按钮组 / `Calendar` / `SelectDialog` / `ExpandedAvatarRow` / `ComposerField` 发送钮 / `Ios26AlertButtonBar`）关闭 Material 水波纹、保留按压态；`Ios26AlertButtonBar` 主按钮的白色按压高亮在 iOS 26.4「减少明亮效果」下收敛为中性高亮。
+  2. **触控热区与自定义按钮**：可点击 `LiquidGlass` 保底 44×44pt 热区；`ComposerField` 发送钮改 `Material + InkWell` 补按压态（读屏双击与普通点击均只触发一次）。
+  3. **菜单与标签栏（HIG Menus / Tab bars）**：`SimpleMenuButton` 支持不可用项变暗、子菜单限一层；`SelectDropdown` 浮层材质与菜单一致；`AppBottomNavigation` 在 iOS 26 下忽略 `alwaysFilled`，一律渲染带文字标签的普通导航目的地。
+  4. **动效 token 与回归测试**：`Skeleton._PulseBox` / `LoadingOverlay` 时长与曲线统一走 `motionDuration` / `motionCurve`；新增 `kit/test/theme/ios26_hig_round4_test.dart`（8 个用例）锁定上述规范。
+- **组件目录（`kit/lib/src/ui/components/`）全量对齐 iOS 26/27 最新 HIG（第三轮，iOS 26 分支精准生效）**（2026-12-26）：
+  1. **Liquid Glass 演进（WWDC26 / iOS 27）**：`LiquidGlass` 提升下层复杂内容漫射（饱和重映射 + 模糊）、加深外缘并增加底部暗边、提亮镜面高光；`ScrollEdgeEffect` 加强顶部边缘雾度与漫射；`VibrancyBackdrop` 在 iOS 26 下改用干净系统分组灰底与中性柔光，避免彩色容器色污染玻璃折射；`ActionToast` / 浮动 `AppNotice` 补环境投影。
+  2. **深色系统色与对比度**：`AppSettingsIcon` 补深色模式系统色板（如 `blueDark` / `redDark`），符号优先原生白、对比不足 3:1（亮橙/亮绿）时自动换黑；`AppListItem` 优先级徽章浅底数字自动加深至 ≥4.5:1；`SelectDropdown` 选中勾与 `AppSettingsRow` 配色走可读强调色。
+  3. **内容层与列表类组件**：`AppSettingsRow` / `AppIconTile` / `AppCard` / `AppListItem` / `AppNotificationList` 在 iOS 26 关闭水波纹、改系统按压高亮并补齐 44pt 热区与 button 语义；`AppListItem` 进度条统一走 `LinearProgressBar`（6pt / 3pt 圆角、走减动效 token）；`AppNotificationList` 分隔线改 0.5pt 缩进 37pt 对齐标题、标题单行省略；`SelectDropdown` 修复未选中时 hint 重复绘制、菜单项 ≥44pt 且勾选移至标题左侧并带 `selected` 语义；`UpdateDialog` / `UpdateRequiredPage` / `UpdateBanner` 图标走 SF 符号映射与连续圆角，并补 `liveRegion` 实时播报；`IllustratedEmptyState` / `StatItem` / `StatusMark` / `PaperTexture` 等装饰元素排除读屏语义。
+  4. **回归测试**：新增 `kit/test/theme/ios27_components_hig_test.dart`（12 个用例），锁定透明度滑块三档、减少明亮效果、深色系统色对比、热区与按压态、下拉菜单、列表分隔线与无障碍语义。
+- **组件目录（`kit/lib/src/ui/components/`）按 Apple 最新 HIG 逐项收尾（iOS 26 分支精准生效）**（2026-12-26）：
+  1. **搜索体验（WWDC26 Session 292 / HIG Search fields）**：`KitSearchBar` 材质由位置决定——内联在内容区（`inToolbar: false`）改用标准灰填充圆角矩形（`fillLight`/`fillDark` + 12pt 圆角）**不再套玻璃**，工具栏（`inToolbar: true`）保留玻璃胶囊；获得焦点且启用时出现「取消」按钮，点按清空查询并收起键盘退出搜索；`enabled == false` 时禁用清除与内联筛选按钮；`SearchToggleButton` 在 iOS 26 下固定 ≥44×44 热区。
+  2. **底部标签栏（HIG Tab bars）**：`AppBottomNavigation` 修复底部内边距只写 `8` 导致胶囊侵入 Home Indicator 安全区的问题，现在 `padding.bottom = viewPadding.bottom + 8`（无安全区时 12pt）；右侧独立玻璃圆钮在 `minimized` 时同步高度；标签栏文案明确仅用于导航目的地，动作按钮请用 `trailingActionIcon`。
+  3. **不确定进度与系统控件（HIG Progress indicators）**：iOS 26 下 `LoadingIndicator`、`LoadingOverlay`、`LoadingDialog`、`Header` prominent loading、`StartupErrorScreen` 重试态由 Material `CircularProgressIndicator` 换成原生 `CupertinoActivityIndicator`，并配 `Semantics(label: loading, liveRegion: true)`；`LoadingOverlay` 玻璃圆盘保留 64×64 尺寸；`CircularProgressIndicatorWithText` 补齐注释承诺的等宽数字（`tabularFigures`）并统一走 `motionCurve` / `motionDuration`。
+  4. **触控热区与无障碍语义**：`ToggleRow` iOS 26 去掉 `button: true` 改纯 `toggled` 开关语义并补外层 `onTap`（修复 `excludeSemantics` 后读屏双击无法切换）；日历日期格补 `onTap`/`selected` 语义、窄屏（如 320pt）点击区高 ≥44pt、今天文字用加深蓝；`TodayBriefCard` 可点条目行高 ≥44pt；`UserAvatar` 修复首字母取 `textTheme` 黑色压蓝底的问题（默认 `onPrimary` 白字、字号按直径 0.40 缩放）；`AvatarStack` / `ExpandedAvatarRow` 头像点击区与删除角标透明热区补足 ≥44×44，且展开态点单个头像不再触发外层整组收起；`ActiveFiltersBar` iOS 26 改内容层填充胶囊，删除按钮独立提供 44×44 热区；骨架屏加 `ExcludeSemantics`；`ActionToast` 仅当动作确为「撤销」时才拼撤销读屏前缀。
+  5. **输入与聊天条（HIG Text fields）**：`SimpleTextField` iOS 26 单行非密码输入框有内容时提供尾部 44×44 清除按钮；`ComposerField` iOS 26 多行时按钮贴底对齐（`crossAxisAlignment.end`），无文字显示麦克风、有文字显示蓝色 `arrow.up` 发送圆钮（44×44 热区），与 HIG Messages 交互一致。
+  6. **对比度、圆角与无障碍回退**：`AppNotice` 成功浅色图标改用高对比绿（`extendedColors.success`）；`AnswerChip` 文字改用 `themedAccentTextColor`；`TagText` iOS 26 12pt 彩色文字在浅底纹上自动保证 ≥4.5:1 对比度；菜单内项圆角用 `themedConcentricRadius(outerRadius: 20, inset: 6)` 精确等于 14（外 20 − 内边距 6）并改 0.5pt 缩进分隔线，显式传入自定义 `icon` 时尊重调用方；`StatsCard` iOS 26 底色改 `surface`（白分组卡）、`StartupErrorScreen` 与 `UpdateRequiredPage` 背景改 `extras.background`；`LiquidGlass` 焦点描边圆角跟随组件 `borderRadius`；`VibrancyBackdrop` 在降低透明度时去掉模糊改近实色底；`dialog_shell` 键盘避让动画、`ScrollToTopControllerEffect`、`AnimatedContentSwitch`（转场途中开启减动效立即收尾）统一接入减动效 token。
+  7. **弹窗细节与 Demo 目录示例**：`Ios26AlertButtonBar` 按钮文字用 `FittedBox(scaleDown)` 防长语言折行撑爆胶囊；Demo `GalleryPage`「删除」菜单项补 `destructive: true`、底栏示例移除动作型 `alwaysFilled`「新建」标签（改纯导航目的地 + 右侧独立玻璃圆钮）、`SelectableTag` 状态与筛选 Chip 解耦、错误输入框改为可交互恢复的真实校验示例、列表行分组在 iOS 下消除双重内边距并补 0.5pt 分隔线、统计卡独立成组、分页点展示横向模式。测试同步：Header loading 断言更新为 `CupertinoActivityIndicator`，新增 `kit/test/theme/ios26_components_hig_test.dart`（15 个用例）锁定上述规范。
 - **iOS 26（Liquid Glass）主题按 Apple 最新 HIG 全面对齐（tokens、材质、组件、模板与 demo）**（2026-12-26）：
   1. **排版与对比度 tokens**：`ios26TextTheme` 字距（tracking）逐项对齐官方 point 表（如 34pt `+0.40`、28pt `+0.38`、22pt `-0.26`、20pt `-0.45`、17pt `-0.43`、15pt `-0.23`、13pt `-0.08`），Large Title 34/w700、Title 1 28/w700、Title 2 22/w600、Headline 17/w600；新增小号文字专用加深蓝 `Ios26Colors.blueTextLight`（`#0062CE`，白底 5.42:1，替代白底仅 4.02:1 的 `#007AFF`）与破坏性文字红 `redTextLight`（`#CE0013`）/ `redTextDark`（`#FF7D74`），浅色 `colorScheme.error` 同步用高对比红；`themedAccentTextColor(context, smallText: ...)` 统一取可读强调字色。
   2. **增强对比度（Increase Contrast）与降低透明度（Reduce Transparency）**：`tokensFor(style, isDark, {highContrast})` 与 `ios26ThemeTokens(..., highContrast: true)` 提供整套 HC 色板（ColorScheme / Extras / Extended）；`KitApp`、`KitAppShell`、demo `Ios26AppShell` 接入 `highContrastTheme` / `highContrastDarkTheme`，并把 `MediaQuery.highContrast`、`disableAnimations`、`reduceMotion` 自动合并进 tokens、`KitTheme.reducedMotion` 与玻璃回退。`KitTheme` 新增 `reduceTransparency` 及顶层 `reduceTransparencyOf(context)`（`KitTheme.reduceTransparency` 或系统 `MediaQuery.highContrast` 任一开启即为 true）；`motionDisabled` 同时合并 `MediaQuery.disableAnimations` / `reduceMotion`。
@@ -34,6 +71,17 @@
     M3 tokens（圆角 / 动效 / 图标保持通用 M3 行为，不触发 Swiss 直角禁动画或 sharp 图标）。
   - 保留 `VibrancyBackdrop`（可选毛玻璃质感组件，不再绑定主题枚举）与 `monoTextTheme`
     （基础 M3 排版，`themeTokens()` 默认排版）。多语言主题名同步精简为三套。
+
+### 修复
+- **iOS 报 `Module 'flutter_tencent_map' not found`（腾讯地图示例）**（2026-12-27）：
+  根因是 `apps/demo/ios/Runner.xcworkspace` 里没有 `Pods/Pods.xcodeproj` —— CocoaPods
+  装的 `flutter_tencent_map.framework` 因此从未被编译，模块不存在。两条触发路径：①
+  `pod` 用 gem 装在 `~/.gem/ruby/2.6.0/bin`，默认不在 PATH，`flutter build ios` 的
+  「Running pod install」静默失败；② `Runner.xcworkspace/contents.xcworkspacedata`
+  是进版本库的文件，被 `git checkout` 打回没有 Pods 的旧版。修法：把 CocoaPods 加进
+  PATH（`~/.zshrc` / `~/.zprofile`）、在 `apps/demo/ios` 重跑 `pod install`、确认
+  workspace 里有 `Pods/Pods.xcodeproj`；`apps/demo/ios/Podfile` 与 `Podfile.lock`
+  补进版本库，`docs/ENVIRONMENT.md` 的症状表同步补充。
 
 ### 新增
 - **自适应导航侧栏与外壳 `KitAdaptiveShell` / `KitSidebar`（kit_ui，纯新增非破坏）**（2026-12-26）：

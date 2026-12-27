@@ -42,6 +42,7 @@ class ThemeTokens {
     this.cornerStyle = CornerStyle.rounded,
     this.spacing = KitSpacing.m3,
     this.tagColors = const <String, Color>{},
+    this.highContrast = false,
   }) : colorScheme = colorScheme,
        // 排版只管字号/行高/字距，颜色由色板定 —— 这里把没写颜色的样式
        // 补成 onSurface。少了这一步，Text 会拿到「没有颜色」的样式，
@@ -76,13 +77,17 @@ class ThemeTokens {
   final KitSpacing spacing;
 
   /// 标签色板（键：neutral / rose / sage / mauve / clay / slate）。
-  /// 留空 = 按 [themeStyle] + [isDark] 取底座色板。
+  /// 留空 = 按 [themeStyle] + [isDark] + [highContrast] 取底座色板。
   final Map<String, Color> tagColors;
+
+  /// 是否使用系统「增强对比度（Increase Contrast）」色板。
+  /// 由 [ios26ThemeTokens] 的 `highContrast` 传入，供组件解析四态系统色。
+  final bool highContrast;
 
   /// 取标签色；没有该键就回落到 neutral。
   Color tagColor(String name) {
     final palette = tagColors.isEmpty
-        ? tagColorsFor(themeStyle, isDark)
+        ? tagColorsFor(themeStyle, isDark, highContrast: highContrast)
         : tagColors;
     return palette[name.toLowerCase()] ??
         palette['neutral'] ??
@@ -151,12 +156,20 @@ ThemeTokens themeTokens({
   );
 }
 
-/// 按「主题风格 + 明暗」取对应的标签色板。
-Map<String, Color> tagColorsFor(ThemeStyle? style, bool isDark) =>
+/// 按「主题风格 + 明暗 + 增强对比度」取对应的标签色板。
+Map<String, Color> tagColorsFor(
+  ThemeStyle? style,
+  bool isDark, {
+  bool highContrast = false,
+}) =>
     switch (style) {
       ThemeStyle.swiss => isDark ? swissDarkTagColors : swissLightTagColors,
       ThemeStyle.eInk => isDark ? eInkDarkTagColors : eInkLightTagColors,
-      ThemeStyle.ios26 => isDark ? ios26DarkTagColors : ios26LightTagColors,
+      ThemeStyle.ios26 => highContrast
+          ? (isDark
+                ? ios26DarkHighContrastTagColors
+                : ios26LightHighContrastTagColors)
+          : (isDark ? ios26DarkTagColors : ios26LightTagColors),
       null => isDark ? darkTagColors : lightTagColors,
     };
 
@@ -247,7 +260,8 @@ ThemeTokens ios26ThemeTokens(bool isDark, {bool highContrast = false}) {
       themeStyle: ThemeStyle.ios26,
       cornerStyle: CornerStyle.rounded,
       spacing: KitSpacing.ios26,
-      tagColors: tagColorsFor(ThemeStyle.ios26, isDark),
+      tagColors: tagColorsFor(ThemeStyle.ios26, isDark, highContrast: true),
+      highContrast: true,
     );
   }
   return ThemeTokens(

@@ -2,19 +2,26 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
 import '../../settings/theme_enums.dart';
+import '../../theme/ios26_colors.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import 'liquid_glass.dart';
 
-/// 搜索框（Google 风格）—— M3 filled search bar。
+/// 搜索框 —— 非 iOS 主题为 M3 filled search bar；iOS 26 遵循 HIG「Search fields」。
 ///
-/// 56 高、`surfaceVariant` 八成底、无边框，右侧可挂清除与筛选按钮。
+/// 非 iOS 26：56 高、`surfaceVariant` 八成底、无边框，右侧可挂清除与筛选按钮。
 ///
 /// 名字带 `Kit` 前缀：Flutter material 自带 `SearchBar`，调用方两个包都要 import，
 /// 不隔开必撞名。
 ///
 /// **受控组件**：[query] 是唯一真相。内部自建 controller 并在 [didUpdateWidget] 回灌，
 /// 否则「点清除按钮把输入框清空」只会改外部 state、屏幕上的字还在。
+///
+/// **iOS 26 材质与取消按钮**（WWDC26「设计直观的搜索体验」/ HIG Search fields）：
+/// - 材质由位置决定：直接放在滚动内容里（[inToolbar] = false，默认）用标准灰填充
+///   圆角矩形，**不套玻璃**（内容层避免玻璃）；放在导航栏/底部工具栏里时传
+///   [inToolbar] = true，用悬浮玻璃胶囊（功能层材质）。
+/// - 获得焦点时出现「取消」按钮，点按清空查询并收起键盘退出搜索。
 class KitSearchBar extends StatefulWidget {
   const KitSearchBar({
     super.key,
@@ -25,6 +32,7 @@ class KitSearchBar extends StatefulWidget {
     this.enabled = true,
     this.onFilterClick,
     this.filterActive = false,
+    this.inToolbar = false,
   });
 
   final String query;
@@ -44,6 +52,10 @@ class KitSearchBar extends StatefulWidget {
   /// 筛选生效中 —— 筛选按钮变主色。
   final bool filterActive;
 
+  /// iOS 26 专属：true 表示搜索框位于工具栏（玻璃材质）；false 表示内联在内容区
+  /// （标准灰填充内容样式）。其余主题忽略。
+  final bool inToolbar;
+
   @override
   State<KitSearchBar> createState() => _KitSearchBarState();
 }
@@ -53,6 +65,19 @@ class _KitSearchBarState extends State<KitSearchBar> {
     text: widget.query,
   );
   final FocusNode _focusNode = FocusNode();
+  bool _focused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode.addListener(_onFocusChange);
+  }
+
+  void _onFocusChange() {
+    if (_focused != _focusNode.hasFocus && mounted) {
+      setState(() => _focused = _focusNode.hasFocus);
+    }
+  }
 
   @override
   void didUpdateWidget(KitSearchBar oldWidget) {
@@ -69,6 +94,7 @@ class _KitSearchBarState extends State<KitSearchBar> {
 
   @override
   void dispose() {
+    _focusNode.removeListener(_onFocusChange);
     _controller.dispose();
     _focusNode.dispose();
     super.dispose();
@@ -79,12 +105,19 @@ class _KitSearchBarState extends State<KitSearchBar> {
     _focusNode.unfocus();
   }
 
+  void _cancel() {
+    _controller.clear();
+    widget.onQueryChange('');
+    _focusNode.unfocus();
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final strings = KitStringsScope.of(context);
     final hasFilter = widget.onFilterClick != null;
     final ios26 = tokens.themeStyle == ThemeStyle.ios26;
+    final showCancel = ios26 && _focused && widget.enabled;
 
     final inputRow = Row(
       children: [
@@ -111,6 +144,7 @@ class _KitSearchBarState extends State<KitSearchBar> {
             decoration: InputDecoration(
               isDense: true,
               border: InputBorder.none,
+              contentPadding: EdgeInsets.zero,
               hintText: widget.placeholder ?? strings.searchHint,
               hintStyle: tokens.textTheme.bodyLarge?.copyWith(
                 fontWeight: FontWeight.w400,
@@ -122,10 +156,12 @@ class _KitSearchBarState extends State<KitSearchBar> {
         if (widget.query.isNotEmpty)
           ios26
               ? IconButton(
-                  onPressed: () {
-                    _controller.clear();
-                    widget.onQueryChange('');
-                  },
+                  onPressed: widget.enabled
+                      ? () {
+                          _controller.clear();
+                          widget.onQueryChange('');
+                        }
+                      : null,
                   tooltip: strings.clear,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints.tightFor(
@@ -149,7 +185,7 @@ class _KitSearchBarState extends State<KitSearchBar> {
                 ),
         if (hasFilter && !ios26)
           IconButton(
-            onPressed: widget.onFilterClick,
+            onPressed: widget.enabled ? widget.onFilterClick : null,
             tooltip: strings.filter,
             icon: Icon(
               themedIcon(context, Icons.swap_vert),
@@ -159,22 +195,75 @@ class _KitSearchBarState extends State<KitSearchBar> {
                   : tokens.colorScheme.onSurfaceVariant,
             ),
           ),
-        SizedBox(width: themedSpace(context, ios26 ? 4 : 4)),
+        if (showCancel)
+          TextButton(
+            onPressed: _cancel,
+            style: TextButton.styleFrom(
+              foregroundColor: themedAccentTextColor(context, smallText: true),
+              minimumSize: const Size(44, 44),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              textStyle: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+            child: Text(strings.cancel),
+          )
+        else
+          SizedBox(width: themedSpace(context, ios26 ? 4 : 4)),
       ],
     );
 
     if (ios26) {
-      final searchCapsule = LiquidGlass(
-        borderRadius: const BorderRadius.all(Radius.circular(999)),
-        tintOpacity: tokens.isDark ? 0.24 : 0.38,
-        blurSigma: 30,
-        shadow: true,
-        child: SizedBox(height: 44, child: inputRow),
-      );
-      if (!hasFilter) return searchCapsule;
+      Widget searchField;
+      if (widget.inToolbar) {
+        searchField = LiquidGlass(
+          borderRadius: const BorderRadius.all(Radius.circular(999)),
+          tintOpacity: tokens.isDark ? 0.24 : 0.38,
+          blurSigma: 30,
+          shadow: true,
+          child: SizedBox(height: 44, child: inputRow),
+        );
+      } else {
+        // 内联在内容区的搜索框用标准内容填充样式（rgba(118,118,128,0.12) + 12pt 圆角），
+        // 不套玻璃（HIG Materials / WWDC26 Session 292）。
+        searchField = Container(
+          height: 44,
+          decoration: BoxDecoration(
+            color: tokens.isDark ? Ios26Colors.fillDark : Ios26Colors.fillLight,
+            borderRadius: tokens.shapes.small,
+          ),
+          child: inputRow,
+        );
+      }
+      if (!hasFilter) return searchField;
+
+      final filterColor = widget.filterActive
+          ? themedAccentTextColor(context, smallText: true)
+          : tokens.colorScheme.onSurfaceVariant;
+      if (!widget.inToolbar) {
+        return Row(
+          children: [
+            Expanded(child: searchField),
+            const SizedBox(width: 4),
+            IconButton(
+              onPressed: widget.enabled ? widget.onFilterClick : null,
+              tooltip: strings.filter,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+              icon: Icon(
+                themedIcon(context, Icons.swap_vert),
+                size: 22,
+                color: filterColor,
+              ),
+            ),
+          ],
+        );
+      }
       return Row(
         children: [
-          Expanded(child: searchCapsule),
+          Expanded(child: searchField),
           const SizedBox(width: 8),
           Tooltip(
             message: strings.filter,
@@ -186,9 +275,9 @@ class _KitSearchBarState extends State<KitSearchBar> {
                   : (tokens.isDark ? 0.24 : 0.40),
               blurSigma: 28,
               shadow: true,
-              onTap: widget.onFilterClick,
+              onTap: widget.enabled ? widget.onFilterClick : null,
               semanticLabel: strings.filter,
-              enabled: widget.onFilterClick != null,
+              enabled: widget.enabled && widget.onFilterClick != null,
               child: SizedBox(
                 width: 44,
                 height: 44,
@@ -234,15 +323,20 @@ class SearchToggleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = KitStringsScope.of(context);
+    final ios26 = KitTheme.of(context).themeStyle == ThemeStyle.ios26;
     return IconButton(
       onPressed: onToggle,
       tooltip: isSearchActive ? strings.collapse : strings.search,
+      constraints: ios26
+          ? const BoxConstraints.tightFor(width: 44, height: 44)
+          : null,
+      padding: EdgeInsets.zero,
       icon: Icon(
         themedIcon(
           context,
           isSearchActive ? Icons.keyboard_arrow_up : Icons.search,
         ),
-        size: 24,
+        size: ios26 ? 22 : 24,
       ),
     );
   }

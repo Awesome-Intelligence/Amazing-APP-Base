@@ -4,10 +4,22 @@ import 'package:kit/kit_ui.dart';
 
 /// 目录里的一个分组：标题 + 一张卡。
 class GallerySection extends StatelessWidget {
-  const GallerySection({required this.title, required this.child, super.key});
+  const GallerySection({
+    required this.title,
+    required this.child,
+    this.cardPadding,
+    this.framed = true,
+    super.key,
+  });
 
   final String title;
   final Widget child;
+
+  /// 传给外层 [AppCard] 的内边距；列表分组在 iOS 下可传 `EdgeInsets.zero` 避免双重留白。
+  final EdgeInsetsGeometry? cardPadding;
+
+  /// false 时不包外层卡片，让子组件本身作为独立分组卡呈现（如 StatsCard）。
+  final bool framed;
 
   @override
   Widget build(BuildContext context) {
@@ -42,9 +54,13 @@ class GallerySection extends StatelessWidget {
                     ),
             ),
           ),
-          AppCard(
-            child: SizedBox(width: double.infinity, child: child),
-          ),
+          if (framed)
+            AppCard(
+              padding: cardPadding ?? const EdgeInsets.all(16),
+              child: SizedBox(width: double.infinity, child: child),
+            )
+          else
+            SizedBox(width: double.infinity, child: child),
         ],
       ),
     );

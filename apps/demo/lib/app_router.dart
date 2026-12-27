@@ -21,6 +21,7 @@ import 'dev/dev_tools_page.dart';
 import 'gallery/gallery_page.dart';
 import 'growth/rating_prompt_flow.dart';
 import 'home_shell.dart';
+import 'map/map_page.dart';
 import 'notifications/notification_page.dart';
 import 'onboarding/demo_onboarding.dart';
 import 'onboarding/onboarding_gate.dart';
@@ -202,6 +203,11 @@ GoRouter createDemoRouter(
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) =>
             TemplatesPage(onOpenSettings: () => openSettings(context)),
+      ),
+      GoRoute(
+        path: '/map',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const MapPage(),
       ),
       GoRoute(
         path: '/settings',

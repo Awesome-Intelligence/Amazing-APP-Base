@@ -33,6 +33,12 @@ class _CatalogPageState extends State<CatalogPage> {
       icon: Icons.dashboard_customize_outlined,
       route: '/templates',
     ),
+    _CatalogEntry(
+      title: '地图',
+      subtitle: '腾讯位置服务官方插件：底图、点位覆盖物、相机控制与隐私合规',
+      icon: Icons.map_outlined,
+      route: '/map',
+    ),
   ];
 
   @override

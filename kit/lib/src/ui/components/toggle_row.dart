@@ -36,13 +36,18 @@ class ToggleRow extends StatelessWidget {
     final tokens = KitTheme.of(context);
     final ios26 = tokens.themeStyle == ThemeStyle.ios26;
 
+    // HIG「Toggles」：iOS 开关在辅助功能里应暴露为开关（toggled），而不是普通
+    // button；同时 excludeSemantics 时外层必须自带 onTap，否则读屏双击无法切换。
     return Semantics(
-      button: true,
+      button: ios26 ? null : true,
       toggled: isChecked,
       excludeSemantics: ios26,
       label: subtitle == null ? title : '$title, $subtitle',
+      onTap: () => onCheckedChange(!isChecked),
       child: InkWell(
         onTap: () => onCheckedChange(!isChecked),
+        highlightColor: ios26 ? ios26PressHighlightColor(context) : null,
+        splashColor: ios26 ? Colors.transparent : null,
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: ios26 ? 52 : 56),
           child: Padding(
@@ -114,10 +119,22 @@ class _Ios26SwitchVisual extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
+    final hc = ios26HighContrastOf(context);
     final trackColor = isChecked
-        ? (tokens.isDark ? Ios26Colors.greenDark : Ios26Colors.greenLight)
+        ? (hc
+              ? Ios26Colors.successAccent(
+                  isDark: tokens.isDark,
+                  highContrast: true,
+                )
+              : (tokens.isDark
+                    ? Ios26Colors.greenDark
+                    : Ios26Colors.greenLight))
         : (tokens.isDark ? Ios26Colors.fillDark : Ios26Colors.fillLight);
-    final duration = motionDuration(context, const Duration(milliseconds: 260));
+    final duration = ios26MotionDuration(
+      context,
+      Ios26Motion.standard,
+      fallback: const Duration(milliseconds: 260),
+    );
     final curve = motionCurve(context, Curves.easeOutCubic);
     return AnimatedContainer(
       duration: duration,
@@ -130,7 +147,9 @@ class _Ios26SwitchVisual extends StatelessWidget {
       ),
       child: AnimatedAlign(
         duration: duration,
-        curve: curve,
+        // 旋钮是纯位移，iOS 26 用 Apple spring(bounce 0.15) 的轻快弹性；
+        // 轨道颜色继续走单调 smooth 曲线，避免过冲导致颜色插值越界。
+        curve: ios26Spring(context, curve, spring: Ios26Motion.snappy),
         alignment: isChecked ? Alignment.centerRight : Alignment.centerLeft,
         child: Container(
           margin: const EdgeInsets.all(2),

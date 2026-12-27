@@ -4,7 +4,14 @@ import 'dart:ui' show BlurStyle, ImageFilter, MaskFilter;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
-import '../../theme/kit_theme.dart';
+import '../../settings/theme_enums.dart' show ThemeStyle;
+import '../../theme/kit_theme.dart'
+    show
+        KitTheme,
+        LiquidGlassTintLevel,
+        glassTintLevelOf,
+        reduceBrightnessOf,
+        reduceTransparencyOf;
 import '../../theme/motion.dart';
 
 /// Liquid Glass 的两种官方变体（HIG Materials）。
@@ -35,7 +42,10 @@ class _LiquidGlassScope extends InheritedWidget {
 ///    降级为填充/vibrancy 材质（去掉二次模糊与折射边，只保留圆角、按压态与语义）；
 /// 3. 无障碍回退：开启「降低透明度」（`KitTheme.reduceTransparency`）或系统
 ///    「增强对比度」（`MediaQuery.highContrast`）时，玻璃切换为高不透明度实色底 +
-///    清晰描边并跳过 `BackdropFilter`；「减少动态效果」开启时关闭缩放形变。
+///    清晰描边并跳过 `BackdropFilter`；「减少明亮效果」（iOS 26.4+）收敛镜面高光与
+///    按压闪亮，「减少动态效果」开启时关闭缩放形变；
+/// 4. iOS 27 设计演进：更有效漫射下层复杂内容、加深的边缘效果与更明亮的镜面高光，
+///    并通过 `KitTheme.glassTintLevel` 对接系统「超透明 ↔ 完全着色」滑块。
 class LiquidGlass extends StatelessWidget {
   const LiquidGlass({
     super.key,
@@ -103,17 +113,36 @@ class LiquidGlass extends StatelessWidget {
 
     final reduceTransparency =
         this.reduceTransparency ?? reduceTransparencyOf(context);
+    final reduceBrightness = reduceBrightnessOf(context);
+    final tintLevel = glassTintLevelOf(context);
     // 严禁 glass on glass：已在玻璃内部时，改用普通填充材质（HIG Materials）。
     final insideGlass =
         context.dependOnInheritedWidgetOfExactType<_LiquidGlassScope>() != null;
 
     final defaultAlpha = isClear
         ? (hasTint ? 0.42 : (isDark ? 0.10 : 0.06))
-        : (hasTint ? 0.80 : (isDark ? 0.22 : 0.30));
+        : (hasTint ? 0.80 : (isDark ? 0.26 : 0.34));
     final baseColor = tint ?? (isDark ? const Color(0xFF1C1C1E) : Colors.white);
-    final alpha = (tintOpacity ?? defaultAlpha).clamp(0.0, 1.0);
+    // iOS 27「Liquid Glass 外观」滑块：在超透明（clear）与完全着色（tinted）之间
+    // 统一缩放所有玻璃的染色强度，App 只需在系统设置里读一次偏好传给 KitTheme。
+    final levelAlphaFactor = switch (tintLevel) {
+      LiquidGlassTintLevel.clear => 0.72,
+      LiquidGlassTintLevel.regular => 1.0,
+      LiquidGlassTintLevel.tinted => 1.35,
+    };
+    var rawAlpha = (tintOpacity ?? defaultAlpha) * levelAlphaFactor;
+    if (tintLevel == LiquidGlassTintLevel.tinted) {
+      rawAlpha = rawAlpha.clamp(0.55, 1.0);
+    }
+    final alpha = rawAlpha.clamp(0.0, 1.0);
 
-    final blur = blurSigma ?? (isClear ? 18.0 : 24.0);
+    // iOS 27 增强了玻璃对下层复杂内容的漫射（更强饱和重映射 + 更柔的模糊）。
+    final levelBlurFactor = switch (tintLevel) {
+      LiquidGlassTintLevel.clear => 0.85,
+      LiquidGlassTintLevel.regular => 1.0,
+      LiquidGlassTintLevel.tinted => 1.15,
+    };
+    final blur = (blurSigma ?? (isClear ? 22.0 : 28.0)) * levelBlurFactor;
     final dimming = isClear ? (dimmingOpacity ?? (hasTint ? 0.0 : 0.35)) : 0.0;
 
     Widget contentBox({required bool drawRim}) {
@@ -151,6 +180,8 @@ class LiquidGlass extends StatelessWidget {
                   alpha: alpha,
                   hasTint: hasTint,
                   reduceTransparency: reduceTransparency,
+                  reduceBrightness: reduceBrightness,
+                  tintLevel: tintLevel,
                   drawRim: drawRim,
                   insideGlass: insideGlass,
                 )
@@ -163,6 +194,8 @@ class LiquidGlass extends StatelessWidget {
                   hasTint: hasTint,
                   drawRim: drawRim,
                   dimming: dimming,
+                  reduceBrightness: reduceBrightness,
+                  tintLevel: tintLevel,
                 ),
         ),
       );
@@ -178,6 +211,7 @@ class LiquidGlass extends StatelessWidget {
         onTap: enabled ? onTap : null,
         semanticLabel: semanticLabel,
         enabled: enabled,
+        borderRadius: borderRadius,
         child: result,
       );
     } else if (semanticLabel != null) {
@@ -195,6 +229,8 @@ class LiquidGlass extends StatelessWidget {
     required double alpha,
     required bool hasTint,
     required bool reduceTransparency,
+    required bool reduceBrightness,
+    required LiquidGlassTintLevel tintLevel,
     required bool drawRim,
     required bool insideGlass,
   }) {
@@ -234,6 +270,8 @@ class LiquidGlass extends StatelessWidget {
                   isDark: isDark,
                   hasTint: hasTint,
                   highContrastBorder: reduceTransparency,
+                  reduceBrightness: reduceBrightness,
+                  tintLevel: tintLevel,
                 ),
               ),
             ),
@@ -251,10 +289,13 @@ class LiquidGlass extends StatelessWidget {
     required bool hasTint,
     required bool drawRim,
     required double dimming,
+    required bool reduceBrightness,
+    required LiquidGlassTintLevel tintLevel,
   }) {
     return BackdropFilter(
       filter: ImageFilter.compose(
-        outer: ColorFilter.saturation(isClear ? 1.2 : (isDark ? 1.6 : 1.95)),
+        // iOS 27：更强的色彩饱和重映射，让玻璃下方的复杂内容被有效漫射而非直接透出。
+        outer: ColorFilter.saturation(isClear ? 1.35 : (isDark ? 1.9 : 2.3)),
         inner: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
       ),
       child: Stack(
@@ -286,6 +327,8 @@ class LiquidGlass extends StatelessWidget {
                     isDark: isDark,
                     hasTint: hasTint,
                     fillAlpha: alpha,
+                    reduceBrightness: reduceBrightness,
+                    tintLevel: tintLevel,
                   ),
                 ),
               ),
@@ -303,12 +346,14 @@ class _GlassPressable extends StatefulWidget {
     required this.child,
     this.semanticLabel,
     required this.enabled,
+    required this.borderRadius,
   });
 
   final VoidCallback? onTap;
   final Widget child;
   final String? semanticLabel;
   final bool enabled;
+  final BorderRadius borderRadius;
 
   @override
   State<_GlassPressable> createState() => _GlassPressableState();
@@ -331,9 +376,16 @@ class _GlassPressableState extends State<_GlassPressable> {
 
   @override
   Widget build(BuildContext context) {
+    final isIos26 = KitTheme.of(context).themeStyle == ThemeStyle.ios26;
     final allowsTransform = motionAllowsTransform(context);
-    final scale = _pressed && allowsTransform ? 0.96 : 1.0;
-    final dim = _pressed ? 0.88 : 1.0;
+    // iOS 26.4「减少明亮效果」与系统减动效下，按压不再产生亮度闪动/缩放。
+    final quietPress = reduceBrightnessOf(context) || motionDisabled(context);
+    final scale = _pressed && allowsTransform && !quietPress
+        ? (isIos26 ? 0.97 : 0.96)
+        : 1.0;
+    // HIG「Meet Liquid Glass」：玻璃通过折射/透射变化响应交互，不是整体 alpha 变淡；
+    // iOS 26 下按压只做跟手轻缩放，光学完整性由材质自身的高光维持。
+    final dim = !isIos26 && _pressed && !quietPress ? 0.94 : 1.0;
 
     return Semantics(
       button: true,
@@ -363,20 +415,26 @@ class _GlassPressableState extends State<_GlassPressable> {
           onTapCancel: _canTap ? () => _setPressed(false) : null,
           child: AnimatedScale(
             scale: scale,
-            duration: motionDuration(
+            duration: ios26MotionDuration(
               context,
-              const Duration(milliseconds: 200),
+              Ios26Motion.press,
+              fallback: const Duration(milliseconds: 200),
             ),
-            curve: motionCurve(context, Curves.easeOutCubic),
+            curve: ios26Spring(
+              context,
+              Curves.easeOutCubic,
+              spring: Ios26Motion.interactive,
+            ),
             child: AnimatedOpacity(
               opacity: dim,
-              duration: motionDuration(
+              duration: ios26MotionDuration(
                 context,
-                const Duration(milliseconds: 120),
+                Ios26Motion.press,
+                fallback: const Duration(milliseconds: 120),
               ),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: widget.borderRadius,
                   border: _focused
                       ? Border.all(
                           color: KitTheme.of(context).colorScheme.primary,
@@ -384,7 +442,15 @@ class _GlassPressableState extends State<_GlassPressable> {
                         )
                       : null,
                 ),
-                child: widget.child,
+                // HIG Buttons / Accessibility：可点击控件至少 44×44pt 热区，
+                // 视觉胶囊可以更小，但外层必须保底，避免小玻璃钮误触。
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 44,
+                  ),
+                  child: widget.child,
+                ),
               ),
             ),
           ),
@@ -394,7 +460,8 @@ class _GlassPressableState extends State<_GlassPressable> {
   }
 }
 
-/// 1pt 镜面折射细边 —— 边缘干净细亮弧 + 底部透镜聚光，内部无老式白色渐变。
+/// 镜面折射边 —— iOS 27 加深的边缘效果 + 更明亮的镜面高光 + 底部透镜聚光，
+/// 内部仍无老式白色渐变；「减少明亮效果」开启时收敛高光。
 class _GlassRimPainter extends CustomPainter {
   const _GlassRimPainter({
     required this.borderRadius,
@@ -402,6 +469,8 @@ class _GlassRimPainter extends CustomPainter {
     required this.hasTint,
     this.fillAlpha = 0.54,
     this.highContrastBorder = false,
+    this.reduceBrightness = false,
+    this.tintLevel = LiquidGlassTintLevel.regular,
   });
 
   final BorderRadius borderRadius;
@@ -409,6 +478,8 @@ class _GlassRimPainter extends CustomPainter {
   final bool hasTint;
   final double fillAlpha;
   final bool highContrastBorder;
+  final bool reduceBrightness;
+  final LiquidGlassTintLevel tintLevel;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -427,16 +498,23 @@ class _GlassRimPainter extends CustomPainter {
       return;
     }
 
+    // iOS 27：加深外缘，让玻璃在复杂内容上仍有明确的视觉分离。
     final outerHairline = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.7
+      ..strokeWidth = 0.9
       ..color = hasTint
-          ? Colors.white.withValues(alpha: isDark ? 0.14 : 0.24)
-          : Colors.black.withValues(alpha: isDark ? 0.24 : 0.10);
-    canvas.drawRRect(outerRrect.deflate(0.35), outerHairline);
+          ? Colors.white.withValues(alpha: isDark ? 0.20 : 0.32)
+          : Colors.black.withValues(alpha: isDark ? 0.34 : 0.17);
+    canvas.drawRRect(outerRrect.deflate(0.45), outerHairline);
 
     final inner = borderRadius.toRRect(rect).deflate(0.85);
-    final peak = hasTint ? (isDark ? 0.46 : 0.68) : (isDark ? 0.26 : 0.80);
+    // iOS 27：镜面高光更明亮；完全着色档略收敛，减少明亮效果时大幅压低。
+    final brightnessFactor = reduceBrightness
+        ? 0.45
+        : (tintLevel == LiquidGlassTintLevel.tinted ? 0.88 : 1.0);
+    final peak =
+        (hasTint ? (isDark ? 0.56 : 0.80) : (isDark ? 0.34 : 0.92)) *
+        brightnessFactor;
     final rim = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2
@@ -449,7 +527,7 @@ class _GlassRimPainter extends CustomPainter {
           Colors.white.withValues(alpha: peak),
           Colors.white.withValues(alpha: peak * 0.42),
           Colors.white.withValues(alpha: peak * 0.24),
-          Colors.white.withValues(alpha: peak * 0.66),
+          Colors.white.withValues(alpha: peak * 0.72),
           Colors.white.withValues(alpha: peak * 0.32),
           Colors.white.withValues(alpha: peak * 0.45),
         ],
@@ -457,9 +535,26 @@ class _GlassRimPainter extends CustomPainter {
       ).createShader(rect);
     canvas.drawRRect(inner, rim);
 
-    final innerGlowAlpha = hasTint
-        ? (isDark ? 0.10 : 0.20)
-        : (isDark ? 0.06 : 0.24);
+    // 底部加深暗边（iOS 27 层次感），只在非减少明亮效果时绘制。
+    if (!reduceBrightness) {
+      final depth = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.transparent,
+            Colors.black.withValues(alpha: isDark ? 0.28 : 0.12),
+          ],
+          stops: const [0.45, 1],
+        ).createShader(rect);
+      canvas.drawRRect(inner.deflate(0.6), depth);
+    }
+
+    final innerGlowAlpha =
+        (hasTint ? (isDark ? 0.12 : 0.24) : (isDark ? 0.08 : 0.28)) *
+        brightnessFactor;
     final innerGlow = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 5.0
@@ -506,7 +601,9 @@ class _GlassRimPainter extends CustomPainter {
       oldDelegate.isDark != isDark ||
       oldDelegate.hasTint != hasTint ||
       oldDelegate.fillAlpha != fillAlpha ||
-      oldDelegate.highContrastBorder != highContrastBorder;
+      oldDelegate.highContrastBorder != highContrastBorder ||
+      oldDelegate.reduceBrightness != reduceBrightness ||
+      oldDelegate.tintLevel != tintLevel;
 }
 
 /// iOS 26 底层背景画布。

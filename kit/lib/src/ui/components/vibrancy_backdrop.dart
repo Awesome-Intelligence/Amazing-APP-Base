@@ -2,6 +2,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../settings/theme_enums.dart';
 import '../../theme/kit_theme.dart';
 import '../../theme/theme_tokens.dart';
 
@@ -43,6 +44,19 @@ class VibrancyBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
+    // 降低透明度 / 高对比开启时不挂 BackdropFilter，回退到高不透明实色底。
+    if (reduceTransparencyOf(context)) {
+      return Stack(
+        children: [
+          Positioned.fill(
+            child: ColoredBox(
+              color: tokens.extras.background.withValues(alpha: 0.96),
+            ),
+          ),
+          child,
+        ],
+      );
+    }
     return Stack(
       children: [
         Positioned.fill(child: wallpaper ?? _Wallpaper(tokens: tokens)),
@@ -69,16 +83,25 @@ class _Wallpaper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = tokens.colorScheme;
+    // iOS 26/27 底层保持干净的系统分组灰底 + 中性柔光，不让彩色容器色污染玻璃折射。
+    final isIos26 = tokens.themeStyle == ThemeStyle.ios26;
+    final colors = isIos26
+        ? [
+            tokens.extras.background,
+            scheme.surfaceContainerLow,
+            tokens.extras.background,
+          ]
+        : [
+            scheme.primaryContainer,
+            scheme.secondaryContainer,
+            scheme.tertiaryContainer,
+          ];
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            scheme.primaryContainer,
-            scheme.secondaryContainer,
-            scheme.tertiaryContainer,
-          ],
+          colors: colors,
         ),
       ),
       child: Stack(
@@ -87,7 +110,9 @@ class _Wallpaper extends StatelessWidget {
             top: -80,
             left: -60,
             child: _Blob(
-              color: scheme.primary.withValues(alpha: 0.35),
+              color: (isIos26 ? scheme.onSurface : scheme.primary).withValues(
+                alpha: isIos26 ? 0.06 : 0.35,
+              ),
               size: 280,
             ),
           ),
@@ -95,7 +120,9 @@ class _Wallpaper extends StatelessWidget {
             bottom: -100,
             right: -40,
             child: _Blob(
-              color: scheme.tertiary.withValues(alpha: 0.3),
+              color: (isIos26 ? scheme.onSurface : scheme.tertiary).withValues(
+                alpha: isIos26 ? 0.05 : 0.3,
+              ),
               size: 320,
             ),
           ),

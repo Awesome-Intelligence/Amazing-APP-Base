@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
 import '../../settings/theme_enums.dart';
+import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import 'buttons.dart';
 import 'dialog_shell.dart';
@@ -115,18 +116,20 @@ class UpdateDialog extends StatelessWidget {
       ),
       children: [
         // 顶部图标块：和删除确认同一套形制，只是换成下载语义
-        Container(
-          width: ios26 ? 52 : 64,
-          height: ios26 ? 52 : 64,
-          decoration: BoxDecoration(
-            color: tokens.colorScheme.primaryContainer,
-            borderRadius: tokens.shapes.large,
-          ),
-          alignment: Alignment.center,
-          child: Icon(
-            Icons.download_outlined,
-            size: ios26 ? 26 : 30,
-            color: tokens.colorScheme.onPrimaryContainer,
+        ExcludeSemantics(
+          child: Container(
+            width: ios26 ? 52 : 64,
+            height: ios26 ? 52 : 64,
+            decoration: BoxDecoration(
+              color: tokens.colorScheme.primaryContainer,
+              borderRadius: ios26 ? tokens.shapes.medium : tokens.shapes.large,
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              themedIcon(context, Icons.download_outlined),
+              size: ios26 ? 26 : 30,
+              color: tokens.colorScheme.onPrimaryContainer,
+            ),
           ),
         ),
         SizedBox(height: themedSpace(context, ios26 ? 12 : 16)),

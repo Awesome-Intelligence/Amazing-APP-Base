@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../settings/theme_enums.dart';
+import '../../theme/ios26_colors.dart';
 import '../../theme/kit_theme.dart';
+import '../../theme/motion.dart';
 import 'liquid_glass.dart';
 
 /// 弹窗外壳 —— 非 iOS 26 用 `tokens.shapes.extraLarge` 圆角、surface 底、0 阴影；
@@ -26,8 +28,12 @@ Widget kitDialogShell(BuildContext context, Widget child) {
     return Align(
       alignment: Alignment.center,
       child: AnimatedPadding(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOutCubic,
+        duration: ios26MotionDuration(
+          context,
+          Ios26Motion.standard,
+          fallback: const Duration(milliseconds: 200),
+        ),
+        curve: motionCurve(context, Curves.easeOutCubic),
         padding: EdgeInsets.fromLTRB(32, 32, 32, 32 + media.viewInsets.bottom),
         child: SizedBox(
           width: cardWidth,
@@ -36,10 +42,15 @@ Widget kitDialogShell(BuildContext context, Widget child) {
             child: LiquidGlass(
               borderRadius: tokens.shapes.extraLarge,
               blurSigma: 40,
-              tint: tokens.isDark
-                  ? const Color(0xFF242427)
-                  : const Color(0xFFF4F4F7),
-              tintOpacity: tokens.isDark ? 0.84 : 0.86,
+              // HIG Dark Mode：弹窗/表单使用「提升色」（比基础背景更亮）以表达层级；
+              // 增强对比度换更高区分度的表面并收敛透明度。
+              tint: Ios26Colors.elevatedSurface(
+                isDark: tokens.isDark,
+                highContrast: ios26HighContrastOf(context),
+              ),
+              tintOpacity: ios26HighContrastOf(context)
+                  ? 0.96
+                  : (tokens.isDark ? 0.84 : 0.86),
               shadow: true,
               // 小屏或键盘弹起时允许整体滚动，避免内容溢出或按钮被键盘盖住。
               child: ConstrainedBox(

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../brief/today_brief.dart';
 import '../../i18n/kit_strings.dart';
+import '../../settings/theme_enums.dart';
 import '../../i18n/kit_strings_extra.dart';
 import '../../theme/kit_theme.dart';
 import '../format/brief_text.dart';
@@ -100,6 +101,22 @@ class _BriefRow extends StatelessWidget {
     );
 
     if (onTap == null) return row;
-    return InkWell(onTap: onTap, borderRadius: tokens.shapes.small, child: row);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: tokens.shapes.small,
+      highlightColor: tokens.themeStyle == ThemeStyle.ios26
+          ? ios26PressHighlightColor(context)
+          : null,
+      splashColor: tokens.themeStyle == ThemeStyle.ios26
+          ? Colors.transparent
+          : null,
+      child: ConstrainedBox(
+        // HIG Buttons：可点列表行触控热区至少 44pt 高。
+        constraints: BoxConstraints(
+          minHeight: tokens.themeStyle == ThemeStyle.ios26 ? 44 : 36,
+        ),
+        child: Center(child: row),
+      ),
+    );
   }
 }

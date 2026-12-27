@@ -1,9 +1,26 @@
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show ColorScheme;
+import 'package:material_ui/material_ui.dart' show ColorScheme, Colors;
 
 import '../settings/theme_enums.dart' show ThemeStyle;
+import 'ios26_colors.dart' show Ios26Colors;
 import 'kit_shapes.dart';
 import 'theme_tokens.dart';
+
+/// iOS 27「Liquid Glass 外观」滑块（超透明 ↔ 完全着色）的材质档位。
+///
+/// 系统设置里的滑块让用户自行在极致通透与完全着色之间选择；App 读取该偏好后
+/// 传给 [KitTheme.glassTintLevel]（或 [AppTheme.glassTintLevel] / [KitApp.glassTintLevel]），
+/// 所有玻璃组件便统一按档位调整漫射与染色强度，无需逐个设置。
+enum LiquidGlassTintLevel {
+  /// 极致通透：更低的底色不透明度、更轻的漫射，适合壁纸/照片背景。
+  clear,
+
+  /// 系统默认均衡档（与 iOS 26/27 标准控件一致）。
+  regular,
+
+  /// 完全着色：更高不透明度与漫射，文字与符号在复杂内容上最易读。
+  tinted,
+}
 
 /// 主题作用域 —— 把 [ThemeTokens] 注入 widget 树。
 ///
@@ -18,6 +35,8 @@ class KitTheme extends InheritedWidget {
     required this.tokens,
     this.reducedMotion = false,
     this.reduceTransparency = false,
+    this.reduceBrightness = false,
+    this.glassTintLevel = LiquidGlassTintLevel.regular,
     required super.child,
   });
 
@@ -34,6 +53,13 @@ class KitTheme extends InheritedWidget {
   /// `UIAccessibilityIsReduceTransparencyEnabled()` 后传到这里（也可经 `MediaQuery`
   /// 注入自定义数据或直接用 `LiquidGlass.reduceTransparency` 覆盖）。
   final bool reduceTransparency;
+
+  /// 系统是否开启了「减少明亮效果」（Reduce Brightness，iOS 26.4+）。
+  /// 开启后玻璃按钮按压不再闪亮/变暗，镜面高光也相应收敛。
+  final bool reduceBrightness;
+
+  /// 对应 iOS 27「设置 → 显示与亮度 → Liquid Glass」的透明度滑块档位。
+  final LiquidGlassTintLevel glassTintLevel;
 
   /// 取当前 tokens。没有作用域时回落到通用 M3 浅色，保证预览/单测不炸。
   static ThemeTokens of(BuildContext context) {
@@ -58,21 +84,49 @@ class KitTheme extends InheritedWidget {
           ?.reduceTransparency ??
       false;
 
+  static bool reduceBrightnessOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<KitTheme>()
+          ?.reduceBrightness ??
+      false;
+
+  static LiquidGlassTintLevel glassTintLevelOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<KitTheme>()?.glassTintLevel ??
+      LiquidGlassTintLevel.regular;
+
   @override
   bool updateShouldNotify(KitTheme oldWidget) =>
       tokens != oldWidget.tokens ||
       reducedMotion != oldWidget.reducedMotion ||
-      reduceTransparency != oldWidget.reduceTransparency;
+      reduceTransparency != oldWidget.reduceTransparency ||
+      reduceBrightness != oldWidget.reduceBrightness ||
+      glassTintLevel != oldWidget.glassTintLevel;
 }
 
 /// 系统是否开启「增强对比度」（Increase Contrast）。无 `MediaQuery` 祖先时返回 false。
 bool highContrastOf(BuildContext context) =>
     MediaQuery.maybeOf(context)?.highContrast ?? false;
 
+/// iOS 26 是否处于增强对比度：色板 tokens 或 `MediaQuery` 任一为真。
+///
+/// 这样即使宿主只注入了 `ios26ThemeTokens(..., highContrast: true)` 而未套
+/// `MediaQuery(highContrast: true)`，组件仍能解析到正确的四态系统色。
+bool ios26HighContrastOf(BuildContext context) =>
+    KitTheme.of(context).highContrast || highContrastOf(context);
+
 /// 玻璃/材质是否应走高不透明度的低透明回退：
 /// 「降低透明度」开启，或「增强对比度」开启（HIG：增强对比度下玻璃需要更实的底色与清晰描边）。
 bool reduceTransparencyOf(BuildContext context) =>
     KitTheme.reduceTransparencyOf(context) || highContrastOf(context);
+
+/// 是否收敛亮光闪烁（iOS 26.4「减少明亮效果」）：
+/// 显式开启，或「增强对比度」开启时同样避免按压亮度跳变。
+bool reduceBrightnessOf(BuildContext context) =>
+    KitTheme.reduceBrightnessOf(context) || highContrastOf(context);
+
+/// 取当前 Liquid Glass 着色档位（iOS 27 透明度滑块）。
+LiquidGlassTintLevel glassTintLevelOf(BuildContext context) =>
+    KitTheme.glassTintLevelOf(context);
 
 /// 主题化圆角：组件只传「这处该用多大半径」，风格由主题决定。
 ///
@@ -132,16 +186,36 @@ BorderRadius themedConcentricRadius(
   return BorderRadius.circular(r);
 }
 
+/// iOS 26 系统按压高亮色。
+///
+/// HIG 要求自定义控件始终有按压状态，同时 iOS 26 内容层关闭 Material 水波纹、
+/// 改系统按压高亮；[prominent] 用于强调色实心按钮（如 alert 主按钮），
+/// 在 iOS 26.4「减少明亮效果」或增强对比度开启时收敛为中性高亮，不再闪亮。
+Color ios26PressHighlightColor(BuildContext context, {bool prominent = false}) {
+  final tokens = KitTheme.of(context);
+  if (prominent) {
+    if (reduceBrightnessOf(context)) {
+      return Colors.black.withValues(alpha: tokens.isDark ? 0.18 : 0.10);
+    }
+    return Colors.white.withValues(alpha: 0.18);
+  }
+  return tokens.colorScheme.onSurface.withValues(
+    alpha: tokens.isDark ? 0.14 : 0.08,
+  );
+}
+
 /// 文字级强调蓝：浅色下小字号（<17pt 或常规字重）用加深蓝保证 ≥4.5:1，
 /// 大字号/图标/深色模式用系统蓝。
 Color themedAccentTextColor(BuildContext context, {bool smallText = true}) {
   final tokens = KitTheme.of(context);
-  if (tokens.themeStyle == ThemeStyle.ios26 &&
-      !tokens.isDark &&
-      smallText &&
-      !highContrastOf(context)) {
-    return const Color(0xFF0062CE);
+  if (tokens.themeStyle != ThemeStyle.ios26) return tokens.colorScheme.primary;
+  if (ios26HighContrastOf(context)) {
+    return Ios26Colors.selectedBlue(
+      isDark: tokens.isDark,
+      highContrast: true,
+    );
   }
+  if (!tokens.isDark && smallText) return Ios26Colors.blueTextLight;
   return tokens.colorScheme.primary;
 }
 

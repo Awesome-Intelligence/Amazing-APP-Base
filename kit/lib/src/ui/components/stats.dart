@@ -45,7 +45,12 @@ class StatItem extends StatelessWidget {
       constraints: BoxConstraints(minHeight: ios26 ? 56 : 48),
       child: Row(
         children: [
-          Icon(themedIcon(context, icon), size: ios26 ? 18 : 16, color: color),
+          if (ios26)
+            ExcludeSemantics(
+              child: Icon(themedIcon(context, icon), size: 18, color: color),
+            )
+          else
+            Icon(themedIcon(context, icon), size: 16, color: color),
           SizedBox(width: themedSpace(context, 8)),
           Expanded(
             child: Column(
@@ -94,7 +99,7 @@ class StatsCard extends StatelessWidget {
 
     return Material(
       color: tokens.themeStyle == ThemeStyle.ios26
-          ? tokens.extras.background
+          ? tokens.colorScheme.surface
           : tokens.extras.surfaceVariant,
       borderRadius: tokens.shapes.medium,
       clipBehavior: Clip.antiAlias,

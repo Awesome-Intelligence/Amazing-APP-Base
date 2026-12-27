@@ -87,6 +87,240 @@ abstract final class Ios26Colors {
   /// Increase Contrast 下的强调蓝（浅底深饱和、深底高亮蓝）。
   static const Color blueHighContrastLight = Color(0xFF0040DD);
   static const Color blueHighContrastDark = Color(0xFF5EB0FF);
+
+  // ── HIG「Color → iOS/iPadOS」分组背景三级 ───────────────────
+  // systemGroupedBackground / secondarySystemGroupedBackground /
+  // tertiarySystemGroupedBackground：一级整体视图、二级分组卡、三级嵌套分组。
+  static const Color groupedBackgroundLight = Color(0xFFF2F2F7);
+  static const Color secondaryGroupedBackgroundLight = Color(0xFFFFFFFF);
+  static const Color tertiaryGroupedBackgroundLight = Color(0xFFFFFFFF);
+
+  static const Color groupedBackgroundDark = Color(0xFF000000);
+  static const Color secondaryGroupedBackgroundDark = Color(0xFF1C1C1E);
+  static const Color tertiaryGroupedBackgroundDark = Color(0xFF2C2C2E);
+
+  // ── 前景语义（label / secondaryLabel / tertiaryLabel / quaternaryLabel / link） ──
+  // 使用与 Ios26Colors 既有标签一致的合成实色近似（rgba 叠在对应底上）。
+  static const Color tertiaryLabelLight = Color(0xFFC4C4C7);
+  static const Color quaternaryLabelLight = Color(0xFFDCDCDD);
+  static const Color placeholderTextLight = tertiaryLabelLight;
+  static const Color opaqueSeparatorLight = Color(0xFFC6C6C8);
+  static const Color linkLight = Color(0xFF007AFF);
+  static const Color linkHighContrastLight = blueHighContrastLight;
+
+  static const Color tertiaryLabelDark = Color(0xFF5A5A5F);
+  static const Color quaternaryLabelDark = Color(0xFF414145);
+  static const Color placeholderTextDark = tertiaryLabelDark;
+  static const Color opaqueSeparatorDark = Color(0xFF38383A);
+  static const Color linkDark = Color(0xFF0A84FF);
+  static const Color linkHighContrastDark = blueHighContrastDark;
+
+  // ── 系统色「增强对比度（Increase Contrast）」变体（Apple 官方色值） ──
+  // HIG「Color」要求每个自定义/系统色都提供浅、深及各自的高对比变体，
+  // 增强对比度开启时视觉区分度显著提高；用于图标徽章、状态色与破坏性文字。
+  static const Color greenHighContrastLight = Color(0xFF248A3D);
+  static const Color greenHighContrastDark = Color(0xFF30DB5B);
+  static const Color orangeHighContrastLight = Color(0xFFC93400);
+  static const Color orangeHighContrastDark = Color(0xFFFFB340);
+  static const Color yellowHighContrastLight = Color(0xFFB25000);
+  static const Color yellowHighContrastDark = Color(0xFFFFD426);
+  static const Color indigoHighContrastLight = Color(0xFF3634A3);
+  static const Color indigoHighContrastDark = Color(0xFF7D7AFF);
+  static const Color pinkHighContrastLight = Color(0xFFD30F45);
+  static const Color pinkHighContrastDark = Color(0xFFFF6482);
+  static const Color purpleHighContrastLight = Color(0xFF8944AB);
+  static const Color purpleHighContrastDark = Color(0xFFDA8FFF);
+  static const Color redHighContrastLight = Color(0xFFD70015);
+  static const Color redHighContrastDark = Color(0xFFFF6961);
+  static const Color tealHighContrastLight = Color(0xFF008299);
+  static const Color tealHighContrastDark = Color(0xFF70D7FF);
+  static const Color mintHighContrastLight = Color(0xFF008080);
+  static const Color mintHighContrastDark = Color(0xFF5EE7E0);
+  static const Color cyanHighContrastLight = Color(0xFF006A9F);
+  static const Color cyanHighContrastDark = Color(0xFF5AC8FA);
+
+  /// 系统棕（Apple 12 色之一，补齐以覆盖完整系统色家族）。
+  static const Color brownLight = Color(0xFFA2845E);
+  static const Color brownDark = Color(0xFFAC8E68);
+  static const Color brownHighContrastLight = Color(0xFF725A3D);
+  static const Color brownHighContrastDark = Color(0xFFD5B799);
+
+  static const Color grayHighContrastLight = Color(0xFF6C6C70);
+  static const Color grayHighContrastDark = Color(0xFFAEAEB2);
+  static const Color gray2HighContrastDark = Color(0xFF8E8E93);
+
+  // ── 四态语义解析（浅/深 × 默认/增强对比度） ──────────────────
+
+  /// 破坏性文字/符号（HIG Accessibility：≤17pt 文字 ≥4.5:1）。
+  static Color destructiveText({
+    required bool isDark,
+    bool highContrast = false,
+  }) {
+    if (highContrast) {
+      return isDark ? redHighContrastDark : Color(0xFFB0000E);
+    }
+    return isDark ? redTextDark : redTextLight;
+  }
+
+  /// 系统 alert 的中性按钮胶囊 / 二级填充（与白卡、文字色均有足够区分）。
+  static Color neutralCapsule({
+    required bool isDark,
+    bool highContrast = false,
+  }) {
+    if (highContrast) {
+      return isDark ? gray5Dark : gray4Light;
+    }
+    return isDark ? Color(0xFF3A3A3E) : gray5Light;
+  }
+
+  /// 弹窗/浮层在深色模式下的「提升色」表面（HIG Dark Mode：base ↔ elevated）。
+  static Color elevatedSurface({
+    required bool isDark,
+    bool highContrast = false,
+  }) {
+    if (isDark) {
+      return highContrast ? gray3Dark : gray5Dark;
+    }
+    return highContrast ? gray5Light : Color(0xFFF4F4F7);
+  }
+
+  /// 成功态强调色（非文字图标 ≥3:1、小字 ≥4.5:1）。
+  static Color successAccent({
+    required bool isDark,
+    bool highContrast = false,
+  }) {
+    if (highContrast) {
+      return isDark ? greenHighContrastDark : Color(0xFF14662A);
+    }
+    return isDark ? greenDark : Color(0xFF1E7A34);
+  }
+
+  /// 警告态强调色（非文字图标 ≥3:1、小字 ≥4.5:1）。
+  static Color warningAccent({
+    required bool isDark,
+    bool highContrast = false,
+  }) {
+    if (highContrast) {
+      return isDark ? orangeHighContrastDark : Color(0xFF7A4500);
+    }
+    return isDark ? orangeDark : Color(0xFFB25000);
+  }
+
+  /// 选中态/强调蓝（文字与小图标均需达标）。
+  static Color selectedBlue({
+    required bool isDark,
+    bool highContrast = false,
+  }) {
+    if (highContrast) {
+      return isDark ? blueHighContrastDark : Color(0xFF0040DD);
+    }
+    return isDark ? blueDark : blueLight;
+  }
+
+  /// 角标红底（浅色保持系统红 `#FF3B30`，深色与增强对比度切换对应变体）。
+  static Color badgeRed({required bool isDark, bool highContrast = false}) {
+    if (highContrast) return isDark ? redHighContrastDark : redHighContrastLight;
+    return isDark ? redDark : redLight;
+  }
+
+  /// 角标数字色：默认跟随系统红底白字；增强对比度下保证小字 ≥4.5:1
+  /// （浅底 `#D70015` + 白字 5.38:1，深底 `#FF6961` + 深字 7.45:1）。
+  static Color badgeForeground({
+    required bool isDark,
+    bool highContrast = false,
+  }) {
+    if (highContrast && isDark) return const Color(0xFF2B0002);
+    return const Color(0xFFFFFFFF);
+  }
+
+  /// 系统色四态解析（浅/深 × 默认/增强对比度）。
+  ///
+  /// HIG「Color」禁止硬编码系统色值，并要求每个语义色提供浅、深与各自的高对比变体。
+  /// 浅色默认中，原系统色对白卡不足 3:1 的色相（绿/橙/青/黄/薄荷/灰2…）采用
+  /// Apple 的同色系 Accessible 加深色，满足「非文本图标 ≥3:1」；
+  /// 增强对比度则在此基础上进一步拉开区分度。
+  static Color adaptive(
+    Ios26SystemHue hue, {
+    required bool isDark,
+    bool highContrast = false,
+  }) {
+    return switch ((hue, isDark, highContrast)) {
+      (Ios26SystemHue.blue, false, false) => blueLight,
+      (Ios26SystemHue.blue, false, true) => blueHighContrastLight,
+      (Ios26SystemHue.blue, true, false) => blueDark,
+      (Ios26SystemHue.blue, true, true) => blueHighContrastDark,
+      (Ios26SystemHue.green, false, false) => greenHighContrastLight,
+      (Ios26SystemHue.green, false, true) => Color(0xFF1E7A34),
+      (Ios26SystemHue.green, true, false) => greenDark,
+      (Ios26SystemHue.green, true, true) => greenHighContrastDark,
+      (Ios26SystemHue.orange, false, false) => orangeHighContrastLight,
+      (Ios26SystemHue.orange, false, true) => Color(0xFFA84200),
+      (Ios26SystemHue.orange, true, false) => orangeDark,
+      (Ios26SystemHue.orange, true, true) => orangeHighContrastDark,
+      (Ios26SystemHue.yellow, false, false) => Color(0xFFA67C00),
+      (Ios26SystemHue.yellow, false, true) => yellowHighContrastLight,
+      (Ios26SystemHue.yellow, true, false) => yellowDark,
+      (Ios26SystemHue.yellow, true, true) => yellowHighContrastDark,
+      (Ios26SystemHue.indigo, false, false) => indigoLight,
+      (Ios26SystemHue.indigo, false, true) => indigoHighContrastLight,
+      (Ios26SystemHue.indigo, true, false) => indigoDark,
+      (Ios26SystemHue.indigo, true, true) => indigoHighContrastDark,
+      (Ios26SystemHue.pink, false, false) => pinkLight,
+      (Ios26SystemHue.pink, false, true) => pinkHighContrastLight,
+      (Ios26SystemHue.pink, true, false) => pinkDark,
+      (Ios26SystemHue.pink, true, true) => pinkHighContrastDark,
+      (Ios26SystemHue.purple, false, false) => purpleLight,
+      (Ios26SystemHue.purple, false, true) => purpleHighContrastLight,
+      (Ios26SystemHue.purple, true, false) => purpleDark,
+      (Ios26SystemHue.purple, true, true) => purpleHighContrastDark,
+      (Ios26SystemHue.red, false, false) => redLight,
+      (Ios26SystemHue.red, false, true) => redHighContrastLight,
+      (Ios26SystemHue.red, true, false) => redDark,
+      (Ios26SystemHue.red, true, true) => redHighContrastDark,
+      (Ios26SystemHue.teal, false, false) => tealHighContrastLight,
+      (Ios26SystemHue.teal, false, true) => Color(0xFF006E82),
+      (Ios26SystemHue.teal, true, false) => tealDark,
+      (Ios26SystemHue.teal, true, true) => tealHighContrastDark,
+      (Ios26SystemHue.mint, false, false) => mintHighContrastLight,
+      (Ios26SystemHue.mint, false, true) => Color(0xFF006B6B),
+      (Ios26SystemHue.mint, true, false) => mintDark,
+      (Ios26SystemHue.mint, true, true) => mintHighContrastDark,
+      (Ios26SystemHue.cyan, false, false) => cyanHighContrastLight,
+      (Ios26SystemHue.cyan, false, true) => Color(0xFF005886),
+      (Ios26SystemHue.cyan, true, false) => cyanDark,
+      (Ios26SystemHue.cyan, true, true) => cyanHighContrastDark,
+      (Ios26SystemHue.brown, false, false) => brownHighContrastLight,
+      (Ios26SystemHue.brown, false, true) => Color(0xFF5C472F),
+      (Ios26SystemHue.brown, true, false) => brownDark,
+      (Ios26SystemHue.brown, true, true) => brownHighContrastDark,
+      (Ios26SystemHue.gray, false, false) => grayHighContrastLight,
+      (Ios26SystemHue.gray, false, true) => Color(0xFF5C5C61),
+      (Ios26SystemHue.gray, true, false) => grayLight,
+      (Ios26SystemHue.gray, true, true) => grayHighContrastDark,
+      (Ios26SystemHue.gray2, false, false) => grayHighContrastLight,
+      (Ios26SystemHue.gray2, false, true) => Color(0xFF5C5C61),
+      (Ios26SystemHue.gray2, true, false) => gray2HighContrastDark,
+      (Ios26SystemHue.gray2, true, true) => grayHighContrastDark,
+    };
+  }
+}
+
+/// Apple 12 个系统色 + 灰阶，供四态语义解析使用。
+enum Ios26SystemHue {
+  blue,
+  green,
+  orange,
+  yellow,
+  indigo,
+  pink,
+  purple,
+  red,
+  teal,
+  mint,
+  cyan,
+  brown,
+  gray,
+  gray2,
 }
 
 const ColorScheme ios26LightColorScheme = ColorScheme(
@@ -205,22 +439,44 @@ const ExtendedColors ios26DarkExtended = ExtendedColors(
   star: Color(0xFFFFD60A),
 );
 
+/// 标签文字色（浅/深 × 默认/增强对比度四态）。
+///
+/// 值按「12%/20% 同色系淡胶囊底上的文字」实测校准，四态均 ≥4.5:1
+/// （HIG Accessibility：≤17pt 文字最低 4.5:1）。
 const Map<String, Color> ios26LightTagColors = <String, Color>{
-  'neutral': Color(0xFF6C6C70),
-  'rose': Color(0xFFD70015),
+  'neutral': Color(0xFF5C5C61),
+  'rose': Color(0xFFC90015),
   'sage': Color(0xFF1E7A34),
   'mauve': Color(0xFF8944AB),
-  'clay': Color(0xFFC7740A),
-  'slate': Color(0xFF0071E3),
+  'clay': Color(0xFF9A5700),
+  'slate': Color(0xFF0062CE),
 };
 
 const Map<String, Color> ios26DarkTagColors = <String, Color>{
   'neutral': Color(0xFFAEAEB2),
-  'rose': Color(0xFFFF6961),
+  'rose': Color(0xFFFF7D74),
   'sage': Color(0xFF30D158),
-  'mauve': Color(0xFFBF5AF2),
+  'mauve': Color(0xFFD48BFF),
   'clay': Color(0xFFFF9F0A),
   'slate': Color(0xFF64D2FF),
+};
+
+const Map<String, Color> ios26LightHighContrastTagColors = <String, Color>{
+  'neutral': Color(0xFF3F3F44),
+  'rose': Color(0xFFB0000E),
+  'sage': Color(0xFF14662A),
+  'mauve': Color(0xFF6E2A91),
+  'clay': Color(0xFF7A4500),
+  'slate': Color(0xFF0040DD),
+};
+
+const Map<String, Color> ios26DarkHighContrastTagColors = <String, Color>{
+  'neutral': Color(0xFFE5E5EA),
+  'rose': Color(0xFFFFA69F),
+  'sage': Color(0xFF4BE075),
+  'mauve': Color(0xFFE2B3FF),
+  'clay': Color(0xFFFFC46B),
+  'slate': Color(0xFF8FD9FF),
 };
 
 // ── Increase Contrast（系统「增强对比度」）色板 ─────────────────

@@ -216,7 +216,7 @@ class AnswerChip extends StatelessWidget {
           style: tokens.textTheme.bodySmall?.copyWith(
             fontSize: 14,
             fontWeight: FontWeight.w500,
-            color: tokens.colorScheme.primary,
+            color: themedAccentTextColor(context, smallText: true),
           ),
         ),
       );
@@ -731,8 +731,8 @@ class _Ios26FilledPill extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           customBorder: const StadiumBorder(),
-          highlightColor: KitTheme.of(context).colorScheme.primary
-              .withValues(alpha: 0.14),
+          highlightColor: ios26PressHighlightColor(context),
+          splashColor: Colors.transparent,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
             child: Align(

@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoActivityIndicator;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kit/kit.dart' show AppLanguage, AppSettings, ThemeStyle;
@@ -296,7 +297,7 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(CupertinoActivityIndicator), findsOneWidget);
       expect(find.text(zh.save), findsNothing);
       await tester.tap(find.byType(LiquidGlass));
       expect(saves, 1, reason: 'loading 中点击不得重复触发');

@@ -50,6 +50,15 @@ class AppCard extends StatelessWidget {
           : InkWell(
               onTap: onTap,
               borderRadius: tokens.shapes.medium,
+              // iOS 26 关闭水波纹，改系统按压高亮（HIG 可点内容需有反馈）。
+              highlightColor: tokens.themeStyle == ThemeStyle.ios26
+                  ? tokens.colorScheme.onSurface.withValues(
+                      alpha: tokens.isDark ? 0.14 : 0.08,
+                    )
+                  : null,
+              splashColor: tokens.themeStyle == ThemeStyle.ios26
+                  ? Colors.transparent
+                  : null,
               child: content,
             ),
     );

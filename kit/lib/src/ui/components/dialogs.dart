@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoActivityIndicator;
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
@@ -292,6 +293,8 @@ class _SelectDialogState extends State<SelectDialog> {
                             selected: _pending == i,
                             child: InkWell(
                               onTap: () => setState(() => _pending = i),
+                              highlightColor: ios26PressHighlightColor(context),
+                              splashColor: Colors.transparent,
                               child: ConstrainedBox(
                                 constraints: const BoxConstraints(
                                   minHeight: 44,
@@ -670,10 +673,14 @@ class LoadingDialog extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2.5),
+                Semantics(
+                  label: KitStringsScope.of(context).loading,
+                  liveRegion: true,
+                  excludeSemantics: true,
+                  child: CupertinoActivityIndicator(
+                    radius: 11,
+                    color: tokens.colorScheme.onSurfaceVariant,
+                  ),
                 ),
                 if (message.isNotEmpty) ...[
                   const SizedBox(width: 12),

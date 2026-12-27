@@ -1,7 +1,9 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoActivityIndicator;
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
 import '../../i18n/kit_strings_extra.dart';
+import '../../settings/theme_enums.dart';
 import '../../startup/startup_failure.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
@@ -34,8 +36,11 @@ class StartupErrorScreen extends StatelessWidget {
     final tokens = KitTheme.of(context);
     final strings = KitStringsScope.of(context);
 
+    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
     return Scaffold(
-      backgroundColor: tokens.colorScheme.surface,
+      backgroundColor: ios26
+          ? tokens.extras.background
+          : tokens.colorScheme.surface,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -101,11 +106,22 @@ class StartupErrorScreen extends StatelessWidget {
                   ),
                   if (retrying) ...[
                     SizedBox(height: themedSpace(context, 16)),
-                    const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2.5),
-                    ),
+                    if (ios26)
+                      Semantics(
+                        label: strings.loading,
+                        liveRegion: true,
+                        excludeSemantics: true,
+                        child: CupertinoActivityIndicator(
+                          radius: 11,
+                          color: tokens.colorScheme.onSurfaceVariant,
+                        ),
+                      )
+                    else
+                      const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2.5),
+                      ),
                   ],
                 ],
               ),

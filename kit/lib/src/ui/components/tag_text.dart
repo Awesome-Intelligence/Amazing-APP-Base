@@ -5,6 +5,35 @@ import '../../settings/theme_enums.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 
+/// iOS 26 浅色底纹小标签文字保证 ≥4.5:1 对比度：业务标签色过浅时自动向黑/白微调，
+/// 本身达标的颜色（如 blueTextLight）保持原样。
+Color _readableTagColor(
+  Color color, {
+  required bool isDark,
+  required bool isSelected,
+}) {
+  final baseSurface = isDark ? const Color(0xFF1C1C1E) : Colors.white;
+  final bg = Color.alphaBlend(
+    color.withValues(alpha: isSelected ? 0.20 : 0.13),
+    baseSurface,
+  );
+  double luminance(Color c) => c.computeLuminance();
+  double contrast(Color a, Color b) {
+    final la = luminance(a);
+    final lb = luminance(b);
+    final hi = la > lb ? la : lb;
+    final lo = la > lb ? lb : la;
+    return (hi + 0.05) / (lo + 0.05);
+  }
+
+  var current = color;
+  final target = isDark ? Colors.white : Colors.black;
+  for (var i = 0; i < 12 && contrast(current, bg) < 4.5; i++) {
+    current = Color.lerp(current, target, 0.15)!;
+  }
+  return current;
+}
+
 /// 标签文字 —— 全局唯一的标签渲染形式，**不用胶囊底色**。
 ///
 /// 为什么不用 chip 底色：一个列表里三个标签、每个都套一层灰底，整行就被色块切碎了；
@@ -44,6 +73,11 @@ class TagText extends StatelessWidget {
     final tokens = KitTheme.of(context);
 
     if (tokens.themeStyle == ThemeStyle.ios26) {
+      final textColor = _readableTagColor(
+        color,
+        isDark: tokens.isDark,
+        isSelected: isSelected,
+      );
       final label = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -52,12 +86,12 @@ class TagText extends StatelessWidget {
             style: tokens.textTheme.labelMedium?.copyWith(
               fontSize: 12,
               fontWeight: FontWeight.w500,
-              color: color,
+              color: textColor,
             ),
           ),
           if (isSelected && showSelectedIcon) ...[
             const SizedBox(width: 3),
-            Icon(themedIcon(context, selectedIcon), size: 12, color: color),
+            Icon(themedIcon(context, selectedIcon), size: 12, color: textColor),
           ],
         ],
       );
@@ -84,7 +118,8 @@ class TagText extends StatelessWidget {
             child: InkWell(
               onTap: onTap,
               borderRadius: tokens.shapes.extraSmall,
-              highlightColor: color.withValues(alpha: 0.12),
+              highlightColor: ios26PressHighlightColor(context),
+              splashColor: Colors.transparent,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
                 child: Align(

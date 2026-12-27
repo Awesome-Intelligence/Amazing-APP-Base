@@ -38,14 +38,16 @@ class PaperTexture extends StatelessWidget {
     return Stack(
       children: [
         Positioned.fill(
-          child: IgnorePointer(
-            child: RepaintBoundary(
-              child: CustomPaint(
-                painter: _DotPainter(
-                  spacing: spacing,
-                  dotSize: dotSize,
-                  color: tokens.colorScheme.onSurface.withValues(
-                    alpha: opacity,
+          child: ExcludeSemantics(
+            child: IgnorePointer(
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _DotPainter(
+                    spacing: spacing,
+                    dotSize: dotSize,
+                    color: tokens.colorScheme.onSurface.withValues(
+                      alpha: opacity,
+                    ),
                   ),
                 ),
               ),
