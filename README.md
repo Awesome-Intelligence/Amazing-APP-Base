@@ -286,6 +286,29 @@ OnboardingGate(
 - **重新查看**：设置页再调一次 `FeatureIntroSheet.show(...)` 即可，不改完成标记。
 - **跨端**：状态 store 可替换（Web 用内存、移动端用文件），UI 只有一套，跟随主题/四种语言/减动效。
 
+## 品牌页脚（设置页「关于」区）
+
+`BrandFooter`（`kit_ui.dart`）是设置页底部的公司品牌区：可选 App logo / 名称 / 版本号，
+下方是公司文字字标（默认 `Awesome Intelligence`，白底圆角、深浅模式都可读），
+点击调用 app 注入的 `onOpenWebsite` 打开默认官网 `https://awesomeintelligence.top`。
+
+新 app 在设置页的 `extraSections` 末尾加「关于」分组 + `BrandFooter` 即可（范例见
+`apps/demo/lib/settings/demo_settings_page.dart`）：
+
+```dart
+SettingsSectionHeader(title: strings.about),
+BrandFooter(
+  appName: '我的应用',
+  appLogo: myAppLogo,          // 可选，任意 Widget（限制在 64×64 内）
+  version: appVersion,
+  // 平台跳转归 app 层：kit 不引 url_launcher，由 app 用已有实现注入
+  onOpenWebsite: (url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+),
+```
+
+字标是原生文字排版（不引图片资产），中英繁日文案走 `KitStrings`；
+`brandName` / `websiteUrl` 可覆盖，不传 `onOpenWebsite` 时只展示不响应点击。
+
 ## 产品外壳契约（底座给机制，不给业务）
 
 底座不只是「一组通用零件」。这一层是**产品机制**：从 iOS 版 Trace 的产品经验里

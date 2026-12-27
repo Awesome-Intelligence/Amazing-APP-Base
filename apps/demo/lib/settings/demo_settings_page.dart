@@ -6,6 +6,7 @@ import 'package:kit/kit_ui.dart' as ui;
 import 'package:kit_membership/membership.dart'
     show BillingProvider, Membership;
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../backup/demo_backup_service.dart';
 import '../demo_store.dart';
@@ -31,10 +32,12 @@ class DemoSettingsPage extends StatefulWidget {
     required this.storage,
     required this.billing,
     required this.files,
+    required this.appVersion,
     required this.onBackClick,
     this.onBackupRestored,
     this.shareService,
     this.onOpenStoreReview,
+    this.onOpenWebsite,
     this.isDebugBuild,
   });
 
@@ -42,6 +45,7 @@ class DemoSettingsPage extends StatefulWidget {
   final AppStorage storage;
   final BillingProvider billing;
   final BackupFileGateway files;
+  final String appVersion;
   final VoidCallback onBackClick;
   final Future<void> Function()? onBackupRestored;
 
@@ -51,6 +55,9 @@ class DemoSettingsPage extends StatefulWidget {
   /// 「去商店评价」手动入口；null 时走商店写评价页（返回是否成功打开）。
   /// 手动入口不走系统评分 API，避免配额用完后按钮点了没反应。
   final Future<bool> Function()? onOpenStoreReview;
+
+  /// 打开品牌官网；null 时走 url_launcher（测试可注入假实现）。
+  final Future<void> Function(String url)? onOpenWebsite;
 
   /// 覆盖构建模式判断（null = `kDebugMode`）；单测模拟 release 时传 false。
   final bool? isDebugBuild;
@@ -211,6 +218,23 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
     }
   }
 
+  Future<void> _openBrandWebsite(String url) async {
+    final opener = widget.onOpenWebsite;
+    if (opener != null) {
+      await opener(url);
+      return;
+    }
+    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  }
+
+  String _appName(BuildContext context) =>
+      switch (ui.currentLanguageOf(context)) {
+        AppLanguage.english => 'Todo Assistant',
+        AppLanguage.traditionalChinese => '待辦助手',
+        AppLanguage.japanese => 'ToDoアシスタント',
+        AppLanguage.system || AppLanguage.chinese => '待办助手',
+      };
+
   @override
   Widget build(BuildContext context) {
     final canExport = store.membership.has('export');
@@ -294,6 +318,13 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
             ],
           ),
         ],
+        ui.SettingsSectionHeader(title: strings.about),
+        ui.BrandFooter(
+          appName: _appName(context),
+          appLogo: demoAppLogo(size: 56),
+          version: widget.appVersion,
+          onOpenWebsite: _openBrandWebsite,
+        ),
       ],
     );
   }

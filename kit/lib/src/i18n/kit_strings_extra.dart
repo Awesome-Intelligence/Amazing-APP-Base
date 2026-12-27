@@ -375,4 +375,29 @@ extension KitStringsExtra on KitStrings {
     if (identical(this, KitStrings.japanese)) return 'サイドバーを展開';
     return '展开侧栏';
   }
+
+  /// 设置页：关于分组标题。
+  String get about {
+    if (identical(this, KitStrings.traditionalChinese)) return '關於';
+    if (identical(this, KitStrings.english)) return 'About';
+    if (identical(this, KitStrings.japanese)) return '情報';
+    return '关于';
+  }
+
+  /// 品牌页脚：版本号一行。
+  String brandFooterVersion(String version) {
+    if (identical(this, KitStrings.english)) return 'Version $version';
+    if (identical(this, KitStrings.japanese)) return 'バージョン $version';
+    return '版本 $version';
+  }
+
+  /// 品牌页脚：点击公司字标打开官网的无障碍标签。
+  String brandFooterOpenWebsite(String brand) {
+    if (identical(this, KitStrings.traditionalChinese)) {
+      return '開啟 $brand 官網';
+    }
+    if (identical(this, KitStrings.english)) return 'Open $brand website';
+    if (identical(this, KitStrings.japanese)) return '$brand のウェブサイトを開く';
+    return '打开 $brand 官网';
+  }
 }

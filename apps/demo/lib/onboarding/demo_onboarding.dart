@@ -147,23 +147,32 @@ DemoOnboardingContent demoOnboardingForLanguage(AppLanguage language) {
   };
 }
 
-/// 标题上方的 App 图标，仿 iOS「密码」App 那张：黑圆角方块 + 三把彩色钥匙。
-/// 真 app 换成自己的启动图即可（传任意 Widget）；不想要就别传 appIcon。
-final Widget demoFeatureAppIcon = Center(
-  child: Container(
-    width: 84,
-    height: 84,
-    decoration: BoxDecoration(
-      color: const Color(0xFF1C1C1E),
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Stack(
-      alignment: Alignment.center,
-      children: [
-        Positioned(left: 18, child: Icon(Icons.key_rounded, size: 52, color: Color(0xFFFFD60A))),
-        Positioned(left: 28, child: Icon(Icons.key_rounded, size: 52, color: Color(0xFF30D158))),
-        Positioned(left: 38, child: Icon(Icons.key_rounded, size: 52, color: Color(0xFF0A84FF))),
-      ],
+/// App 图标，仿 iOS「密码」App 那张：黑圆角方块 + 三把彩色钥匙。
+/// 真 app 换成自己的启动图即可（传任意 Widget）；不想要就别传。
+///
+/// [size] 给不同场景缩放用（欢迎页 84、设置页品牌页脚 56）。
+Widget demoAppLogo({double size = 84}) => SizedBox.square(
+  dimension: size,
+  child: FittedBox(
+    fit: BoxFit.contain,
+    child: Container(
+      width: 84,
+      height: 84,
+      decoration: BoxDecoration(
+        color: const Color(0xFF1C1C1E),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: const Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned(left: 18, child: Icon(Icons.key_rounded, size: 52, color: Color(0xFFFFD60A))),
+          Positioned(left: 28, child: Icon(Icons.key_rounded, size: 52, color: Color(0xFF30D158))),
+          Positioned(left: 38, child: Icon(Icons.key_rounded, size: 52, color: Color(0xFF0A84FF))),
+        ],
+      ),
     ),
   ),
 );
+
+/// 欢迎页标题上方的 App 图标。
+final Widget demoFeatureAppIcon = Center(child: demoAppLogo());

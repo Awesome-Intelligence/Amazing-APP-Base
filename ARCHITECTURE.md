@@ -168,7 +168,7 @@ Host/Origin 默认只放 localhost；`MCP_ENABLED=false` 可整体关闭。
 | 目录 | 内容 |
 |---|---|
 | `theme/` | token 化主题：`ThemeTokens`（颜色 + 扩展色 + 排版 + 圆角 + 标签色板）+ 5 套预设（Mono / Swiss / Notion / EInk / macOS） |
-| `components/` | 通用组件：按钮 / 卡片 / 弹窗 / 搜索 / 日历 / 骨架 / 空态 / 头像 / 菜单 / 筛选条 / 撤销历史 / 回顶 / 版本弹窗…… + 全局撤销提示（`ActionToastCenter` / `showUndoableActionToast`，Overlay 浮层、队列、去重） |
+| `components/` | 通用组件：按钮 / 卡片 / 弹窗 / 搜索 / 日历 / 骨架 / 空态 / 头像 / 菜单 / 筛选条 / 撤销历史 / 回顶 / 版本弹窗 / 品牌页脚（`BrandFooter`）…… + 全局撤销提示（`ActionToastCenter` / `showUndoableActionToast`，Overlay 浮层、队列、去重） |
 | `onboarding/` | `FeatureIntroSheet` / `FeatureIntroItem`：iOS 系统应用风格欢迎页 sheet（可选居中 App 图标 + 左对齐大标题 + 图标组/粗体标题/灰色说明列表 + 胶囊「继续」，可下滑关闭，推荐）；`OnboardingFlow` / `OnboardingPage`：全屏分页引导（跳过 / 圆点 / 继续 / 开始，仅在必须读几页时用）。均主题 token + 双语 + 减动效 |
 | `agent/` | `ChatMessage` / `ChatMessageList`（气泡 + **过程折叠**）/ `ToolApprovalCard` |
 | `state/` | `UiState`（`UiIdle` / `UiLoading` / `UiSuccess` / `UiError`）+ `uiStateOf` |
@@ -181,6 +181,16 @@ Host/Origin 默认只放 localhost；`MCP_ENABLED=false` 可整体关闭。
 **主题是 token 驱动的**：只有一套组件，靠 `KitTheme.of(context)` 取当前 tokens
 （颜色 / 扩展色 / 排版 / 圆角 / 标签色板）。加一种风格 = 加一套 tokens，
 不用再写一遍组件。
+
+### 品牌页脚（`BrandFooter`）
+
+新 app 在设置页底部接品牌区（`ui/components/brand_footer.dart`）：
+App logo / 名称 / 版本号可选，下面是公司文字字标（默认 `Awesome Intelligence`、
+`https://awesomeintelligence.top`），原生文字排版 + 白底圆角，不引图片资产，
+深浅模式都可读。官网跳转是平台能力，kit 不依赖 `url_launcher` —— 由 app 注入
+`onOpenWebsite(url)`（demo 用已有 `url_launcher`，见
+`apps/demo/lib/settings/demo_settings_page.dart`）；不传回调则只展示。
+它放在 `SettingsScreen` 的 `extraSections` 末尾，和「关于」分组标题一起用。
 
 ## 产品外壳契约
 

@@ -221,6 +221,7 @@ GoRouter createDemoRouter(
             storage: effectiveStorage,
             billing: effectiveBilling,
             files: effectiveBackupFiles,
+            appVersion: appVersion,
             shareService: effectiveShareService,
             onOpenStoreReview: onOpenStoreReview,
             isDebugBuild: isDebugBuild,
