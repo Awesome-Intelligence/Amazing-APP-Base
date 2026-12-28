@@ -320,7 +320,9 @@ OnboardingGate(
 ## 品牌页脚（设置页「关于」区）
 
 `BrandFooter`（`kit_ui.dart`）是设置页底部的公司品牌区：可选 App logo / 名称 / 版本号，
-下方是公司文字字标（默认 `Awesome Intelligence`，白底圆角、深浅模式都可读），
+下方默认展示公司 Awesome Intelligence logo（kit 打包的透明底 PNG，
+`assets/brand/AwesomeIntelligenceLogo-light.png` / `-dark.png`），
+放在白底圆角衬底里，深浅模式都可读（版式对齐 Trace iOS 设置页「关于」）；
 点击调用 app 注入的 `onOpenWebsite` 打开默认官网 `https://awesomeintelligence.top`。
 
 新 app 在设置页的 `extraSections` 末尾加「关于」分组 + `BrandFooter` 即可（范例见
@@ -332,13 +334,16 @@ BrandFooter(
   appName: '我的应用',
   appLogo: myAppLogo,          // 可选，任意 Widget（限制在 64×64 内）
   version: appVersion,
+  showBrandLogo: true,         // 默认 true；false 时只留 brandName 文字字标
   // 平台跳转归 app 层：kit 不引 url_launcher，由 app 用已有实现注入
   onOpenWebsite: (url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
 ),
 ```
 
-字标是原生文字排版（不引图片资产），中英繁日文案走 `KitStrings`；
-`brandName` / `websiteUrl` 可覆盖，不传 `onOpenWebsite` 时只展示不响应点击。
+公司 logo 放进永远白底的圆角衬底，所以用浅色版资产（深色版留给下游在深色底上单独复用）；
+`showBrandLogo: false` 时退回 `brandName` 的原生文字字标（白底圆角、黑字），
+中英繁日文案走 `KitStrings`；`brandName` / `websiteUrl` 可覆盖，
+不传 `onOpenWebsite` 时只展示不响应点击。`ThemeOptions.brandFooter: false` 时整块返回空 widget 不占位。
 
 ## 产品外壳契约（底座给机制，不给业务）
 

@@ -73,6 +73,13 @@ void main() {
     // 品牌页脚：拨掉后预览区与设置页页脚都不渲染。
     await scrollTo(tester, find.text('品牌页脚'));
     expect(find.byType(BrandFooter), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(BrandFooter),
+        matching: find.byType(Image),
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.text('品牌页脚'));
     await tester.pumpAndSettle();
     expect(store.themeOptions.brandFooter, isFalse);
@@ -93,5 +100,6 @@ void main() {
     expect(find.text('关于'), findsNothing);
     expect(find.byType(BrandFooter), findsNothing);
     expect(find.text('Awesome Intelligence'), findsNothing);
+    expect(find.byType(Image), findsNothing);
   });
 }

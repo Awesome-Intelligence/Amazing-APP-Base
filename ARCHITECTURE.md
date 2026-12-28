@@ -185,9 +185,11 @@ Host/Origin 默认只放 localhost；`MCP_ENABLED=false` 可整体关闭。
 ### 品牌页脚（`BrandFooter`）
 
 新 app 在设置页底部接品牌区（`ui/components/brand_footer.dart`）：
-App logo / 名称 / 版本号可选，下面是公司文字字标（默认 `Awesome Intelligence`、
-`https://awesomeintelligence.top`），原生文字排版 + 白底圆角，不引图片资产，
-深浅模式都可读。官网跳转是平台能力，kit 不依赖 `url_launcher` —— 由 app 注入
+App logo / 名称 / 版本号可选，下面默认展示公司 Awesome Intelligence logo
+（`kit/assets/brand/` 下明暗两版透明底 PNG，白底圆角衬底 + 浅色版，深浅模式都可读，
+版式对齐 Trace iOS 设置页「关于」）；`showBrandLogo: false` 时退回原生文字字标
+（`brandName` 默认 `Awesome Intelligence`）。官网 `https://awesomeintelligence.top`；
+官网跳转是平台能力，kit 不依赖 `url_launcher` —— 由 app 注入
 `onOpenWebsite(url)`（demo 用已有 `url_launcher`，见
 `apps/demo/lib/settings/demo_settings_page.dart`）；不传回调则只展示。
 它放在 `SettingsScreen` 的 `extraSections` 末尾，和「关于」分组标题一起用。

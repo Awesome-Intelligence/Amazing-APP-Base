@@ -37,6 +37,11 @@ dependencies:
   in_app_purchase_storekit: ^0.4.17
 
 flutter:
+  # 公司品牌资产：BrandFooter 默认展示 Awesome Intelligence 公司 logo
+  # （浅色 / 深色衬底两版，透明底 PNG）。浅色版放白底衬底上用，
+  # 深色版留给下游在深色底上单独展示品牌时复用。
+  assets:
+    - assets/brand/
   # iOS 26 主题专用打包字体（其他主题不引用，不影响各自排版）：
   # - KitSfPro：SF Pro 可变子集（wght 100-900 + opsz 17-96 视觉字号轴，Latin 字形，
   #   中文自动走 fontFamilyFallback 的苹方/系统 CJK 字体），共约 328 KB。

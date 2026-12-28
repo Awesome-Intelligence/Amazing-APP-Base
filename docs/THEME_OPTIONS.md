@@ -48,7 +48,7 @@ AppTheme(style: ThemeStyle.swiss, themeOptions: myThemeOptions, child: ...);
 | `glassBackdrop` | `bool`，默认 `true` | `LiquidGlassBackdrop` 不再画渐变壁纸，改为主题纯底色 `tokens.extras.background`。 | 双端一致（Android 选 iOS 26 主题同样生效） |
 | `paperTexture` | `bool`，默认 `true` | `PaperTexture` 不画网点，只渲染 child，背景保留纯底色。 | 双端一致 |
 | `darkMode` | `bool`，默认 `true` | 无论系统深浅与 `AppearanceMode` 如何一律浅色；设置页隐藏「深浅模式」入口。 | 双端一致 |
-| `brandFooter` | `bool`，默认 `true` | `BrandFooter` 返回空 widget 不占位；demo 设置页同时隐藏「关于」分组。 | 双端一致 |
+| `brandFooter` | `bool`，默认 `true` | `BrandFooter` 返回空 widget 不占位（含公司 logo/文字字标，整块不占位）；demo 设置页同时隐藏「关于」分组。只关公司 logo 留文字用 `BrandFooter(showBrandLogo: false)`，不影响其它主题特性。 | 双端一致 |
 | `accentColor` | `Color?`，默认 `null`（用主题预置强调色） | 设回 `null` 立即回到当前风格的 `colorScheme.primary`。设置后覆盖 `primary` 并按亮度自动配 `onPrimary`（黑/白）；`themedAccentTextColor` 跟随；其余色槽不变。 | 双端一致 |
 | `roundedCorners` | `bool`，默认 `true` | 全局改直角：tokens 用 `KitShapes.square`、`CornerStyle.square`，`themedPill` 与 `LiquidGlass` 外轮廓也改直角。Swiss / E-Ink 本来直角，关掉无变化。 | 双端一致 |
 | `fontScaling` | `bool`，默认 `true` | 应用外壳把 `MediaQuery.textScaler` 固定为 `TextScaler.noScaling`（随文字缩放的图标一起停住）。 | 双端一致（Dynamic Type / Android fontScale 都停） |

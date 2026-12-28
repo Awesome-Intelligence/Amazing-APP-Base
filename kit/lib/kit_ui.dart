@@ -63,7 +63,8 @@
 ///   强调色染色胶囊（每栏最多一个，支持 `prominentLoading`）
 /// - 更新提示：`UpdateDialog` / `UpdateBanner` / `UpdateRequiredPage`
 /// - 增长/容错：`OfflineBanner` / `StartupErrorScreen`
-/// - 品牌：`BrandFooter`（设置页底部「关于」区：App logo/名称/版本 + 公司文字字标）
+/// - 品牌：`BrandFooter`（设置页底部「关于」区：App logo/名称/版本 + 公司 logo；
+///   `showBrandLogo: false` 退回文字字标）
 /// - 今日摘要：`TodayBriefCard`（所有入口共用 `todayBriefText` 这一句）
 /// - 写操作结果：`showUndoableResult`（文案与模型看到的是同一句）
 /// - agent：`ChatMessage` / `ChatMessageList` / `ChatStepsFold` / `ChatStepRow` /

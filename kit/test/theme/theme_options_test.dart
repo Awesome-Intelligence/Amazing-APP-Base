@@ -274,19 +274,38 @@ void main() {
   });
 
   group('brandFooter', () {
-    testWidgets('开：渲染品牌页脚；关：不占位', (tester) async {
+    testWidgets('开：渲染品牌页脚（公司 logo）；关：不占位', (tester) async {
       await pumpShell(
         tester,
         child: const SingleChildScrollView(child: BrandFooter()),
       );
-      expect(find.text('Awesome Intelligence'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(BrandFooter),
+          matching: find.byType(Image),
+        ),
+        findsOneWidget,
+      );
 
       await pumpShell(
         tester,
         options: const ThemeOptions(brandFooter: false),
         child: const SingleChildScrollView(child: BrandFooter()),
       );
-      expect(find.text('Awesome Intelligence'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(BrandFooter),
+          matching: find.byType(Image),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(BrandFooter),
+          matching: find.byType(Text),
+        ),
+        findsNothing,
+      );
       expect(find.byType(BrandFooter), findsOneWidget);
     });
   });
