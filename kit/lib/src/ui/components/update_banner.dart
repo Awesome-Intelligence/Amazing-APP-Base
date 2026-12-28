@@ -63,7 +63,7 @@ class UpdateBanner extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: tokens.textTheme.bodySmall?.copyWith(
                       color: fg,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: accessibleFontWeight(context, FontWeight.w500),
                     ),
                   ),
                 ),

@@ -47,7 +47,7 @@ InputDecoration themedInputDecoration(
       labelText: null,
       hintText: (hint != null && hint.isNotEmpty) ? hint : null,
       hintStyle: tokens.textTheme.bodyLarge?.copyWith(
-        fontWeight: FontWeight.w400,
+        fontWeight: accessibleFontWeight(context, FontWeight.w400),
         color: tokens.colorScheme.onSurfaceVariant,
       ),
       helperText: error == null ? helper : null,
@@ -384,7 +384,10 @@ class _ComposerFieldState extends State<ComposerField> {
                       contentPadding: const EdgeInsets.symmetric(vertical: 10),
                       hintText: widget.placeholder,
                       hintStyle: tokens.textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w400,
+                        fontWeight: accessibleFontWeight(
+                          context,
+                          FontWeight.w400,
+                        ),
                         color: tokens.colorScheme.onSurfaceVariant,
                       ),
                     ),
@@ -423,6 +426,8 @@ class _ComposerFieldState extends State<ComposerField> {
                                     themedIcon(context, Icons.arrow_upward),
                                     size: 18,
                                     color: scheme.onPrimary,
+                                    // 32pt 圆钮内固定视觉尺寸，不随 Dynamic Type 撑爆。
+                                    applyTextScaling: false,
                                   ),
                                 ),
                               ),

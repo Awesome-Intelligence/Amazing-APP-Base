@@ -37,7 +37,7 @@ class Ios26AlertButtonBar extends StatelessWidget {
     );
     final labelStyle = tokens.textTheme.bodyLarge?.copyWith(
       fontSize: 16,
-      fontWeight: FontWeight.w500,
+      fontWeight: accessibleFontWeight(context, FontWeight.w500),
       height: 20 / 16,
     );
 

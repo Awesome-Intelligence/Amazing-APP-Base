@@ -57,17 +57,26 @@ class StatItem extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: ios26
-                      ? tokens.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: tokens.colorScheme.onSurface,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        )
-                      : tokens.textTheme.labelMedium,
+                // 金额/数量不允许用省略号截断（HIG：关键信息优先、Dynamic Type 不截断）。
+                // iOS 26 用 17pt semibold；空间不足时等比缩小兜底，正常字号下能完整显示。
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: ios26
+                        ? tokens.textTheme.titleMedium?.copyWith(
+                            fontWeight: accessibleFontWeight(
+                              context,
+                              FontWeight.w600,
+                            ),
+                            color: tokens.colorScheme.onSurface,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          )
+                        : tokens.textTheme.labelMedium,
+                  ),
                 ),
                 SizedBox(height: themedSpace(context, 2)),
                 Text(
@@ -105,18 +114,36 @@ class StatsCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: themedInsets(context, const EdgeInsets.all(16)),
-        child: Row(
-          children: [
-            for (var i = 0; i < stats.length; i++)
-              Expanded(
-                child: StatItem(
-                  title: stats[i].title,
-                  value: stats[i].value,
-                  icon: stats[i].icon,
-                  color: stats[i].color,
-                ),
-              ),
-          ],
+        child: Builder(
+          builder: (context) {
+            // Dynamic Type 放大后横排三列放不下长数字：改为纵向逐条排列，
+            // 每条占满整行宽度，保证 200% 以上仍完整可读、不挤压不重叠。
+            final scaledTitle = MediaQuery.textScalerOf(context).scale(17);
+            final stacked = scaledTitle > 23;
+            Widget item(int i) => StatItem(
+              title: stats[i].title,
+              value: stats[i].value,
+              icon: stats[i].icon,
+              color: stats[i].color,
+            );
+            if (stacked) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < stats.length; i++) ...[
+                    if (i > 0) SizedBox(height: themedSpace(context, 12)),
+                    item(i),
+                  ],
+                ],
+              );
+            }
+            return Row(
+              children: [
+                for (var i = 0; i < stats.length; i++)
+                  Expanded(child: item(i)),
+              ],
+            );
+          },
         ),
       ),
     );

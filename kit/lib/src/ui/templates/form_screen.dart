@@ -225,7 +225,7 @@ class FormSection extends StatelessWidget {
             child: Text(
               title,
               style: tokens.textTheme.bodySmall?.copyWith(
-                fontWeight: FontWeight.w500,
+                fontWeight: accessibleFontWeight(context, FontWeight.w500),
                 color: tokens.colorScheme.onSurfaceVariant,
               ),
             ),

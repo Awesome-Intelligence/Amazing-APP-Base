@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private var timezoneChannel: FlutterMethodChannel?
   private var backupChannel: FlutterMethodChannel?
+  private var accessibilityChannel: FlutterMethodChannel?
   private var pickResult: FlutterResult?
 
   override func application(
@@ -55,6 +56,21 @@ import UniformTypeIdentifiers
       }
     }
     backupChannel = backup
+
+    // 「降低透明度（Reduce Transparency）」Flutter 的 MediaQuery 没有对应字段，
+    // 经原生通道读取 UIAccessibility；Dart 侧在启动/回到前台时刷新。
+    let accessibility = FlutterMethodChannel(
+      name: "demo/accessibility",
+      binaryMessenger: messenger
+    )
+    accessibility.setMethodCallHandler { call, result in
+      if call.method == "isReduceTransparencyEnabled" {
+        result(UIAccessibility.isReduceTransparencyEnabled)
+      } else {
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    accessibilityChannel = accessibility
   }
 
   private func topViewController() -> UIViewController? {

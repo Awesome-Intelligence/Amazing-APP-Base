@@ -247,7 +247,7 @@ class ActionToast extends StatelessWidget {
                     ),
                     child: Text(
                       payload.actionLabel!,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
+                      style: TextStyle(fontWeight: accessibleFontWeight(context, FontWeight.w600)),
                       // 只有动作确实是「撤销」时才拼撤销前缀，避免误读其它动作。
                       semanticsLabel: payload.actionLabel == strings.undo
                           ? '${strings.undo}: ${payload.message}'
@@ -307,7 +307,7 @@ class ActionToast extends StatelessWidget {
                           payload.actionLabel!,
                           style: tokens.textTheme.labelLarge?.copyWith(
                             color: fg,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: accessibleFontWeight(context, FontWeight.w600),
                           ),
                           semanticsLabel: '${strings.undo}: ${payload.message}',
                         ),

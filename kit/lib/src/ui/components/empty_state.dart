@@ -61,7 +61,7 @@ class IllustratedEmptyState extends StatelessWidget {
               title,
               style: tokens.textTheme.titleMedium?.copyWith(
                 fontSize: 17,
-                fontWeight: FontWeight.w600,
+                fontWeight: accessibleFontWeight(context, FontWeight.w600),
                 color: tokens.colorScheme.onSurface,
               ),
               textAlign: TextAlign.center,

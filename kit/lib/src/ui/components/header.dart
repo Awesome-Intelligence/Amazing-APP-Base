@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoActivityIndicator;
 import 'package:material_ui/material_ui.dart';
 
@@ -306,25 +308,32 @@ class Header extends StatelessWidget {
         shadow: true,
         enabled: enabled,
         onTap: enabled ? w.onPressed : null,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: SizedBox(
-          height: 44,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (w.icon != null) ...[
-                Icon(themedIcon(context, w.icon!), size: 16, color: fg),
-                const SizedBox(width: 5),
-              ],
-              Text(
-                w.text,
-                style: tokens.textTheme.bodyMedium?.copyWith(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                  color: enabled ? fg : tokens.colorScheme.onSurfaceVariant,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (w.icon != null) ...[
+                  Icon(themedIcon(context, w.icon!), size: 16, color: fg),
+                  const SizedBox(width: 5),
+                ],
+                Text(
+                  w.text,
+                  style: tokens.textTheme.bodyMedium?.copyWith(
+                    fontSize: 16,
+                    fontWeight: accessibleFontWeight(
+                      context,
+                      FontWeight.w500,
+                    ),
+                    color: enabled ? fg : tokens.colorScheme.onSurfaceVariant,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       );
@@ -351,7 +360,11 @@ class Header extends StatelessWidget {
               ),
             ),
             child: IconTheme(
-              data: IconThemeData(color: fg, size: 20),
+              data: IconThemeData(
+                color: fg,
+                size: 20,
+                applyTextScaling: true,
+              ),
               child: Center(child: w),
             ),
           ),
@@ -427,6 +440,9 @@ class Header extends StatelessWidget {
     String? tooltip,
   }) {
     final tokens = KitTheme.of(context);
+    // HIG：符号随文字缩放；圆形热区保底 44pt，放大后随符号一起长大。
+    final scaledIcon = MediaQuery.textScalerOf(context).scale(size);
+    final box = math.max(44.0, scaledIcon + 8);
     Widget circle = LiquidGlass(
       borderRadius: const BorderRadius.all(Radius.circular(999)),
       tintOpacity: tokens.isDark ? 0.22 : 0.30,
@@ -436,13 +452,17 @@ class Header extends StatelessWidget {
       enabled: onTap != null,
       semanticLabel: tooltip,
       child: SizedBox(
-        width: 44,
-        height: 44,
+        width: box,
+        height: box,
         child: Center(
           child: iconData != null
               ? Icon(iconData, size: size, color: iconColor ?? fg)
               : IconTheme(
-                  data: IconThemeData(size: size, color: iconColor ?? fg),
+                  data: IconThemeData(
+                    size: size,
+                    color: iconColor ?? fg,
+                    applyTextScaling: true,
+                  ),
                   child: fallbackIcon ?? const SizedBox.shrink(),
                 ),
         ),
@@ -503,7 +523,7 @@ class Header extends StatelessWidget {
     final data = _iconDataOf(context, w);
     if (data != null) return Icon(data, size: size, color: color);
     return IconTheme(
-      data: IconThemeData(size: size, color: color),
+      data: IconThemeData(size: size, color: color, applyTextScaling: true),
       child: w,
     );
   }
@@ -597,10 +617,12 @@ class _Ios26ProminentBarAction extends StatelessWidget {
       onTap: onTap,
       enabled: onTap != null,
       semanticLabel: label,
-      padding: const EdgeInsets.symmetric(horizontal: 18),
-      child: SizedBox(
-        height: 44,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
         child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
           child: loading
               ? CupertinoActivityIndicator(
                   radius: 9,
@@ -610,7 +632,10 @@ class _Ios26ProminentBarAction extends StatelessWidget {
                   label,
                   style: tokens.textTheme.labelLarge?.copyWith(
                     fontSize: 16,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: accessibleFontWeight(
+                      context,
+                      FontWeight.w600,
+                    ),
                     color: disabled
                         ? tokens.colorScheme.onSurfaceVariant
                         : tokens.colorScheme.onPrimary,

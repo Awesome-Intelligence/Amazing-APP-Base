@@ -227,7 +227,7 @@ class _OnboardingPageView extends StatelessWidget {
             page.title,
             style: tokens.themeStyle == ThemeStyle.ios26
                 ? tokens.textTheme.displayMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: accessibleFontWeight(context, FontWeight.w700),
                   )
                 : tokens.textTheme.headlineSmall,
             textAlign: themedTextAlign(context, TextAlign.center),
@@ -241,7 +241,7 @@ class _OnboardingPageView extends StatelessWidget {
                         : tokens.textTheme.bodyMedium)
                     ?.copyWith(
                       color: tokens.colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w400,
+                      fontWeight: accessibleFontWeight(context, FontWeight.w400),
                     ),
             textAlign: themedTextAlign(context, TextAlign.center),
           ),

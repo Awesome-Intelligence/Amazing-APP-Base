@@ -75,7 +75,7 @@ class ConfirmDialog extends StatelessWidget {
                     textAlign: TextAlign.left,
                     style: tokens.textTheme.titleMedium?.copyWith(
                       fontSize: 17,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: accessibleFontWeight(context, FontWeight.w600),
                       height: 22 / 17,
                       color: tokens.colorScheme.onSurface,
                     ),
@@ -264,7 +264,7 @@ class _SelectDialogState extends State<SelectDialog> {
                 textAlign: TextAlign.left,
                 style: tokens.textTheme.titleMedium?.copyWith(
                   fontSize: 17,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: accessibleFontWeight(context, FontWeight.w600),
                 ),
               ),
             ),
@@ -311,7 +311,7 @@ class _SelectDialogState extends State<SelectDialog> {
                                           widget.options[i],
                                           style: tokens.textTheme.bodyLarge
                                               ?.copyWith(
-                                                fontWeight: FontWeight.w400,
+                                                fontWeight: accessibleFontWeight(context, FontWeight.w400),
                                               ),
                                         ),
                                       ),
@@ -593,7 +593,7 @@ class _InputDialogState extends State<InputDialog> {
                 textAlign: TextAlign.left,
                 style: tokens.textTheme.titleMedium?.copyWith(
                   fontSize: 17,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: accessibleFontWeight(context, FontWeight.w600),
                 ),
               ),
             ),

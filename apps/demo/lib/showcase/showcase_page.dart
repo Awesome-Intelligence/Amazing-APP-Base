@@ -166,10 +166,10 @@ class _ShowcasePageState extends State<ShowcasePage> {
                 Expanded(child: listView),
               ],
             ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: KitFloatingActionButton(
         onPressed: () => _addEntry(),
-        icon: Icon(themedIcon(context, Icons.add)),
-        label: const Text('记一笔'),
+        icon: Icons.add,
+        label: '记一笔',
       ),
       floatingActionButtonLocation: ios26
           ? const AboveFloatingTabBarFabLocation()
@@ -193,7 +193,7 @@ class _ShowcasePageState extends State<ShowcasePage> {
           Text(
             _money(_income - _expense),
             style: tokens.textTheme.headlineMedium?.copyWith(
-              fontWeight: FontWeight.w600,
+              fontWeight: accessibleFontWeight(context, FontWeight.w600),
             ),
           ),
           SizedBox(height: themedSpace(context, 12)),
@@ -293,7 +293,7 @@ class _ShowcasePageState extends State<ShowcasePage> {
             color: entry.isIncome
                 ? tokens.extendedColors.success
                 : tokens.colorScheme.onSurface,
-            fontWeight: FontWeight.w600,
+            fontWeight: accessibleFontWeight(context, FontWeight.w600),
           ),
         ),
         tags: [entry.category],

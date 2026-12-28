@@ -246,7 +246,7 @@ class SettingsSectionHeader extends StatelessWidget {
         style: ios26
             ? tokens.textTheme.bodySmall?.copyWith(
                 fontSize: 13,
-                fontWeight: FontWeight.w400,
+                fontWeight: accessibleFontWeight(context, FontWeight.w400),
                 color: tokens.colorScheme.onSurfaceVariant,
               )
             : tokens.textTheme.labelLarge?.copyWith(

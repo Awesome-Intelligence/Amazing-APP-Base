@@ -6,9 +6,9 @@
 ## [未发布]
 
 ### 新增（向后兼容）
-- **Demo 腾讯地图示例（国内合规底图，GCJ-02）与 iOS CocoaPods 接入**（2026-12-27）：
-  - `apps/demo/lib/map/`：官方 `flutter_tencent_map` 条件导入桥接（`dart.library.js_interop` 降级）、Key 走 `--dart-define` 注入、隐私同意前不初始化 SDK（先 `setAgreePrivacy` 再 `start`）、底图/点位/相机/卫星图切换与三段降级页（不支持平台 → 未配 Key → 隐私同意 → 原生地图），目录页新增 `/map` 入口；配套 `apps/demo/test/map/map_page_test.dart` 与 Android 网络权限。
-  - `apps/demo/ios/Podfile`：因官方地图插件只有 podspec、无 Package.swift，iOS 端改为 SwiftPM + CocoaPods 并存；`use_frameworks! :linkage => :static` 适配 `QMapKit.framework` 静态二进制，锁定 `Tencent-MapSDK 6.13.2`（6.15.x 漏声明 `Tencent-MapFoundation` 依赖会导致 `QMapFoundationVersion.h` 找不到），保留模拟器 arm64 架构排除补偿；同步更新 `docs/ENVIRONMENT.md`。
+- **Demo 地图示例改用 `flutter_map`（OpenStreetMap 瓦片，免 Key / 免原生 SDK）**（2026-12-27，替代原腾讯地图方案）：
+  - `apps/demo/lib/map/`：`flutter_map` 渲染底图（OSM 普通图 / Esri 卫星图）与点位覆盖物，保留联网同意门槛、相机控制（放大 / 缩小 / 回到中心 / 选点聚焦）与目录页 `/map` 入口；Android / iOS / Web / 桌面通用；配套 `apps/demo/test/map/map_page_test.dart` 与 Android 网络权限。
+  - iOS 工程迁到纯 Swift Package Manager：移除 `flutter_tencent_map` 与 `Tencent-MapSDK` 后所有插件都走 SwiftPM，`pod deintegrate` 清掉 CocoaPods 集成，删除 `Podfile` / `Podfile.lock`，`Runner.xcworkspace` 只保留 `Runner.xcodeproj`；`docs/ENVIRONMENT.md` 同步去掉 CocoaPods 前置要求与相关故障条目。
 - **组件目录 iOS 26/27 HIG 第三轮补齐的可选参数**（2026-12-26，纯新增不破坏现有调用）：
   - `LiquidGlassTintLevel`（`clear` / `regular` / `tinted`）：对接 iOS 27「设置 → Liquid Glass」超透明 ↔ 完全着色滑块；`KitTheme.glassTintLevel`、`AppTheme.glassTintLevel`、`KitApp.glassTintLevel`、`KitAppShell.glassTintLevel` 均可传入（默认 `regular`），所有玻璃组件统一按档位调整染色与漫射强度。
   - `reduceBrightness`：对接 iOS 26.4「减少明亮效果」，同上四个入口均可传入（默认 `false`，增强对比度自动联动），收敛镜面高光与按压亮度闪动。
@@ -73,15 +73,10 @@
     （基础 M3 排版，`themeTokens()` 默认排版）。多语言主题名同步精简为三套。
 
 ### 修复
-- **iOS 报 `Module 'flutter_tencent_map' not found`（腾讯地图示例）**（2026-12-27）：
-  根因是 `apps/demo/ios/Runner.xcworkspace` 里没有 `Pods/Pods.xcodeproj` —— CocoaPods
-  装的 `flutter_tencent_map.framework` 因此从未被编译，模块不存在。两条触发路径：①
-  `pod` 用 gem 装在 `~/.gem/ruby/2.6.0/bin`，默认不在 PATH，`flutter build ios` 的
-  「Running pod install」静默失败；② `Runner.xcworkspace/contents.xcworkspacedata`
-  是进版本库的文件，被 `git checkout` 打回没有 Pods 的旧版。修法：把 CocoaPods 加进
-  PATH（`~/.zshrc` / `~/.zprofile`）、在 `apps/demo/ios` 重跑 `pod install`、确认
-  workspace 里有 `Pods/Pods.xcodeproj`；`apps/demo/ios/Podfile` 与 `Podfile.lock`
-  补进版本库，`docs/ENVIRONMENT.md` 的症状表同步补充。
+- **iOS 模拟器构建报 `Unsupported Swift architecture` / 链接到真机 slice**（2026-12-27）：
+  根因是腾讯地图 SDK 二进制没有 arm64 模拟器切片（arm64 是真机切片、模拟器只有
+  x86_64），Xcode 27 / iOS 27 模拟器只支持 arm64。已通过换用 `flutter_map` 并从 iOS
+  工程移除 CocoaPods / `Tencent-MapSDK` 解决，详见上方新增条目。
 
 ### 新增
 - **自适应导航侧栏与外壳 `KitAdaptiveShell` / `KitSidebar`（kit_ui，纯新增非破坏）**（2026-12-26）：

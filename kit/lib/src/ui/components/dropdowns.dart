@@ -73,7 +73,7 @@ class SelectDropdown<T> extends StatelessWidget {
               labelText: null,
               hintText: hint,
               hintStyle: tokens.textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w400,
+                fontWeight: accessibleFontWeight(context, FontWeight.w400),
                 color: tokens.colorScheme.onSurfaceVariant,
               ),
               enabled: enabled,
@@ -105,7 +105,7 @@ class SelectDropdown<T> extends StatelessWidget {
                   color: tokens.colorScheme.onSurfaceVariant,
                 ),
                 style: tokens.textTheme.bodyLarge?.copyWith(
-                  fontWeight: FontWeight.w400,
+                  fontWeight: accessibleFontWeight(context, FontWeight.w400),
                   color: tokens.colorScheme.onSurface,
                 ),
                 items: [
@@ -136,7 +136,7 @@ class SelectDropdown<T> extends StatelessWidget {
                                 child: Text(
                                   option.label,
                                   style: tokens.textTheme.bodyLarge?.copyWith(
-                                    fontWeight: FontWeight.w400,
+                                    fontWeight: accessibleFontWeight(context, FontWeight.w400),
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),

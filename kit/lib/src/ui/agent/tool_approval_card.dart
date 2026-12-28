@@ -75,7 +75,7 @@ class ToolApprovalCard extends StatelessWidget {
                   child: Text(
                     title ?? strings.chatApprovalTitle,
                     style: tokens.textTheme.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
+                      fontWeight: accessibleFontWeight(context, FontWeight.w600),
                       color: onSurface,
                     ),
                   ),
@@ -86,7 +86,7 @@ class ToolApprovalCard extends StatelessWidget {
             Text(
               tool,
               style: tokens.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
+                fontWeight: accessibleFontWeight(context, FontWeight.w600),
                 color: onSurface,
               ),
             ),

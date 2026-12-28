@@ -525,3 +525,61 @@ const TextTheme ios26TextTheme = TextTheme(
     fontVariations: _sfOpsz17W500,
   ),
 );
+
+/// 无障碍「粗体文本（Bold Text）」字重映射：只加粗一档，字号/行高/字距不动。
+///
+/// Apple HIG Accessibility 要求开启 Bold Text 后文字整体变重；对可变字体
+/// 不能只改 `fontWeight` —— 显式 `fontVariations` 里的 `wght` 轴会覆盖它，
+/// 所以这里同时重写 `wght`（保留 `opsz` 光学字号轴）。
+FontWeight boldTextFontWeight(FontWeight weight) {
+  final v = weight.value;
+  if (v >= 900) return FontWeight.w900;
+  if (v >= 800) return FontWeight.w900;
+  if (v >= 700) return FontWeight.w800;
+  if (v >= 600) return FontWeight.w700;
+  return FontWeight.w600;
+}
+
+List<FontVariation>? _boldVariations(
+  List<FontVariation>? variations,
+  FontWeight weight,
+) {
+  if (variations == null || variations.isEmpty) return variations;
+  var opsz = 17.0;
+  for (final v in variations) {
+    if (v.axis == 'opsz') opsz = v.value;
+  }
+  return <FontVariation>[
+    FontVariation('opsz', opsz),
+    FontVariation('wght', weight.value.toDouble()),
+  ];
+}
+
+TextStyle? _boldStyle(TextStyle? style) {
+  if (style == null) return null;
+  final weight = boldTextFontWeight(style.fontWeight ?? FontWeight.w400);
+  return style.copyWith(
+    fontWeight: weight,
+    fontVariations: _boldVariations(style.fontVariations, weight),
+  );
+}
+
+/// iOS 26 排版在系统开启「粗体文本」时的整组加粗版本（字号/行高/字距保持不变）。
+TextTheme ios26BoldTextTheme(TextTheme base) => TextTheme(
+  displayLarge: _boldStyle(base.displayLarge),
+  displayMedium: _boldStyle(base.displayMedium),
+  displaySmall: _boldStyle(base.displaySmall),
+  headlineLarge: _boldStyle(base.headlineLarge),
+  headlineMedium: _boldStyle(base.headlineMedium),
+  headlineSmall: _boldStyle(base.headlineSmall),
+  titleLarge: _boldStyle(base.titleLarge),
+  titleMedium: _boldStyle(base.titleMedium),
+  titleSmall: _boldStyle(base.titleSmall),
+  bodyLarge: _boldStyle(base.bodyLarge),
+  bodyMedium: _boldStyle(base.bodyMedium),
+  bodySmall: _boldStyle(base.bodySmall),
+  labelLarge: _boldStyle(base.labelLarge),
+  labelMedium: _boldStyle(base.labelMedium),
+  labelSmall: _boldStyle(base.labelSmall),
+);
+

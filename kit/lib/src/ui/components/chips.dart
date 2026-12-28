@@ -77,7 +77,10 @@ class KitFilterChip extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: tokens.textTheme.bodySmall?.copyWith(
                 fontSize: 13,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                fontWeight: accessibleFontWeight(
+                  context,
+                  isSelected ? FontWeight.w600 : FontWeight.w500,
+                ),
                 color: fg,
                 height: 18 / 13,
               ),
@@ -215,7 +218,7 @@ class AnswerChip extends StatelessWidget {
           maxLines: 1,
           style: tokens.textTheme.bodySmall?.copyWith(
             fontSize: 14,
-            fontWeight: FontWeight.w500,
+            fontWeight: accessibleFontWeight(context, FontWeight.w500),
             color: themedAccentTextColor(context, smallText: true),
           ),
         ),
@@ -369,7 +372,7 @@ class SelectableTag extends StatelessWidget {
           maxLines: 1,
           style: tokens.textTheme.labelMedium?.copyWith(
             fontSize: 13,
-            fontWeight: FontWeight.w500,
+            fontWeight: accessibleFontWeight(context, FontWeight.w500),
             color: isSelected ? bestContrastTextColor(sel) : scheme.onSurface,
           ),
         ),
@@ -425,7 +428,7 @@ class AppBadge extends StatelessWidget {
       // 徽章属于静态内容标签，按 HIG 不套玻璃；胶囊化 + primaryContainer 淡色底。
       final labelStyle = tokens.textTheme.labelMedium?.copyWith(
         fontSize: 12,
-        fontWeight: FontWeight.w600,
+        fontWeight: accessibleFontWeight(context, FontWeight.w600),
         color: tokens.colorScheme.onPrimaryContainer,
       );
       final Widget pill;
@@ -739,7 +742,9 @@ class _Ios26FilledPill extends StatelessWidget {
               widthFactor: 1,
               heightFactor: 1,
               child: Container(
-                height: visualHeight,
+                // 最小高视觉 32/26；Dynamic Type 放大后随文字长高，不裁切标签。
+                constraints: BoxConstraints(minHeight: visualHeight),
+                alignment: Alignment.center,
                 padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
                 decoration: BoxDecoration(
                   color: color,

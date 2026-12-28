@@ -43,6 +43,7 @@ class ThemeTokens {
     this.spacing = KitSpacing.m3,
     this.tagColors = const <String, Color>{},
     this.highContrast = false,
+    this.boldText = false,
   }) : colorScheme = colorScheme,
        // 排版只管字号/行高/字距，颜色由色板定 —— 这里把没写颜色的样式
        // 补成 onSurface。少了这一步，Text 会拿到「没有颜色」的样式，
@@ -83,6 +84,9 @@ class ThemeTokens {
   /// 是否使用系统「增强对比度（Increase Contrast）」色板。
   /// 由 [ios26ThemeTokens] 的 `highContrast` 传入，供组件解析四态系统色。
   final bool highContrast;
+
+  /// 系统「粗体文本（Bold Text）」是否开启：iOS 26 排版整体加粗一档。
+  final bool boldText;
 
   /// 取标签色；没有该键就回落到 neutral。
   Color tagColor(String name) {
@@ -138,6 +142,8 @@ ThemeTokens themeTokens({
   CornerStyle cornerStyle = CornerStyle.rounded,
   KitSpacing? spacing,
   Map<String, Color> tagColors = const <String, Color>{},
+  bool highContrast = false,
+  bool boldText = false,
 }) {
   return ThemeTokens(
     colorScheme: colorScheme,
@@ -153,6 +159,8 @@ ThemeTokens themeTokens({
     cornerStyle: cornerStyle,
     spacing: spacing ?? KitSpacing.m3,
     tagColors: tagColors,
+    highContrast: highContrast,
+    boldText: boldText,
   );
 }
 
@@ -173,16 +181,21 @@ Map<String, Color> tagColorsFor(
       null => isDark ? darkTagColors : lightTagColors,
     };
 
-/// 按风格取预设 tokens。[highContrast] 目前只对 iOS 26 提供专属高对比色板，
-/// 其它预设保持各自原有色板（Swiss / E-Ink 本身已是高对比黑白/纸墨）。
+/// 按风格取预设 tokens。[highContrast] / [boldText] 目前只对 iOS 26 生效，
+/// 其它预设保持各自原有色板与字重（Swiss / E-Ink 本身已是高对比黑白/纸墨）。
 ThemeTokens tokensFor(
   ThemeStyle style,
   bool isDark, {
   bool highContrast = false,
+  bool boldText = false,
 }) => switch (style) {
   ThemeStyle.swiss => swissThemeTokens(isDark),
   ThemeStyle.eInk => eInkThemeTokens(isDark),
-  ThemeStyle.ios26 => ios26ThemeTokens(isDark, highContrast: highContrast),
+  ThemeStyle.ios26 => ios26ThemeTokens(
+    isDark,
+    highContrast: highContrast,
+    boldText: boldText,
+  ),
 };
 
 /// 底座预置：Swiss（瑞士国际风格）。
@@ -238,7 +251,14 @@ ThemeTokens eInkThemeTokens(bool isDark) => ThemeTokens(
 ///
 /// 玻璃材质本身（模糊 + 镜面高光）在 `LiquidGlass` 组件里，不在 tokens 里 ——
 /// 按 Apple HIG 只给功能浮层用，内容层卡片保持普通材质。
-ThemeTokens ios26ThemeTokens(bool isDark, {bool highContrast = false}) {
+ThemeTokens ios26ThemeTokens(
+  bool isDark, {
+  bool highContrast = false,
+  bool boldText = false,
+}) {
+  final baseText = boldText
+      ? ios26BoldTextTheme(ios26TextTheme)
+      : ios26TextTheme;
   if (highContrast) {
     return ThemeTokens(
       colorScheme: isDark
@@ -251,7 +271,7 @@ ThemeTokens ios26ThemeTokens(bool isDark, {bool highContrast = false}) {
           ? ios26DarkHighContrastExtended
           : ios26LightHighContrastExtended,
       textTheme: applyFontStack(
-        ios26TextTheme,
+        baseText,
         family: kSfProFamily,
         fallback: kSfProFallback,
       ),
@@ -262,6 +282,7 @@ ThemeTokens ios26ThemeTokens(bool isDark, {bool highContrast = false}) {
       spacing: KitSpacing.ios26,
       tagColors: tagColorsFor(ThemeStyle.ios26, isDark, highContrast: true),
       highContrast: true,
+      boldText: boldText,
     );
   }
   return ThemeTokens(
@@ -269,7 +290,7 @@ ThemeTokens ios26ThemeTokens(bool isDark, {bool highContrast = false}) {
     extras: isDark ? ios26DarkExtras : ios26LightExtras,
     extendedColors: isDark ? ios26DarkExtended : ios26LightExtended,
     textTheme: applyFontStack(
-      ios26TextTheme,
+      baseText,
       family: kSfProFamily,
       fallback: kSfProFallback,
     ),
@@ -279,5 +300,6 @@ ThemeTokens ios26ThemeTokens(bool isDark, {bool highContrast = false}) {
     cornerStyle: CornerStyle.rounded,
     spacing: KitSpacing.ios26,
     tagColors: tagColorsFor(ThemeStyle.ios26, isDark),
+    boldText: boldText,
   );
 }
