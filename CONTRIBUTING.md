@@ -161,7 +161,7 @@ bash scripts/ci.sh all         # 提交前跑这个：bootstrap + analyze + veri
 bash scripts/ci.sh bootstrap   # flutter pub get（workspace 一次解析）
 bash scripts/ci.sh analyze     # dart analyze / flutter analyze，零 issue 才算过
 bash scripts/ci.sh test        # 单元测试 + widget 测试
-bash scripts/ci.sh verify      # 契约对齐 / 分层 / 密钥 + scripts/checks/ 下的自定义门禁
+bash scripts/ci.sh verify      # 契约对齐 / 分层 / 分工门禁 / 密钥 + scripts/checks/ 下的自定义门禁
 bash scripts/ci.sh contract    # 小程序端契约样例（node --test，零依赖）
 bash scripts/ci.sh build       # 构建 demo（Web + Android debug）
 bash scripts/ci.sh base-guard  # 底座保护：改了底座路径就失败（fork 必跑）
@@ -170,6 +170,11 @@ bash scripts/ci.sh base-guard  # 底座保护：改了底座路径就失败（fo
 **加一道自己的门禁**：往 `scripts/checks/` 放一个 `.sh`，退出码非 0 = 失败。
 `ci.sh verify` 会自动跑它 —— 不用改 `ci.sh`，也不用改 `.github/workflows/`。
 上游只往那个目录加**自己命名的文件** —— 你用别的文件名，`git pull upstream` 就不会冲掉你那份。
+
+**分工门禁**（`scripts/checks/layer_guard.py` + `kit/test/architecture/layer_guard_test.dart`）：
+`apps/*` 只能用 `kit` / `kit-agent` / `kit-membership` 的公开入口（不许 `package:kit/src/...`）；
+底座源码不许出现具体 app 名 / 业务词；底座不许反向依赖 `apps/*`。
+分工、回流规则、同步零冲突校验与豁免清单见 [`docs/LAYER-GUARD.md`](docs/LAYER-GUARD.md)。
 
 **改了 `kit/` 的公开 API**（公开类/函数的签名）—— Dart 没有二进制兼容门禁，
 但下游是 fork 关系，**破坏性改名要写进 `CHANGELOG.md` 并给迁移说明**。

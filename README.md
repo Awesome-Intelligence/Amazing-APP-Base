@@ -165,7 +165,7 @@ bash scripts/ci.sh base-guard # 底座保护（fork 必跑）
 | `analyze` | `dart analyze` / `flutter analyze`，**零 issue** 才算过 |
 | `test` | 各包的单元测试 + widget 测试 |
 | `contract` | 小程序端动作表跑 `contract/actions.json` |
-| `verify` | 契约动作名与各端一致、底座不许反依赖 app、网关事件两端对得上、无硬编码密钥 |
+| `verify` | 契约动作名与各端一致、底座不许反依赖 app、**分工门禁**（应用层只用公开入口 / 底座无业务词 / 底座不反依赖 app，见 [`docs/LAYER-GUARD.md`](docs/LAYER-GUARD.md)）、网关事件两端对得上、无硬编码密钥 |
 | `backend` | 网关类型检查 + 冒烟（`backend/` 不在时自动跳过） |
 | `base-guard` | 改动碰到 `kit/` 等底座路径就失败（fork 必跑） |
 | `build` | 构建 demo（Web + Android debug） |

@@ -141,6 +141,7 @@ iOS 版 Trace 的能力正在被**逐条**剥进底座。这张表是这件事�
 | 文档 | 讲什么 |
 |---|---|
 | [`rules/KIT-NOTES.md`](../rules/KIT-NOTES.md) 〇.o | 本层的原始记录（更详细的取舍理由） |
+| [`docs/LAYER-GUARD.md`](LAYER-GUARD.md) | 分工与回流规则 + 机器门禁（源码词表、公开入口、反依赖）+ 豁免清单 |
 | [`docs/adr/ADR-0017-product-shell-contract.md`](adr/ADR-0017-product-shell-contract.md) | 「底座给机制不给业务」这个决策本身 |
 | [`docs/DEMO.md`](DEMO.md) | demo 里这几组机制的实际用法 |
 | [`docs/GETTING-STARTED.md`](GETTING-STARTED.md) | 我要开始写自己的 app，该读哪几篇 |

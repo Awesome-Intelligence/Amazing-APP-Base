@@ -29,6 +29,7 @@ apps/*  →  kit  →  kit-agent / kit-membership
 | 什么时候 | 读什么 |
 |---|---|
 | 改底座机制、拿不准边界 | `rules/KIT-NOTES.md` 的相关章节（grep 关键词定位） |
+| 分工 / 回流 / 同步零冲突校验 / 源码门禁规则 | `docs/LAYER-GUARD.md` |
 | 判断能力该不该进底座 | `docs/PRODUCT-SHELL.md` 三条判据 |
 | 新 app 抄规范 / 写代码风格拿不准 | `rules/CLAUDE.template.md` 相关节 |
 | demo 现状、刻意没做的 | `docs/DEMO-STATUS.md`（摘要；细节再翻 `docs/DEMO.md` 对应节） |

@@ -1,0 +1,153 @@
+# 分工门禁 —— 底座与应用层的边界怎么守
+
+> 一句话：**通用能力进底座，业务进应用层；应用层只用底座公开入口，底座不写业务词、不反依赖 app。**
+> 机制分三层：结构隔离（目录布局）+ 机器门禁（本页的 `layer_guard` + 既有门禁）+ 规范回流（本页第二、四节）。
+
+---
+
+## 一、职责分工
+
+| 层 | 位置 | 放什么 | 不许做什么 |
+|---|---|---|---|
+| 底座 | `kit/`、`kit-agent/`、`kit-membership/` | 所有 app 共用的机制、组件、数据层、门禁脚本 | 不许写具体 app 名 / 业务词；不许反向依赖 `apps/*`；不许藏着只有某个 app 才认的默认值（历史豁免见第六节） |
+| 应用层 | `apps/<name>/`（业务放 `lib/`，测试放 `test/`） | 自己的业务模型、页面、skill、平台能力接线 | 不许直接 import 底座内部实现文件（`package:kit/src/...`）；只能用公开入口 |
+| 示例 | `apps/demo/` | 底座的活文档（机制的实际用法） | 同应用层；示例自己的业务可以随便写 |
+| 下游 fork | `apps/<你的 app>/` + `scripts/checks/<你的门禁>.sh` | 自己的业务和自己的门禁 | 不许改底座路径（`scripts/check-base-unchanged.sh` 的 `PROTECTED_PATHS` 会拦）；通用能力要回上游 |
+
+判断一个能力该不该进底座，先过 [`PRODUCT-SHELL.md`](PRODUCT-SHELL.md) 第二节的三条准入判据：**所有 app 都要吗、与业务无关吗、能剥成纯 Dart 或通用组件吗**。三条全过才进底座。
+
+---
+
+## 二、回流规则：通用需求先回底座，再同步下游
+
+| 场景 | 怎么做 |
+|---|---|
+| 需求**所有 app 都要**（或至少多个下游会撞上） | **先回上游底座**：在上游仓库改 `kit/` 等底座路径 + 写测试 + 写文档 → 提 PR / 合并 → 下游 `git pull upstream main` 同步，**不要在 fork 里打补丁** |
+| 需求**只对一个 app 成立** | 留在 `apps/<name>/`；即使代码看起来通用也不进底座（判据 1 不过） |
+| 下游发现底座少一个能力 | 回上游提 PR；临时绕路也只能写在 `apps/<name>/`，同步时把绕路代码删掉 |
+| 下游想加自己的检查 | 放 `scripts/checks/<名字>.sh`（这块刻意不锁，上游 `git pull` 不会冲掉） |
+| 上游修 bug / 新增组件 | 下游 `git pull upstream main` 即可同时受益；不需要各自再改一遍底座 |
+
+**为什么不许下游改底座**：改了 `kit/` 等路径，下次 pull 必冲突；冲突时默认解掉继续用，底座就分叉了，更新链就断了。完整理由见 [`adr/ADR-0018-fork-add-only-never-modify-base.md`](adr/ADR-0018-fork-add-only-never-modify-base.md)。
+
+### 回流步骤（上游视角）
+
+1. 确认需求过三条准入判据（见上）。
+2. 在 `kit/` / `kit-agent/` / `kit-membership/` 实现，补测试。
+3. `bash scripts/ci.sh all` 全绿（含本页的分工门禁）。
+4. 更新 `CHANGELOG.md`；公开 API 破坏性改名写迁移说明。
+5. 在 `apps/demo/` 实证一遍（demo 是底座的活文档）。
+6. 合并后下游执行同步：
+
+```bash
+git fetch upstream
+git merge upstream/main        # 或 git pull upstream main；应零冲突
+git submodule update --init --recursive
+bash scripts/ci.sh all
+```
+
+### 「同步零冲突 = 没私改」的校验
+
+`git pull` 零冲突是**现象**，不是**证明**（下游可能改了底座但没跟上冲突，或者改动很小没撞上）。机器证明用下面两条，**两条都过才算没私改底座**：
+
+```bash
+# 1) 底座路径保护门禁：有改动碰到底座路径就红
+bash scripts/ci.sh base-guard --base upstream/main
+# 期望输出：base-guard: 没有改动碰到底座路径
+
+# 2) 显式列出相对上游改过的底座路径（应输出为空）
+git diff --name-only upstream/main...HEAD -- \
+  kit kit-agent kit-membership scripts/ci.sh scripts/check-base-unchanged.sh \
+  scripts/verify_contract.py scripts/verify_layers.py scripts/verify_gateway.py \
+  backend rules skills pubspec.yaml .gitmodules .github README.md ARCHITECTURE.md LICENSE
+```
+
+结论：**同步零冲突 + `base-guard` 通过 + 上面 `git diff` 为空 = 没有私改底座，更新链完好。**
+若任一条不满足：把改动挪回 `apps/<name>/` 或 `scripts/checks/<名字>.sh`，通用部分回上游 PR。
+
+---
+
+## 三、源码扫描门禁（`layer_guard`）
+
+规则实现只有一份：`scripts/checks/layer_guard.py`。入口有两个，都会跑同一份规则：
+
+- `scripts/checks/layer_guard.sh` —— `scripts/ci.sh verify` 自动发现执行（`ci.sh all` 的一部分）
+- `kit/test/architecture/layer_guard_test.dart` —— 常规 `flutter test` 里执行（`ci.sh test` 的一部分）
+
+单独跑 / 只读检查下游：
+
+```bash
+bash scripts/checks/layer_guard.sh
+python3 scripts/checks/layer_guard.py
+python3 scripts/checks/layer_guard.py --root /path/to/DayDayUP   # 不改对方仓库
+```
+
+### 规则清单
+
+| 规则 | 扫什么 | 违规（红） | 通过条件 |
+|---|---|---|---|
+| **R1 应用层只用公开入口** | `apps/*` 下所有 `.dart`（`lib/`、`test/` 等）的 `import` / `export` / `part` 指令 | 出现 `package:kit/src/...`、`package:kit_agent/src/...`、`package:kit_membership/src/...` 或其他非公开入口；或相对路径逃逸到 `kit/` / `kit-agent/` / `kit-membership/` | 只能用公开入口：`package:kit/kit.dart`、`kit_io.dart`、`kit_ui.dart`、`kit_billing.dart`；`package:kit_agent/kit_agent.dart`；`package:kit_membership/membership.dart` |
+| **R2 底座不写具体 app 名 / 业务词** | `kit/lib`、`kit-agent/lib`、`kit-membership/lib` 的代码与字符串字面量（**先去掉注释**，注释里的出处/反例不算） | 出现具体 app 名：`DayDayUp`（含 `daydayup` / `day_day_up` 等变体）、`Trace`；业务词：`待办`、`提醒`、`清单`（`版本清单` 是 update manifest 通用译名，规则本身放行）、`笔记`、`todo` | 命中词表即失败；可在 `EXEMPTIONS` 里按「文件 + 行正则 + 理由」做精确豁免 |
+| **R3 底座不反依赖 app** | `kit/`、`kit-agent/`、`kit-membership/` 的 `lib` + `test` + `pubspec.yaml` | 底座 `import` / `export` 了 `apps/*` 的包名；相对路径逃逸到 `apps/`；`pubspec.yaml` 的 `path` 依赖指向 `apps/...` | 无任何指向 `apps/*` 的依赖 |
+
+> R2 为什么只扫代码不扫注释：注释里有「移植自 iOS 版 Trace 的设计」「底座不规定是提醒/清单/笔记」这类出处与反例说明，它们是文档而不是产品词汇；真正会污染下游的是标识符、默认值和界面字符串。测试夹具（如 `trace://` 样例）同理不在 R2 扫描范围（只扫各包 `lib/`）。
+
+### 误报处理：修规则，不关门禁
+
+- **不许**用 `exit 0` / 跳过整条规则 / 注释掉检查来「修」误报。
+- 先问是不是规则写得太宽：把误报收窄成更精确的匹配（例如 `todo` 用大小写显式字符类，避免命中 `toDouble`；`清单` 用负向后行放行 `版本清单`）。
+- 确实是合法存量（如历史公开 API 默认值）：在 `scripts/checks/layer_guard.py` 的 `EXEMPTIONS` 加一条**精确到文件 + 行正则**的豁免，写清 `reason`，并同步更新本页第六节的豁免表。不得用整文件 / 整目录豁免掩盖新泄漏。
+- 新增具体 app 名或业务词：改 `APP_NAME_PATTERNS` / `BUSINESS_WORD_PATTERNS`，并在本页规则表写清楚。
+
+### 豁免清单
+
+| 位置 | 匹配 | 规则 | 理由 |
+|---|---|---|---|
+| `kit/lib/src/deeplink/app_deep_link.dart` | 行内含 `scheme = 'trace'` | R2（app 名 Trace） | `AppDeepLink` 的历史默认 scheme 是公开 API 默认值；改动会破坏现有深链与下游配置，属兼容豁免。新代码不得再用 `trace`；将来要改默认值按破坏性变更写 `CHANGELOG.md` 并给迁移说明 |
+
+> 规则本身放行的字面词：`版本清单`（update manifest 的通用译名，不是业务「清单」）。这是正则 `(?<!版本)清单` 的一部分，不是逐文件豁免。
+
+---
+
+## 四、现有守卫覆盖盘点与缺口
+
+> 本仓库里没有名为 `base-guard` 的 Dart 测试；「base-guard」指 `scripts/check-base-unchanged.sh` 及其 workflow。下面的盘点把既有脚本、自动发现门禁和测试放在一起看。
+
+### 已有覆盖
+
+| 门禁 | 位置 | 查什么 | 覆盖范围 |
+|---|---|---|---|
+| **base-guard 路径保护** | `scripts/check-base-unchanged.sh` + `.github/workflows/base-guard.yml` + `ci.sh base-guard` | 改动是否落在 `PROTECTED_PATHS`（`kit/`、`kit-agent/`、`kit-membership/`、`scripts/ci.sh`、`verify_*.py`、`backend/`、`rules/`、`skills/`、根 `pubspec.yaml`、`.gitmodules`、`.github/`、`README.md`、`ARCHITECTURE.md`、`LICENSE`） | PR（`pull_request_target`）+ 本地工作区；子模块指针移动作豁免；**只看路径，不看文件内容**；**不在 `ci.sh all` 里**（上游改底座是正常的） |
+| **分层反依赖（脚本）** | `scripts/verify_layers.py`（`ci.sh verify` 调用） | 底座 `pubspec.yaml` 的 `path:` 依赖是否指向 `apps/`；底座 `lib/` 的 `import/export 'package:<app名>/'` | 只扫 `lib/` 和 `package:` 形式；**不扫 `test/`、不扫相对路径、不扫 `part`、不扫应用层 import 底座内部** |
+| **公开入口对齐** | `scripts/checks/verify_exports.py`（`ci.sh verify` 调用） | `kit` / `kit-agent` 的 `lib/src/**` 是否都被公开入口 export，export 路径是否存在 | 保证「公开导出清单」完整；**不拦应用层绕过入口直接 import `src/`** |
+| **自定义门禁发现** | `scripts/ci.sh verify` 自动跑 `scripts/checks/*.sh` | 密钥、文件行数、子模块非空等 | 之前没有任何 `.sh` 扫源码分工边界 |
+| **常规测试** | `ci.sh test` 逐包 `flutter test` / `dart test` | 功能单测 | 之前没有架构/边界类测试 |
+
+### 本次补齐的缺口
+
+| 缺口 | 之前的状态 | 现在 |
+|---|---|---|
+| 应用层 import 底座内部实现 | 无任何检查；`verify_exports.py` 只管导出有没有漏，不拦 `package:kit/src/...` | R1（`layer_guard`）：`apps/*` 所有 Dart 文件只许公开入口，相对路径逃逸也拦 |
+| 底座源码出现具体 app 名 / 业务词 | 无检查（只有文档纪律） | R2（`layer_guard`）：扫底座 `lib/` 代码与字符串，命中词表即红；精确豁免需理由 |
+| 底座反依赖 app 的边角 | 只查 `lib/` 的 `package:` 导入和 pubspec `path:` | R3（`layer_guard`）：`lib` + `test` + `part` + 相对路径 + pubspec 全覆盖 |
+| 门禁在常规测试里跑 | 只有 `ci.sh verify` 跑脚本 | `kit/test/architecture/layer_guard_test.dart` 在 `flutter test` 里跑同一脚本；删脚本会让测试红 |
+| 分工与回流规则成文 | 散在 `PRODUCT-SHELL.md` / `ADR-0018` / `CONTRIBUTING.md` | 本页集中写明分工、回流、同步零冲突校验、门禁规则与豁免 |
+
+### 仍不在本门禁范围（刻意划界）
+
+- **纯 Dart 层禁 Flutter / `kit.dart` 禁 `dart:io`**：属编译期硬约束（Web 构建 + analyze 发现），不归本源码扫描。
+- **业务文案是否该进 `KitStrings`**：需要人判断，靠 `PRODUCT-SHELL.md` 评审；R2 只做词表级兜底。
+- **base-guard 的 `PROTECTED_PATHS` 与文档清单漂移**：脚本仍是唯一真相，改清单时同步 `CONTRIBUTING.md`。
+- **`scripts/checks/` 刻意不锁**：下游可以在那里放自己的门禁；底座自带的 `layer_guard.py` 被删除时，`kit/` 里的 Dart 测试会兜底报警。
+
+---
+
+## 五、相关文档
+
+| 文档 | 讲什么 |
+|---|---|
+| [`PRODUCT-SHELL.md`](PRODUCT-SHELL.md) | 三条准入判据 + 业务词纪律 |
+| [`adr/ADR-0018-fork-add-only-never-modify-base.md`](adr/ADR-0018-fork-add-only-never-modify-base.md) | 为什么下游只能新增、不许改底座 |
+| [`adr/ADR-0014-base-guard-pull-request-target.md`](adr/ADR-0014-base-guard-pull-request-target.md) | base-guard 的触发方式与防绕过 |
+| [`../CONTRIBUTING.md`](../CONTRIBUTING.md) | 门禁怎么跑、破坏性变更怎么写 |
+| [`../ARCHITECTURE.md`](../ARCHITECTURE.md) | 依赖方向与分层结构 |
