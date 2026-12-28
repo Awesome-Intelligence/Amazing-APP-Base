@@ -12,6 +12,7 @@ import 'package:kit/kit.dart'
         SettingsStore,
         StorageBackend,
         StorageBackedOnboardingStore;
+import 'package:kit/kit_ui.dart' show ThemeOptions;
 import 'package:kit_agent/kit_agent.dart' show AgentRuntime;
 import 'package:kit_membership/membership.dart'
     show BillingProvider, MembershipManager, MembershipStore, UsageTracker;
@@ -46,6 +47,12 @@ import 'todo/todo_store.dart';
 /// demo 不想为了一个字符串再引一个平台插件 —— 这个常量就是那个值的替身。
 /// 检查更新只拿它和清单里的 `latestVersion` 比，来源不影响逻辑。
 const String demoAppVersion = '1.2.0';
+
+/// 下游入口声明：demo 默认开启全部主题特性（与底座默认行为一致）。
+///
+/// 自己的 app 在这里按需关掉不需要的特性即可，例如：
+/// `ThemeOptions(glassEffects: false, brandFooter: false)`。
+const ThemeOptions demoThemeOptions = ThemeOptions();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -84,6 +91,7 @@ class DemoApp extends StatefulWidget {
     this.logBuffer,
     this.isDebugBuild,
     this.accessibility,
+    this.themeOptions,
   });
 
   /// 塞一个自己的 [DemoStore] 进来（测试断言设置变化时用）。
@@ -142,6 +150,9 @@ class DemoApp extends StatefulWidget {
 
   /// 系统无障碍显示偏好（降低透明度）；null 时走原生通道。
   final AccessibilityMonitor? accessibility;
+
+  /// 入口声明的主题开关；null 时用 [demoThemeOptions]。
+  final ThemeOptions? themeOptions;
 
   @override
   State<DemoApp> createState() => _DemoAppState();
@@ -210,6 +221,7 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
   );
 
   DemoStore _buildStore() => DemoStore(
+    initialThemeOptions: widget.themeOptions ?? demoThemeOptions,
     onboarding: StorageBackedOnboardingStore(_storage.onboarding),
     notifications: NotificationStore(_storage.notifications),
     todos: TodoStore(_storage.todos),
@@ -335,6 +347,7 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
       builder: (context, _) => Ios26AppShell(
         title: '待办助手',
         settings: _store.settings,
+        themeOptions: _store.themeOptions,
         routerConfig: _router,
         reduceTransparency: _accessibility.reduceTransparency,
         contentWrapper: (context, child) =>

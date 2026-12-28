@@ -38,6 +38,7 @@
 | [`RELEASING.md`](RELEASING.md) | 版本号、封版流程、fork 怎么对齐 |
 | [`STORE-LAUNCH-CHECKLIST.md`](STORE-LAUNCH-CHECKLIST.md) | 商店上架可勾选清单（Google Play / App Store 踩坑） |
 | [`IOS_THEME_ALIGNMENT_20261228.md`](IOS_THEME_ALIGNMENT_20261228.md) | iOS 27 / Liquid Glass 主题对齐审计：差距清单、已落地改动、未做大改评估 |
+| [`THEME_OPTIONS.md`](THEME_OPTIONS.md) | 主题开关配置 `ThemeOptions`：入口声明、每项默认值/回退/双端一致性、demo 实时预览 |
 
 ### 参考 —— 我要查某个东西是什么
 

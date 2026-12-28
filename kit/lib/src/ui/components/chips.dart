@@ -4,7 +4,6 @@ import '../../i18n/kit_strings.dart';
 import '../../settings/theme_enums.dart';
 import '../../theme/ios26_colors.dart';
 import '../../theme/kit_icons.dart';
-import '../../theme/kit_shapes.dart';
 import '../../theme/kit_theme.dart';
 
 /// 筛选 Chip —— M3 FilterChip 封装。圆角走主题的 medium 桶，内边距水平 12 垂直 4。
@@ -446,7 +445,7 @@ class AppBadge extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
             color: tokens.colorScheme.primaryContainer,
-            borderRadius: KitShapes.pill,
+            borderRadius: themedPill(context),
           ),
           child: Text(text, style: labelStyle),
         );
@@ -747,7 +746,7 @@ class _Ios26FilledPill extends StatelessWidget {
                 padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
                 decoration: BoxDecoration(
                   color: color,
-                  borderRadius: KitShapes.pill,
+                  borderRadius: themedPill(context),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,

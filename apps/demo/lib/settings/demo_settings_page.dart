@@ -305,6 +305,17 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
             ),
           ],
         ),
+        ui.SettingsSectionHeader(title: strings.themeOptionsSection),
+        ui.SettingsCard(
+          children: [
+            ui.AppSettingsRow(
+              icon: Icons.tune_outlined,
+              title: strings.themeOptionsSection,
+              subtitle: strings.themeOptionsEntrySubtitle,
+              onClick: () => context.push('/settings/theme-options'),
+            ),
+          ],
+        ),
         if (devToolsVisible(isDebug: widget.isDebugBuild)) ...[
           const ui.SettingsSectionHeader(title: '开发者'),
           ui.SettingsCard(
@@ -318,13 +329,15 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
             ],
           ),
         ],
-        ui.SettingsSectionHeader(title: strings.about),
-        ui.BrandFooter(
-          appName: _appName(context),
-          appLogo: demoAppLogo(size: 56),
-          version: widget.appVersion,
-          onOpenWebsite: _openBrandWebsite,
-        ),
+        if (store.themeOptions.brandFooter) ...[
+          ui.SettingsSectionHeader(title: strings.about),
+          ui.BrandFooter(
+            appName: _appName(context),
+            appLogo: demoAppLogo(size: 56),
+            version: widget.appVersion,
+            onOpenWebsite: _openBrandWebsite,
+          ),
+        ],
       ],
     );
   }

@@ -71,6 +71,7 @@ final Map<IconData, IconData> _outlined = <IconData, IconData>{
 /// 只改**字形**，不改颜色和尺寸 —— 颜色照旧由调用方按 tokens 传。
 IconData themedIcon(BuildContext context, IconData base) {
   if (KitTheme.of(context).themeStyle == ThemeStyle.ios26) {
+    if (!KitTheme.optionsOf(context).sfSymbols) return base;
     return kSfSymbolIcons[base] ?? base;
   }
   final table = switch (KitTheme.of(context).themeStyle) {

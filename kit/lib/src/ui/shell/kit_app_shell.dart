@@ -9,6 +9,7 @@ import '../../settings/app_settings.dart';
 import '../../settings/theme_enums.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/kit_theme.dart';
+import '../../theme/theme_options.dart';
 import '../../theme/theme_tokens.dart';
 import '../components/liquid_glass.dart';
 
@@ -56,6 +57,7 @@ class KitAppShell extends StatelessWidget {
     this.reduceTransparency = false,
     this.reduceBrightness = false,
     this.glassTintLevel = LiquidGlassTintLevel.regular,
+    this.themeOptions = const ThemeOptions(),
   }) : assert(
          home != null || routerConfig != null,
          '要么给 home，要么给 routerConfig —— 两个都没有的话没东西可显示',
@@ -96,12 +98,20 @@ class KitAppShell extends StatelessWidget {
   /// iOS 27 Liquid Glass 透明度滑块档位（超透明 ↔ 完全着色）。
   final LiquidGlassTintLevel glassTintLevel;
 
+  /// 主题开关配置；默认全部开启，与不传时行为一致。
+  final ThemeOptions themeOptions;
+
   @override
   Widget build(BuildContext context) {
-    final style = settings.themeStyle;
+    final options = themeOptions;
+    final style = options.resolveStyle(settings.themeStyle);
     final language = settings.language;
     final router = routerConfig;
     final isIos26 = style == ThemeStyle.ios26;
+    final lightTokens = options.applyToTokens(
+      tokens ?? tokensFor(style, false),
+    );
+    final darkTokens = options.applyToTokens(tokens ?? tokensFor(style, true));
 
     // 主题和文案的注入 —— 两条路径（MaterialApp / MaterialApp.router）共用。
     Widget inject(BuildContext context, Widget? child) {
@@ -111,28 +121,32 @@ class KitAppShell extends StatelessWidget {
       final mq = MediaQuery.maybeOf(context);
       final highContrast = mq?.highContrast ?? false;
       final boldText = mq?.boldText ?? false;
-      final resolved =
-          tokens ??
-          tokensFor(
-            style,
-            isDark,
-            highContrast: highContrast,
-            boldText: boldText,
-          );
+      final resolved = options.applyToTokens(
+        tokens ??
+            tokensFor(
+              style,
+              isDark,
+              highContrast: highContrast,
+              boldText: boldText,
+            ),
+      );
       // system 语言要按「系统实际给的 locale」落，不能用 settings.language 猜。
       // 必须传整个 Locale：繁简的 languageCode 都是 zh，只看 languageCode 会落回简体。
       final effectiveLanguage = language == AppLanguage.system
           ? AppLanguage.fromLocale(Localizations.localeOf(context))
           : language;
 
-      final content = child ?? const SizedBox.shrink();
+      var content = child ?? const SizedBox.shrink();
+      content = options.wrapMediaQuery(context, content);
       // 用同步后的 tokens 再套一层 Theme：Material 控件（TextField/TextButton 等）
       // 也跟随粗体文本与增强对比度，不只是 kit 组件。
       return Theme(
         data: kitThemeData(resolved),
         child: KitTheme(
           tokens: resolved,
+          options: options,
           reducedMotion:
+              !options.animations ||
               settings.reducedMotion ||
               (mq?.disableAnimations ?? false) ||
               (mq?.reduceMotion ?? false),
@@ -150,21 +164,32 @@ class KitAppShell extends StatelessWidget {
     }
 
     final hcLight = isIos26
-        ? kitThemeData(ios26ThemeTokens(false, highContrast: true))
+        ? kitThemeData(
+            options.applyToTokens(
+              ios26ThemeTokens(false, highContrast: true),
+            ),
+          )
         : null;
     final hcDark = isIos26
-        ? kitThemeData(ios26ThemeTokens(true, highContrast: true))
+        ? kitThemeData(
+            options.applyToTokens(
+              ios26ThemeTokens(true, highContrast: true),
+            ),
+          )
         : null;
+    final effectiveThemeMode = _themeModeOf(
+      options.effectiveAppearanceMode(settings.appearanceMode),
+    );
 
     if (router != null) {
       return MaterialApp.router(
         title: title,
         debugShowCheckedModeBanner: debugShowCheckedModeBanner,
-        theme: kitThemeData(tokens ?? tokensFor(style, false)),
-        darkTheme: kitThemeData(tokens ?? tokensFor(style, true)),
+        theme: kitThemeData(lightTokens),
+        darkTheme: kitThemeData(darkTokens),
         highContrastTheme: hcLight,
         highContrastDarkTheme: hcDark,
-        themeMode: _themeModeOf(settings.appearanceMode),
+        themeMode: effectiveThemeMode,
         locale: locale ?? _localeOf(language),
         supportedLocales: appSupportedLocales,
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -176,11 +201,11 @@ class KitAppShell extends StatelessWidget {
     return MaterialApp(
       title: title,
       debugShowCheckedModeBanner: debugShowCheckedModeBanner,
-      theme: kitThemeData(tokens ?? tokensFor(style, false)),
-      darkTheme: kitThemeData(tokens ?? tokensFor(style, true)),
+      theme: kitThemeData(lightTokens),
+      darkTheme: kitThemeData(darkTokens),
       highContrastTheme: hcLight,
       highContrastDarkTheme: hcDark,
-      themeMode: _themeModeOf(settings.appearanceMode),
+      themeMode: effectiveThemeMode,
       locale: locale ?? _localeOf(language),
       supportedLocales: appSupportedLocales,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

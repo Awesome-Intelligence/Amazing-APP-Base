@@ -61,6 +61,7 @@ abstract final class M3Motion {
 /// - E-Ink：电子纸刷新一次要闪一下，动画等于连续刷新几次，纯粹是负担。
 ///
 bool motionDisabled(BuildContext context) {
+  if (!KitTheme.optionsOf(context).animations) return true;
   if (KitTheme.reducedMotionOf(context)) return true;
   final mq = MediaQuery.maybeOf(context);
   if (mq != null && (mq.disableAnimations || mq.reduceMotion)) return true;

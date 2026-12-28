@@ -18,6 +18,7 @@ import 'package:kit/kit.dart'
         RatingPromptTracker,
         ReminderSchedule,
         StorageBackend;
+import 'package:kit/kit_ui.dart' show ThemeOptions;
 import 'package:kit_agent/kit_agent.dart' show AgentRuntime;
 import 'package:kit_membership/membership.dart' show BillingProvider;
 import 'package:material_ui/material_ui.dart';
@@ -49,6 +50,7 @@ Future<DemoStore> pumpDemoApp(
   KitLogBuffer? logBuffer,
   bool? isDebugBuild,
   AccessibilityMonitor? accessibility,
+  ThemeOptions? themeOptions,
 }) async {
   // 引导是启动闸门，会盖住业务页；测试要测的是页面本身，先标成「已看过」。
   final onboarding = MemoryOnboardingStore();
@@ -57,6 +59,7 @@ Future<DemoStore> pumpDemoApp(
       store ??
       DemoStore(
         initialSettings: settings,
+        initialThemeOptions: themeOptions ?? const ThemeOptions(),
         onboarding: onboarding,
         aiConsent: aiConsent,
       );
@@ -80,6 +83,7 @@ Future<DemoStore> pumpDemoApp(
       logBuffer: logBuffer,
       isDebugBuild: isDebugBuild,
       accessibility: accessibility,
+      themeOptions: themeOptions,
     ),
   );
   await tester.pumpAndSettle();

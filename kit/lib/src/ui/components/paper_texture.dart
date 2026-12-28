@@ -35,6 +35,7 @@ class PaperTexture extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
+    if (!KitTheme.optionsOf(context).paperTexture) return child;
     return Stack(
       children: [
         Positioned.fill(

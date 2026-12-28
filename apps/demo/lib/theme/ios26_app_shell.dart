@@ -8,6 +8,7 @@ import 'package:kit/kit_ui.dart'
         KitTheme,
         LiquidGlassBackdrop,
         PaperTexture,
+        ThemeOptions,
         ThemeTokens,
         appSupportedLocales,
         ios26ThemeTokens,
@@ -28,12 +29,16 @@ class Ios26AppShell extends StatelessWidget {
     this.debugShowCheckedModeBanner = false,
     this.contentWrapper,
     this.reduceTransparency = false,
+    this.themeOptions = const ThemeOptions(),
   });
 
   final AppSettings settings;
   final RouterConfig<Object> routerConfig;
   final String title;
   final bool debugShowCheckedModeBanner;
+
+  /// 主题开关配置（demo 入口默认 `demoThemeOptions`，设置页可实时拨动）。
+  final ThemeOptions themeOptions;
 
   /// 系统「降低透明度」开关（iOS 无 MediaQuery 直接字段，可由宿主经平台通道传入）。
   final bool reduceTransparency;
@@ -46,11 +51,13 @@ class Ios26AppShell extends StatelessWidget {
     bool isDark, {
     bool highContrast = false,
     bool boldText = false,
-  }) => tokensFor(
-    style,
-    isDark,
-    highContrast: highContrast,
-    boldText: boldText,
+  }) => themeOptions.applyToTokens(
+    tokensFor(
+      style,
+      isDark,
+      highContrast: highContrast,
+      boldText: boldText,
+    ),
   );
 
   Widget _inject(BuildContext context, Widget? child) {
@@ -63,25 +70,28 @@ class Ios26AppShell extends StatelessWidget {
         ? AppLanguage.fromLocale(Localizations.localeOf(context))
         : settings.language;
     final tokens = _tokens(
-      settings.themeStyle,
+      themeOptions.resolveStyle(settings.themeStyle),
       isDark,
       highContrast: highContrast,
       boldText: boldText,
     );
     final content = _backdrop(tokens, child ?? const SizedBox.shrink());
+    final wrapped = contentWrapper?.call(context, content) ?? content;
     // Material 控件也跟随粗体文本 / 增强对比度（不只 Kit 组件）。
     return Theme(
       data: kitThemeData(tokens),
       child: KitTheme(
         tokens: tokens,
+        options: themeOptions,
         reducedMotion:
+            !themeOptions.animations ||
             settings.reducedMotion ||
             (mq?.disableAnimations ?? false) ||
             (mq?.reduceMotion ?? false),
         reduceTransparency: reduceTransparency || highContrast,
         child: KitStringsScope(
           strings: KitStrings.forLanguage(effectiveLanguage),
-          child: contentWrapper?.call(context, content) ?? content,
+          child: themeOptions.wrapMediaQuery(context, wrapped),
         ),
       ),
     );
@@ -101,7 +111,7 @@ class Ios26AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = settings.themeStyle;
+    final style = themeOptions.resolveStyle(settings.themeStyle);
     final language = settings.language;
     return MaterialApp.router(
       title: title,
@@ -112,14 +122,22 @@ class Ios26AppShell extends StatelessWidget {
       darkTheme: kitThemeData(_tokens(style, true))
           .copyWith(scaffoldBackgroundColor: Colors.transparent),
       highContrastTheme: style == ThemeStyle.ios26
-          ? kitThemeData(ios26ThemeTokens(false, highContrast: true))
-                .copyWith(scaffoldBackgroundColor: Colors.transparent)
+          ? kitThemeData(
+              themeOptions.applyToTokens(
+                ios26ThemeTokens(false, highContrast: true),
+              ),
+            ).copyWith(scaffoldBackgroundColor: Colors.transparent)
           : null,
       highContrastDarkTheme: style == ThemeStyle.ios26
-          ? kitThemeData(ios26ThemeTokens(true, highContrast: true))
-                .copyWith(scaffoldBackgroundColor: Colors.transparent)
+          ? kitThemeData(
+              themeOptions.applyToTokens(
+                ios26ThemeTokens(true, highContrast: true),
+              ),
+            ).copyWith(scaffoldBackgroundColor: Colors.transparent)
           : null,
-      themeMode: _themeModeOf(settings.appearanceMode),
+      themeMode: _themeModeOf(
+        themeOptions.effectiveAppearanceMode(settings.appearanceMode),
+      ),
       locale: _localeOf(language),
       supportedLocales: appSupportedLocales,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

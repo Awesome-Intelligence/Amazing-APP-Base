@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../settings/theme_enums.dart';
 import '../../theme/ios26_colors.dart';
 import '../../theme/kit_icons.dart';
-import '../../theme/kit_shapes.dart';
 import '../../theme/kit_theme.dart';
 import '../../theme/motion.dart';
 import '../../theme/sf_symbol_icons.dart';
@@ -241,7 +240,7 @@ class _Ios26FloatingTabBar extends StatelessWidget {
     final barHeight = math.max(minimized ? 54.0 : 64.0, contentHeight);
 
     final capsule = LiquidGlass(
-      borderRadius: KitShapes.pill,
+      borderRadius: themedPill(context),
       blurSigma: 34,
       shadow: true,
       tintOpacity: tokens.isDark ? 0.20 : 0.26,
@@ -325,7 +324,7 @@ class _Ios26FloatingTabBar extends StatelessWidget {
             Tooltip(
               message: trailingActionTooltip ?? '',
               child: LiquidGlass(
-                borderRadius: KitShapes.pill,
+                borderRadius: themedPill(context),
                 blurSigma: 34,
                 shadow: true,
                 tintOpacity: tokens.isDark ? 0.20 : 0.26,

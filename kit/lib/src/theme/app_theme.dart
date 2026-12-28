@@ -6,6 +6,7 @@ import '../settings/theme_enums.dart' show ThemeStyle;
 import '../ui/components/liquid_glass.dart';
 import 'ios26_colors.dart';
 import 'kit_theme.dart' show KitTheme, LiquidGlassTintLevel;
+import 'theme_options.dart';
 import 'theme_tokens.dart';
 
 /// iOS 26 导航转场：直接继承 Cupertino 原生转场（左 1/3 视差、右缘阴影、系统减速曲线），
@@ -404,6 +405,7 @@ class AppTheme extends StatelessWidget {
     this.reduceTransparency = false,
     this.reduceBrightness = false,
     this.glassTintLevel = LiquidGlassTintLevel.regular,
+    this.themeOptions = const ThemeOptions(),
     required this.child,
   });
 
@@ -429,6 +431,9 @@ class AppTheme extends StatelessWidget {
   /// iOS 27 Liquid Glass 透明度滑块档位（超透明 ↔ 完全着色）。
   final LiquidGlassTintLevel glassTintLevel;
 
+  /// 主题开关配置（默认全部开启，行为与本类引入前一致）。
+  final ThemeOptions themeOptions;
+
   final Widget child;
 
   /// 读当前系统深浅色。
@@ -444,13 +449,15 @@ class AppTheme extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = darkTheme ?? systemDark(context);
+    final options = themeOptions;
+    final effectiveStyle = style == null ? null : options.resolveStyle(style!);
+    final dark = options.resolveDark(darkTheme ?? systemDark(context));
     final mq = MediaQuery.maybeOf(context);
-    final resolved =
+    final baseTokens =
         tokens ??
-        (style != null
+        (effectiveStyle != null
             ? tokensFor(
-                style!,
+                effectiveStyle,
                 dark,
                 highContrast: mq?.highContrast ?? false,
                 boldText: mq?.boldText ?? false,
@@ -461,16 +468,19 @@ class AppTheme extends StatelessWidget {
                     : const ColorScheme.light(),
                 isDark: dark,
               ));
+    final resolved = options.applyToTokens(baseTokens);
     return KitTheme(
       tokens: resolved,
+      options: options,
       reducedMotion:
+          !options.animations ||
           reducedMotion ||
           (mq?.disableAnimations ?? false) ||
           (mq?.reduceMotion ?? false),
       reduceTransparency: reduceTransparency || (mq?.highContrast ?? false),
       reduceBrightness: reduceBrightness || (mq?.highContrast ?? false),
       glassTintLevel: glassTintLevel,
-      child: child,
+      child: options.wrapMediaQuery(context, child),
     );
   }
 }
@@ -488,6 +498,7 @@ class Ios26KitThemeScope extends StatelessWidget {
     this.reduceTransparency = false,
     this.reduceBrightness = false,
     this.glassTintLevel = LiquidGlassTintLevel.regular,
+    this.themeOptions = const ThemeOptions(),
     required this.child,
   });
 
@@ -496,13 +507,14 @@ class Ios26KitThemeScope extends StatelessWidget {
   final bool reduceTransparency;
   final bool reduceBrightness;
   final LiquidGlassTintLevel glassTintLevel;
+  final ThemeOptions themeOptions;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final hc = MediaQuery.highContrastOf(context);
     final bold = MediaQuery.boldTextOf(context);
-    final resolved = (hc || bold) && tokens.themeStyle == ThemeStyle.ios26
+    final base = (hc || bold) && tokens.themeStyle == ThemeStyle.ios26
         ? tokensFor(
             ThemeStyle.ios26,
             tokens.isDark,
@@ -510,9 +522,11 @@ class Ios26KitThemeScope extends StatelessWidget {
             boldText: bold,
           )
         : tokens;
+    final resolved = themeOptions.applyToTokens(base);
     return KitTheme(
       tokens: resolved,
-      reducedMotion: reducedMotion,
+      options: themeOptions,
+      reducedMotion: !themeOptions.animations || reducedMotion,
       reduceTransparency: reduceTransparency || hc,
       reduceBrightness: reduceBrightness || hc,
       glassTintLevel: glassTintLevel,
@@ -541,6 +555,7 @@ class KitApp extends StatelessWidget {
     this.reduceTransparency = false,
     this.reduceBrightness = false,
     this.glassTintLevel = LiquidGlassTintLevel.regular,
+    this.themeOptions = const ThemeOptions(),
     this.debugShowCheckedModeBanner = false,
     this.themeMode,
   }) : assert(
@@ -571,6 +586,9 @@ class KitApp extends StatelessWidget {
   final bool reduceTransparency;
   final bool reduceBrightness;
   final LiquidGlassTintLevel glassTintLevel;
+
+  /// 主题开关配置（默认全部开启，行为与本类引入前一致）。
+  final ThemeOptions themeOptions;
   final bool debugShowCheckedModeBanner;
 
   /// 传给 MaterialApp 的 themeMode；一般不用（深浅由 [darkTheme] 决定）。
@@ -578,6 +596,7 @@ class KitApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final options = themeOptions;
     return AppTheme(
       style: style,
       darkTheme: darkTheme,
@@ -586,6 +605,7 @@ class KitApp extends StatelessWidget {
       reduceTransparency: reduceTransparency,
       reduceBrightness: reduceBrightness,
       glassTintLevel: glassTintLevel,
+      themeOptions: options,
       child: Builder(
         builder: (context) {
           final resolved = KitTheme.of(context);
@@ -603,18 +623,31 @@ class KitApp extends StatelessWidget {
                   reduceTransparency: reduceTransparency,
                   reduceBrightness: reduceBrightness,
                   glassTintLevel: glassTintLevel,
+                  themeOptions: options,
                   child: content,
                 );
               }
             }
-            return content;
+            return options.wrapMediaQuery(context, content);
           }
           final hcLight = isIos26
-              ? kitThemeData(ios26ThemeTokens(false, highContrast: true))
+              ? kitThemeData(
+                  options.applyToTokens(
+                    ios26ThemeTokens(false, highContrast: true),
+                  ),
+                )
               : null;
           final hcDark = isIos26
-              ? kitThemeData(ios26ThemeTokens(true, highContrast: true))
+              ? kitThemeData(
+                  options.applyToTokens(
+                    ios26ThemeTokens(true, highContrast: true),
+                  ),
+                )
               : null;
+          final needsBuilder = isIos26 || !options.fontScaling;
+          final effectiveThemeMode = options.darkMode
+              ? themeMode
+              : ThemeMode.light;
           final router = routerConfig;
           if (router != null) {
             return MaterialApp.router(
@@ -623,8 +656,8 @@ class KitApp extends StatelessWidget {
               theme: kitThemeData(resolved),
               highContrastTheme: hcLight,
               highContrastDarkTheme: hcDark,
-              themeMode: themeMode,
-              builder: isIos26 ? wrapContent : null,
+              themeMode: effectiveThemeMode,
+              builder: needsBuilder ? wrapContent : null,
               routerConfig: router,
             );
           }
@@ -634,8 +667,8 @@ class KitApp extends StatelessWidget {
             theme: kitThemeData(resolved),
             highContrastTheme: hcLight,
             highContrastDarkTheme: hcDark,
-            themeMode: themeMode,
-            builder: isIos26 ? wrapContent : null,
+            themeMode: effectiveThemeMode,
+            builder: needsBuilder ? wrapContent : null,
             home: home,
           );
         },

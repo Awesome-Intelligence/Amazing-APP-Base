@@ -7,6 +7,8 @@
 /// 主题：
 /// - `AppTheme` / `KitApp` —— 主题入口（一步到位带 MaterialApp）
 /// - `KitAppShell` —— 带 `AppSettings` 的应用外壳（3 套预设风格 + 跟随系统深浅 + 中英切换）
+/// - `ThemeOptions` —— 入口声明的主题开关（风格集合 / 玻璃 / 壁纸 / 纸纹 / 深色 /
+///   品牌页脚 / 强调色 / 圆角 / 字体缩放 / 动效 / SF Symbols；默认全开 = 原行为）
 /// - `KitTheme.of(context)` —— 取 tokens（颜色/扩展色/排版/圆角/标签色）
 /// - `tokensFor(..., highContrast:, boldText:)` / `ios26BoldTextTheme` ——
 ///   增强对比度与粗体文本（Bold Text）的 iOS 26 色板/排版；`accessibleFontWeight` 供组件显式字重跟随
@@ -95,12 +97,14 @@ export 'src/theme/kit_spacing.dart';
 export 'src/theme/kit_theme.dart';
 export 'src/theme/motion.dart';
 export 'src/theme/palettes.dart';
+export 'src/theme/theme_options.dart';
 export 'src/theme/theme_tokens.dart';
 export 'src/theme/typography_tokens.dart';
 
 // 文案
 export 'src/i18n/kit_strings.dart';
 export 'src/i18n/kit_strings_extra.dart';
+export 'src/i18n/theme_options_strings.dart';
 export 'src/i18n/theme_style_labels.dart';
 
 // 外壳

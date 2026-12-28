@@ -37,7 +37,9 @@ class ScrollEdgeEffect extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
-    final reduceTrans = reduceTransparencyOf(context);
+    final reduceTrans =
+        reduceTransparencyOf(context) ||
+        !KitTheme.optionsOf(context).glassEffects;
     if (!visible) return const SizedBox.shrink();
 
     final bg = tokens.extras.background;

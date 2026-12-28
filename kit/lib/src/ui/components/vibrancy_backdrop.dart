@@ -44,8 +44,9 @@ class VibrancyBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
-    // 降低透明度 / 高对比开启时不挂 BackdropFilter，回退到完全不透明实色底。
-    if (reduceTransparencyOf(context)) {
+    // 降低透明度 / 高对比 / 主题配置关掉玻璃时，不挂 BackdropFilter，回退不透明实色底。
+    if (reduceTransparencyOf(context) ||
+        !KitTheme.optionsOf(context).glassEffects) {
       return Stack(
         children: [
           Positioned.fill(child: ColoredBox(color: tokens.extras.background)),

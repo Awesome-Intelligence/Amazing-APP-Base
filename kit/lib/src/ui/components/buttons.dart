@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../settings/theme_enums.dart' show ThemeStyle;
-import '../../theme/kit_shapes.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import 'liquid_glass.dart';
@@ -39,7 +38,7 @@ class PrimaryButton extends StatelessWidget {
           // 最小 50pt；Dynamic Type 放大时随文字长高，避免裁切。
           constraints: const BoxConstraints(minHeight: 50),
           child: LiquidGlass(
-            borderRadius: KitShapes.pill,
+            borderRadius: themedPill(context),
             tint: on ? tokens.colorScheme.primary : null,
             tintOpacity: on
                 ? (tokens.isDark ? 0.84 : 0.88)
@@ -117,7 +116,7 @@ class SecondaryButton extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 50),
           child: LiquidGlass(
-            borderRadius: KitShapes.pill,
+            borderRadius: themedPill(context),
             tintOpacity: tokens.isDark ? 0.24 : 0.36,
             blurSigma: 24,
             shadow: false,
@@ -232,11 +231,11 @@ class SmallSecondaryButton extends StatelessWidget {
           color: on
               ? scheme.onSurface.withValues(alpha: tokens.isDark ? 0.14 : 0.07)
               : tokens.extras.surfaceVariant,
-          borderRadius: KitShapes.pill,
+          borderRadius: themedPill(context),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: on ? onPressed : null,
-            borderRadius: KitShapes.pill,
+            borderRadius: themedPill(context),
             highlightColor: ios26PressHighlightColor(context),
             splashColor: Colors.transparent,
             child: Padding(
@@ -520,7 +519,7 @@ class KitFloatingActionButton extends StatelessWidget {
       );
     }
     final glass = LiquidGlass(
-      borderRadius: KitShapes.pill,
+      borderRadius: themedPill(context),
       tint: on ? tokens.colorScheme.primary : null,
       tintOpacity: on
           ? (tokens.isDark ? 0.84 : 0.88)

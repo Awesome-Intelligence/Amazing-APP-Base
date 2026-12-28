@@ -247,6 +247,37 @@ token 驱动：`ThemeTokens`（颜色 + 扩展色 + 排版 + 圆角 + 标签色�
 （Swiss / EInk / iOS 26）+ 自定义品牌 tokens，**一套组件**靠 `KitTheme.of(context)` 取当前 tokens。
 `KitAppShell` 一步给齐：预设风格 + 跟随系统深浅 + 简体/繁体/英/日四种语言切换。
 
+### 主题选项（`ThemeOptions`）
+
+下游在入口声明一次 `ThemeOptions`，即可逐项开/关主题特性；**默认值 = 当前默认主题行为**
+（全部开启、无覆盖），不传的旧代码行为不变。Android / iOS 走同一份配置与回退。
+
+| 选项 | 默认 | 关掉后的回退 | 双端一致 |
+|---|---|---|---|
+| `themeStyles` | 三套全开 | 设置页只列启用风格；当前风格被关则回退第一个启用风格 | 是 |
+| `glassEffects` | `true` | 玻璃/毛玻璃/滚动边缘回退不透明实色（无 `BackdropFilter`） | 是（iOS 系统 Reduce Transparency 仍可叠加） |
+| `glassBackdrop` | `true` | 不画 iOS 26 流光壁纸，用主题纯底色 | 是 |
+| `paperTexture` | `true` | 不画电子纸网点 | 是 |
+| `darkMode` | `true` | 强制浅色，隐藏深浅模式设置 | 是 |
+| `brandFooter` | `true` | `BrandFooter` 不占位 | 是 |
+| `accentColor` | `null`（主题预置） | 设回 `null` 回到风格强调色；设置后覆盖 `primary` / `onPrimary` | 是 |
+| `roundedCorners` | `true` | 全局圆角与胶囊改直角 | 是 |
+| `fontScaling` | `true` | 固定 `TextScaler.noScaling`（文字与图标不随系统放大） | 是 |
+| `animations` | `true` | 强制减动效（与 `reducedMotion` 设置取或） | 是 |
+| `sfSymbols` | `true` | iOS 26 回退基础 Material 图标；其它主题不受影响 | 仅 iOS 26 风格，Android 不退步 |
+
+```dart
+const myThemeOptions = ThemeOptions(
+  glassEffects: false,
+  brandFooter: false,
+  accentColor: Color(0xFF00695C),
+);
+KitAppShell(settings: settings, themeOptions: myThemeOptions, home: HomePage());
+```
+
+用法、每项回退与待拍板清单见 [`docs/THEME_OPTIONS.md`](docs/THEME_OPTIONS.md)；
+demo 可在「设置 → 主题选项」逐项拨动实时预览。
+
 ## 首次启动引导（onboarding）
 
 两种形态，按场景选（这是 Apple HIG 的思路：理想情况用户用着就懂，引导是补救）：

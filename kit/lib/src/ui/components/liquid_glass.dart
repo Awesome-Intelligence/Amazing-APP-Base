@@ -107,12 +107,18 @@ class LiquidGlass extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
+    final options = KitTheme.optionsOf(context);
     final isDark = tokens.isDark;
     final hasTint = tint != null;
     final isClear = variant == LiquidGlassVariant.clear;
+    // 圆角开关关闭时，玻璃外轮廓也一起改直角。
+    final radius = options.roundedCorners ? borderRadius : BorderRadius.zero;
+    // 主题配置关掉玻璃时，走与「降低透明度」相同的不透明实色回退。
+    final forceSolid = !options.glassEffects;
 
-    final reduceTransparency =
-        this.reduceTransparency ?? reduceTransparencyOf(context);
+    final reduceTransparency = forceSolid
+        ? true
+        : (this.reduceTransparency ?? reduceTransparencyOf(context));
     final reduceBrightness = reduceBrightnessOf(context);
     final tintLevel = glassTintLevelOf(context);
     // 严禁 glass on glass：已在玻璃内部时，改用普通填充材质（HIG Materials）。
@@ -148,7 +154,7 @@ class LiquidGlass extends StatelessWidget {
     Widget contentBox({required bool drawRim}) {
       return DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: borderRadius,
+          borderRadius: radius,
           // 内部填充统一由 _buildSolidBody 画一层，避免叠两层 alpha 把浅色压灰。
           border: insideGlass
               ? Border.all(
@@ -172,7 +178,7 @@ class LiquidGlass extends StatelessWidget {
               : const [],
         ),
         child: ClipRRect(
-          borderRadius: borderRadius,
+          borderRadius: radius,
           child: insideGlass || reduceTransparency
               ? _buildSolidBody(
                   isDark: isDark,
@@ -184,6 +190,7 @@ class LiquidGlass extends StatelessWidget {
                   tintLevel: tintLevel,
                   drawRim: drawRim,
                   insideGlass: insideGlass,
+                  radius: radius,
                 )
               : _buildGlassBody(
                   isDark: isDark,
@@ -196,6 +203,7 @@ class LiquidGlass extends StatelessWidget {
                   dimming: dimming,
                   reduceBrightness: reduceBrightness,
                   tintLevel: tintLevel,
+                  radius: radius,
                 ),
         ),
       );
@@ -211,7 +219,7 @@ class LiquidGlass extends StatelessWidget {
         onTap: enabled ? onTap : null,
         semanticLabel: semanticLabel,
         enabled: enabled,
-        borderRadius: borderRadius,
+        borderRadius: radius,
         child: result,
       );
     } else if (semanticLabel != null) {
@@ -233,6 +241,7 @@ class LiquidGlass extends StatelessWidget {
     required LiquidGlassTintLevel tintLevel,
     required bool drawRim,
     required bool insideGlass,
+    required BorderRadius radius,
   }) {
     // 降低透明度回退：完全实色（alpha 1.0）——HIG 要求开启 Reduce Transparency 后
     // 不再透出底层内容，玻璃改标准不透明材质；有色玻璃仍保留染色但同样不透明。
@@ -264,7 +273,7 @@ class LiquidGlass extends StatelessWidget {
             child: IgnorePointer(
               child: CustomPaint(
                 painter: _GlassRimPainter(
-                  borderRadius: borderRadius,
+                  borderRadius: radius,
                   isDark: isDark,
                   hasTint: hasTint,
                   highContrastBorder: reduceTransparency,
@@ -289,6 +298,7 @@ class LiquidGlass extends StatelessWidget {
     required double dimming,
     required bool reduceBrightness,
     required LiquidGlassTintLevel tintLevel,
+    required BorderRadius radius,
   }) {
     return BackdropFilter(
       filter: ImageFilter.compose(
@@ -321,7 +331,7 @@ class LiquidGlass extends StatelessWidget {
               child: IgnorePointer(
                 child: CustomPaint(
                   painter: _GlassRimPainter(
-                    borderRadius: borderRadius,
+                    borderRadius: radius,
                     isDark: isDark,
                     hasTint: hasTint,
                     fillAlpha: alpha,
@@ -628,6 +638,17 @@ class LiquidGlassBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
+    // 主题配置关掉流光壁纸时回退到主题纯底色（内容层不透明，可读性不变）。
+    if (!KitTheme.optionsOf(context).glassBackdrop) {
+      return Stack(
+        children: [
+          Positioned.fill(
+            child: ColoredBox(color: tokens.extras.background),
+          ),
+          child,
+        ],
+      );
+    }
     final veil = veilOpacity ?? 0;
     return Stack(
       children: [

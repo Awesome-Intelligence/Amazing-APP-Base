@@ -48,6 +48,9 @@ class BrandFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!KitTheme.optionsOf(context).brandFooter) {
+      return const SizedBox.shrink();
+    }
     final tokens = KitTheme.of(context);
     final strings = KitStringsScope.of(context);
     final name = appName?.trim() ?? '';

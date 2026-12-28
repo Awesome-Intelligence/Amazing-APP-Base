@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../i18n/kit_strings.dart';
 import '../../settings/theme_enums.dart';
 import '../../theme/kit_icons.dart';
-import '../../theme/kit_shapes.dart';
 import '../../theme/kit_theme.dart';
 import 'buttons.dart';
 import 'liquid_glass.dart';
@@ -302,7 +301,7 @@ class Header extends StatelessWidget {
       final tokens = KitTheme.of(context);
       final enabled = w.enabled && w.onPressed != null;
       return LiquidGlass(
-        borderRadius: KitShapes.pill,
+        borderRadius: themedPill(context),
         tintOpacity: tokens.isDark ? 0.22 : 0.30,
         blurSigma: 28,
         shadow: true,
@@ -397,7 +396,7 @@ class Header extends StatelessWidget {
       );
     }
     return LiquidGlass(
-      borderRadius: KitShapes.pill,
+      borderRadius: themedPill(context),
       tintOpacity: tokens.isDark ? 0.22 : 0.30,
       blurSigma: 28,
       shadow: true,
@@ -610,7 +609,7 @@ class _Ios26ProminentBarAction extends StatelessWidget {
     final tokens = KitTheme.of(context);
     final disabled = onTap == null && !loading;
     return LiquidGlass(
-      borderRadius: KitShapes.pill,
+      borderRadius: themedPill(context),
       tint: disabled ? null : tokens.colorScheme.primary,
       tintOpacity: disabled ? (tokens.isDark ? 0.26 : 0.30) : 0.92,
       blurSigma: 24,

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:kit/kit.dart';
+import 'package:kit/kit_ui.dart' show ThemeOptions;
 import 'package:kit_membership/membership.dart' as mship;
 
 import 'ai/ai_availability.dart';
@@ -14,12 +15,14 @@ import 'todo/todo_store.dart';
 class DemoStore extends ChangeNotifier {
   DemoStore({
     AppSettings initialSettings = const AppSettings(),
+    ThemeOptions initialThemeOptions = const ThemeOptions(),
     OnboardingStore? onboarding,
     NotificationStore? notifications,
     TodoStore? todos,
     mship.MembershipManager? membershipManager,
     AiConsentController? aiConsent,
   })  : _settings = initialSettings,
+        _themeOptions = initialThemeOptions,
         onboarding = onboarding ?? MemoryOnboardingStore(),
         notifications = notifications ??
             NotificationStore(MemoryEntityStore(const JsonCodec())),
@@ -49,6 +52,17 @@ class DemoStore extends ChangeNotifier {
   /// 改设置。改完通知所有订阅者 —— 主题和设置页都跟着重画。
   void updateSettings(AppSettings next) {
     _settings = next;
+    notifyListeners();
+  }
+
+  ThemeOptions _themeOptions;
+
+  /// 当前生效的主题开关配置（demo 入口默认 `demoThemeOptions`，可在主题选项页实时拨动）。
+  ThemeOptions get themeOptions => _themeOptions;
+
+  /// 更新主题开关配置 —— 只改运行时预览，不是用户设置，不落盘。
+  void updateThemeOptions(ThemeOptions next) {
+    _themeOptions = next;
     notifyListeners();
   }
 

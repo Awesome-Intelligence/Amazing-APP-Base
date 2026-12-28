@@ -71,6 +71,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final strings = KitStringsScope.of(context);
     final settings = widget.settings;
     final ios26 = tokens.themeStyle == ThemeStyle.ios26;
+    final options = KitTheme.optionsOf(context);
+    final resolvedStyle = options.resolveStyle(settings.themeStyle);
 
     final header = Header(
       title: ios26 ? (_scrolled ? strings.settings : '') : strings.settings,
@@ -105,15 +107,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
               AppSettingsRow(
                 icon: Icons.palette_outlined,
                 title: strings.themeStyle,
-                subtitle: strings.themeStyleName(settings.themeStyle),
+                subtitle: strings.themeStyleName(resolvedStyle),
                 onClick: () => _pickStyle(context),
               ),
-            AppSettingsRow(
-              icon: Icons.dark_mode_outlined,
-              title: strings.appearanceMode,
-              subtitle: strings.appearanceModeName(settings.appearanceMode),
-              onClick: () => _pickAppearance(context),
-            ),
+            if (options.darkMode)
+              AppSettingsRow(
+                icon: Icons.dark_mode_outlined,
+                title: strings.appearanceMode,
+                subtitle: strings.appearanceModeName(
+                  options.effectiveAppearanceMode(settings.appearanceMode),
+                ),
+                onClick: () => _pickAppearance(context),
+              ),
               ToggleRow(
                 icon: Icons.animation_outlined,
                 title: strings.reduceMotion,
@@ -174,21 +179,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
     final strings = KitStringsScope.of(context);
     final settings = widget.settings;
+    final options = KitTheme.optionsOf(context);
+    final styles = ThemeStyle.values
+        .where(options.themeStyles.contains)
+        .toList();
+    if (styles.isEmpty) return;
+    final resolved = options.resolveStyle(settings.themeStyle);
     final picked = await SelectDialog.show(
       context,
       title: strings.themeStyle,
-      options: [
-        for (final style in ThemeStyle.values) strings.themeStyleName(style),
-      ],
-      selectedIndex: ThemeStyle.values.indexOf(settings.themeStyle),
+      options: [for (final style in styles) strings.themeStyleName(style)],
+      selectedIndex: styles.indexOf(resolved),
     );
-    if (picked == null) return;
-    widget.onSettingsChange(
-      settings.copyWith(themeStyle: ThemeStyle.values[picked]),
-    );
+    if (picked == null || picked < 0 || picked >= styles.length) return;
+    widget.onSettingsChange(settings.copyWith(themeStyle: styles[picked]));
   }
 
   Future<void> _pickAppearance(BuildContext context) async {
+    if (!KitTheme.optionsOf(context).darkMode) return;
     final strings = KitStringsScope.of(context);
     final settings = widget.settings;
     final picked = await SelectDialog.show(

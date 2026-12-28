@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart' show ColorScheme, Colors;
 import '../settings/theme_enums.dart' show ThemeStyle;
 import 'ios26_colors.dart' show Ios26Colors;
 import 'kit_shapes.dart';
+import 'theme_options.dart';
 import 'theme_tokens.dart';
 import 'typography_tokens.dart' show boldTextFontWeight;
 
@@ -38,11 +39,15 @@ class KitTheme extends InheritedWidget {
     this.reduceTransparency = false,
     this.reduceBrightness = false,
     this.glassTintLevel = LiquidGlassTintLevel.regular,
+    this.options = const ThemeOptions(),
     required super.child,
   });
 
   /// 当前生效的 tokens。
   final ThemeTokens tokens;
+
+  /// 下游声明的主题开关（玻璃 / 圆角 / 强调色 / 动效 / 品牌页脚等）。
+  final ThemeOptions options;
 
   /// 系统是否关掉了动画（无障碍设置）。除平台传入外，`motionDisabled` 还会合并
   /// `MediaQuery` 的 `disableAnimations` / `reduceMotion`。
@@ -75,6 +80,11 @@ class KitTheme extends InheritedWidget {
   static KitTheme? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<KitTheme>();
 
+  /// 取当前生效的主题开关；没有作用域时用默认配置（全部特性开启）。
+  static ThemeOptions optionsOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<KitTheme>()?.options ??
+      const ThemeOptions();
+
   static bool reducedMotionOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<KitTheme>()?.reducedMotion ??
       false;
@@ -101,7 +111,8 @@ class KitTheme extends InheritedWidget {
       reducedMotion != oldWidget.reducedMotion ||
       reduceTransparency != oldWidget.reduceTransparency ||
       reduceBrightness != oldWidget.reduceBrightness ||
-      glassTintLevel != oldWidget.glassTintLevel;
+      glassTintLevel != oldWidget.glassTintLevel ||
+      options != oldWidget.options;
 }
 
 /// 系统是否开启「增强对比度」（Increase Contrast）。无 `MediaQuery` 祖先时返回 false。
@@ -137,15 +148,26 @@ LiquidGlassTintLevel glassTintLevelOf(BuildContext context) =>
 /// 圆形（头像、指示点）不在此列：那是图形本身，不是风格。
 BorderRadius themedCorner(BuildContext context, double radius) {
   final tokens = KitTheme.of(context);
-  if (tokens.cornerStyle == CornerStyle.square) return BorderRadius.zero;
+  if (!KitTheme.optionsOf(context).roundedCorners ||
+      tokens.cornerStyle == CornerStyle.square)
+    return BorderRadius.zero;
   return BorderRadius.circular(radius);
 }
 
 /// 主题化圆角（返回 double 半径），给需要数值的地方用（如 `BorderRadius.all`）。
 double themedRadius(BuildContext context, double radius) {
   final tokens = KitTheme.of(context);
-  return tokens.cornerStyle == CornerStyle.square ? 0 : radius;
+  if (!KitTheme.optionsOf(context).roundedCorners ||
+      tokens.cornerStyle == CornerStyle.square)
+    return 0;
+  return radius;
 }
+
+/// 胶囊形（999 半径），关掉圆角开关时退化为直角。
+BorderRadius themedPill(BuildContext context) =>
+    KitTheme.optionsOf(context).roundedCorners
+    ? KitShapes.pill
+    : BorderRadius.zero;
 
 /// 圆形（或按主题风格的直角）。
 ///
@@ -154,9 +176,10 @@ double themedRadius(BuildContext context, double radius) {
 /// 半径给 9999 是惯例写法 —— 超过边长一半时绘制结果就是正圆，不用先量尺寸。
 BorderRadius themedCircleShape(BuildContext context) {
   final tokens = KitTheme.of(context);
-  return tokens.cornerStyle == CornerStyle.square
-      ? BorderRadius.zero
-      : BorderRadius.circular(9999);
+  if (!KitTheme.optionsOf(context).roundedCorners ||
+      tokens.cornerStyle == CornerStyle.square)
+    return BorderRadius.zero;
+  return BorderRadius.circular(9999);
 }
 
 /// 控件圆角（按钮 / 输入框）。
@@ -165,6 +188,7 @@ BorderRadius themedCircleShape(BuildContext context) {
 /// 直角风格走直角，其它风格沿用调用方给的默认。
 BorderRadius themedControlRadius(BuildContext context, BorderRadius fallback) {
   final tokens = KitTheme.of(context);
+  if (!KitTheme.optionsOf(context).roundedCorners) return BorderRadius.zero;
   if (tokens.themeStyle == ThemeStyle.ios26) return tokens.shapes.small;
   if (tokens.cornerStyle == CornerStyle.square) return BorderRadius.zero;
   return fallback;
@@ -181,7 +205,9 @@ BorderRadius themedConcentricRadius(
   double minRadius = 4,
 }) {
   final tokens = KitTheme.of(context);
-  if (tokens.cornerStyle == CornerStyle.square) return BorderRadius.zero;
+  if (!KitTheme.optionsOf(context).roundedCorners ||
+      tokens.cornerStyle == CornerStyle.square)
+    return BorderRadius.zero;
   if (outerRadius >= 999) return KitShapes.pill;
   final r = (outerRadius - inset).clamp(minRadius, outerRadius);
   return BorderRadius.circular(r);
@@ -209,6 +235,9 @@ Color ios26PressHighlightColor(BuildContext context, {bool prominent = false}) {
 /// 大字号/图标/深色模式用系统蓝。
 Color themedAccentTextColor(BuildContext context, {bool smallText = true}) {
   final tokens = KitTheme.of(context);
+  if (KitTheme.optionsOf(context).accentColor != null) {
+    return tokens.colorScheme.primary;
+  }
   if (tokens.themeStyle != ThemeStyle.ios26) return tokens.colorScheme.primary;
   if (ios26HighContrastOf(context)) {
     return Ios26Colors.selectedBlue(
