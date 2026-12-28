@@ -80,6 +80,11 @@ ThemeData kitThemeData(ThemeTokens tokens) {
   );
   return base.copyWith(
     textTheme: tokens.textTheme,
+    // HIG「SF Symbols」：符号随文字大小一起缩放（Flutter 默认关闭）。
+    // iOS 26 分支统一打开；固定尺寸的色块徽章等会显式关掉。
+    iconTheme: ios26
+        ? const IconThemeData(applyTextScaling: true)
+        : base.iconTheme,
     canvasColor: tokens.extras.background,
     cardColor: scheme.surface,
     // 分屏/对话框底：M3 用 surfaceContainerHigh
@@ -444,7 +449,12 @@ class AppTheme extends StatelessWidget {
     final resolved =
         tokens ??
         (style != null
-            ? tokensFor(style!, dark, highContrast: mq?.highContrast ?? false)
+            ? tokensFor(
+                style!,
+                dark,
+                highContrast: mq?.highContrast ?? false,
+                boldText: mq?.boldText ?? false,
+              )
             : themeTokens(
                 colorScheme: dark
                     ? const ColorScheme.dark()
@@ -491,11 +501,13 @@ class Ios26KitThemeScope extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hc = MediaQuery.highContrastOf(context);
-    final resolved = hc && tokens.themeStyle == ThemeStyle.ios26
+    final bold = MediaQuery.boldTextOf(context);
+    final resolved = (hc || bold) && tokens.themeStyle == ThemeStyle.ios26
         ? tokensFor(
             ThemeStyle.ios26,
             tokens.isDark,
-            highContrast: true,
+            highContrast: hc,
+            boldText: bold,
           )
         : tokens;
     return KitTheme(
@@ -526,6 +538,7 @@ class KitApp extends StatelessWidget {
     this.darkTheme,
     this.tokens,
     this.reducedMotion = false,
+    this.reduceTransparency = false,
     this.reduceBrightness = false,
     this.glassTintLevel = LiquidGlassTintLevel.regular,
     this.debugShowCheckedModeBanner = false,
@@ -553,6 +566,9 @@ class KitApp extends StatelessWidget {
   final ThemeTokens? tokens;
 
   final bool reducedMotion;
+
+  /// 系统「降低透明度」；宿主可经平台通道读取后传入（增强对比度会自动联动）。
+  final bool reduceTransparency;
   final bool reduceBrightness;
   final LiquidGlassTintLevel glassTintLevel;
   final bool debugShowCheckedModeBanner;
@@ -567,6 +583,7 @@ class KitApp extends StatelessWidget {
       darkTheme: darkTheme,
       tokens: tokens,
       reducedMotion: reducedMotion,
+      reduceTransparency: reduceTransparency,
       reduceBrightness: reduceBrightness,
       glassTintLevel: glassTintLevel,
       child: Builder(
@@ -583,7 +600,7 @@ class KitApp extends StatelessWidget {
                 content = Ios26KitThemeScope(
                   tokens: resolved,
                   reducedMotion: reducedMotion,
-                  reduceTransparency: false,
+                  reduceTransparency: reduceTransparency,
                   reduceBrightness: reduceBrightness,
                   glassTintLevel: glassTintLevel,
                   child: content,

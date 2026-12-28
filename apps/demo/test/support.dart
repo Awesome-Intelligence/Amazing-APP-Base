@@ -1,6 +1,7 @@
 import 'package:demo/ai/ai_consent.dart';
 import 'package:demo/demo_store.dart';
 import 'package:demo/main.dart';
+import 'package:demo/platform/accessibility_monitor.dart';
 import 'package:demo/platform/app_storage.dart';
 import 'package:demo/platform/backup_file_gateway.dart';
 import 'package:demo/platform/connectivity_monitor.dart';
@@ -47,6 +48,7 @@ Future<DemoStore> pumpDemoApp(
   ShareService? shareService,
   KitLogBuffer? logBuffer,
   bool? isDebugBuild,
+  AccessibilityMonitor? accessibility,
 }) async {
   // 引导是启动闸门，会盖住业务页；测试要测的是页面本身，先标成「已看过」。
   final onboarding = MemoryOnboardingStore();
@@ -77,6 +79,7 @@ Future<DemoStore> pumpDemoApp(
       shareService: shareService,
       logBuffer: logBuffer,
       isDebugBuild: isDebugBuild,
+      accessibility: accessibility,
     ),
   );
   await tester.pumpAndSettle();

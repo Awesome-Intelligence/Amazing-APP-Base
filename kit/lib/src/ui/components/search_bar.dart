@@ -138,7 +138,7 @@ class _KitSearchBarState extends State<KitSearchBar> {
             textInputAction: TextInputAction.search,
             textCapitalization: TextCapitalization.none,
             style: tokens.textTheme.bodyLarge?.copyWith(
-              fontWeight: FontWeight.w400,
+              fontWeight: accessibleFontWeight(context, FontWeight.w400),
               color: tokens.colorScheme.onSurface,
             ),
             decoration: InputDecoration(
@@ -147,7 +147,7 @@ class _KitSearchBarState extends State<KitSearchBar> {
               contentPadding: EdgeInsets.zero,
               hintText: widget.placeholder ?? strings.searchHint,
               hintStyle: tokens.textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w400,
+                fontWeight: accessibleFontWeight(context, FontWeight.w400),
                 color: tokens.colorScheme.onSurfaceVariant,
               ),
             ),
@@ -203,9 +203,9 @@ class _KitSearchBarState extends State<KitSearchBar> {
               minimumSize: const Size(44, 44),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              textStyle: const TextStyle(
+              textStyle: TextStyle(
                 fontSize: 16,
-                fontWeight: FontWeight.w400,
+                fontWeight: accessibleFontWeight(context, FontWeight.w400),
               ),
             ),
             child: Text(strings.cancel),
@@ -223,13 +223,17 @@ class _KitSearchBarState extends State<KitSearchBar> {
           tintOpacity: tokens.isDark ? 0.24 : 0.38,
           blurSigma: 30,
           shadow: true,
-          child: SizedBox(height: 44, child: inputRow),
+          // 最小 44pt；Dynamic Type 放大后搜索框随文字长高。
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: inputRow,
+          ),
         );
       } else {
         // 内联在内容区的搜索框用标准内容填充样式（rgba(118,118,128,0.12) + 12pt 圆角），
         // 不套玻璃（HIG Materials / WWDC26 Session 292）。
         searchField = Container(
-          height: 44,
+          constraints: const BoxConstraints(minHeight: 44),
           decoration: BoxDecoration(
             color: tokens.isDark ? Ios26Colors.fillDark : Ios26Colors.fillLight,
             borderRadius: tokens.shapes.small,

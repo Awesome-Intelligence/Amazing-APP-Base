@@ -43,10 +43,12 @@ class ScrollEdgeEffect extends StatelessWidget {
     final bg = tokens.extras.background;
     final begin = Alignment(0, edge == AxisDirection.up ? -1 : 1);
     final end = Alignment(0, edge == AxisDirection.up ? 1 : -1);
+    // 降低透明度：不模糊，边缘带用不透明底色（栏缘处 alpha 1.0）再渐隐，
+    // 保证滚到栏下的内容不会从透明缺口中透出。
     final fogColors = reduceTrans
         ? [
-            bg.withValues(alpha: 0.95),
-            bg.withValues(alpha: hard ? 0.9 : 0.75),
+            bg,
+            bg.withValues(alpha: hard ? 1.0 : 0.9),
             bg.withValues(alpha: 0),
           ]
         : [

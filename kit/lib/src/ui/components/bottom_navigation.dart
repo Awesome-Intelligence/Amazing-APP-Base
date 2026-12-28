@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../settings/theme_enums.dart';
@@ -229,7 +231,14 @@ class _Ios26FloatingTabBar extends StatelessWidget {
     final safeIndex = selectedIndex < 0 || selectedIndex >= items.length
         ? 0
         : selectedIndex;
-    final barHeight = minimized ? 54.0 : 64.0;
+    // Dynamic Type：标签与 SF Symbol 放大时胶囊跟着长高，不裁切标签、不重叠。
+    final scaler = MediaQuery.textScalerOf(context);
+    final scaledIcon = scaler.scale(22);
+    final scaledLabel = scaler.scale(11) * 1.2;
+    final contentHeight = minimized
+        ? scaledIcon + 12
+        : scaledIcon + scaledLabel + 10;
+    final barHeight = math.max(minimized ? 54.0 : 64.0, contentHeight);
 
     final capsule = LiquidGlass(
       borderRadius: KitShapes.pill,
@@ -474,7 +483,11 @@ class _TabButtonState extends State<_TabButton> {
       mainAxisAlignment: MainAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(width: 28, height: 25, child: Center(child: glyph)),
+        SizedBox(
+          width: math.max(28, MediaQuery.textScalerOf(context).scale(22)),
+          height: math.max(25, MediaQuery.textScalerOf(context).scale(22)),
+          child: Center(child: glyph),
+        ),
         AnimatedCrossFade(
           duration: ios26MotionDuration(
             context,
@@ -491,7 +504,10 @@ class _TabButtonState extends State<_TabButton> {
             style: tokens.textTheme.labelSmall?.copyWith(
               fontSize: 11,
               height: 1.2,
-              fontWeight: widget.selected ? FontWeight.w600 : FontWeight.w500,
+              fontWeight: accessibleFontWeight(
+                context,
+                widget.selected ? FontWeight.w600 : FontWeight.w500,
+              ),
               letterSpacing: 0,
               color: widget.selected ? selectedColor : scheme.onSurface,
             ),

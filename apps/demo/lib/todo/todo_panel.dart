@@ -171,7 +171,7 @@ class TodoPanel extends StatelessWidget {
                     '待办',
                     style: tokens.textTheme.titleMedium?.copyWith(
                       fontSize: 17,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: ui.accessibleFontWeight(context, FontWeight.w600),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -249,7 +249,7 @@ class TodoPanel extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: tokens.textTheme.bodyLarge?.copyWith(
                     fontSize: 17,
-                    fontWeight: FontWeight.w400,
+                    fontWeight: ui.accessibleFontWeight(context, FontWeight.w400),
                     decoration: todo.done ? TextDecoration.lineThrough : null,
                     color: todo.done ? secondary : scheme.onSurface,
                   ),

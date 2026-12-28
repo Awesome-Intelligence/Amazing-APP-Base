@@ -79,7 +79,9 @@ class ToggleRow extends StatelessWidget {
                       Text(
                         title,
                         style: tokens.textTheme.bodyLarge?.copyWith(
-                          fontWeight: ios26 ? FontWeight.w400 : null,
+                          fontWeight: ios26
+                              ? accessibleFontWeight(context, FontWeight.w400)
+                              : null,
                           color: tokens.colorScheme.onSurface,
                         ),
                       ),

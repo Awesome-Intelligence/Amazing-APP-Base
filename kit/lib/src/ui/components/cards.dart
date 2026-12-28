@@ -102,17 +102,28 @@ class CardTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
-    return Row(
-      children: [
-        Icon(
-          themedIcon(context, icon),
-          size: 20,
-          color: tokens.colorScheme.primary,
-        ),
-        SizedBox(width: themedSpace(context, 8)),
-        Expanded(child: Text(title, style: tokens.textTheme.titleMedium)),
-        if (trailing != null) trailing!,
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // 尾部内容最多占一半宽度：Dynamic Type 放大时长金额等文字自动换行，
+        // 不会把标题挤没，也不会让整行向右溢出。
+        final maxTrailing = constraints.maxWidth * 0.5;
+        return Row(
+          children: [
+            Icon(
+              themedIcon(context, icon),
+              size: 20,
+              color: tokens.colorScheme.primary,
+            ),
+            SizedBox(width: themedSpace(context, 8)),
+            Expanded(child: Text(title, style: tokens.textTheme.titleMedium)),
+            if (trailing != null)
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxTrailing),
+                child: trailing,
+              ),
+          ],
+        );
+      },
     );
   }
 }

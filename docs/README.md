@@ -37,6 +37,7 @@
 | [`../rules/GOOGLE_STYLE.md`](../rules/GOOGLE_STYLE.md) · [`../rules/COMPONENT_SPEC.md`](../rules/COMPONENT_SPEC.md) · [`../rules/FILE-SIZE.md`](../rules/FILE-SIZE.md) | 代码、组件、文件大小的具体规范 |
 | [`RELEASING.md`](RELEASING.md) | 版本号、封版流程、fork 怎么对齐 |
 | [`STORE-LAUNCH-CHECKLIST.md`](STORE-LAUNCH-CHECKLIST.md) | 商店上架可勾选清单（Google Play / App Store 踩坑） |
+| [`IOS_THEME_ALIGNMENT_20261228.md`](IOS_THEME_ALIGNMENT_20261228.md) | iOS 27 / Liquid Glass 主题对齐审计：差距清单、已落地改动、未做大改评估 |
 
 ### 参考 —— 我要查某个东西是什么
 

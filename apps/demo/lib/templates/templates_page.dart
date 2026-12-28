@@ -132,10 +132,10 @@ class _TemplatesPageState extends State<TemplatesPage> {
           calendarContent: _calendar(context),
         ),
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: KitFloatingActionButton(
         onPressed: () => _openForm(),
+        icon: Icons.add,
         tooltip: '新增',
-        child: Icon(themedIcon(context, Icons.add)),
       ),
       floatingActionButtonLocation:
           KitTheme.of(context).themeStyle == ThemeStyle.ios26

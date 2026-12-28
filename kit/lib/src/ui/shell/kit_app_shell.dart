@@ -110,8 +110,15 @@ class KitAppShell extends StatelessWidget {
       final isDark = Theme.of(context).brightness == Brightness.dark;
       final mq = MediaQuery.maybeOf(context);
       final highContrast = mq?.highContrast ?? false;
+      final boldText = mq?.boldText ?? false;
       final resolved =
-          tokens ?? tokensFor(style, isDark, highContrast: highContrast);
+          tokens ??
+          tokensFor(
+            style,
+            isDark,
+            highContrast: highContrast,
+            boldText: boldText,
+          );
       // system 语言要按「系统实际给的 locale」落，不能用 settings.language 猜。
       // 必须传整个 Locale：繁简的 languageCode 都是 zh，只看 languageCode 会落回简体。
       final effectiveLanguage = language == AppLanguage.system
@@ -119,20 +126,25 @@ class KitAppShell extends StatelessWidget {
           : language;
 
       final content = child ?? const SizedBox.shrink();
-      return KitTheme(
-        tokens: resolved,
-        reducedMotion:
-            settings.reducedMotion ||
-            (mq?.disableAnimations ?? false) ||
-            (mq?.reduceMotion ?? false),
-        reduceTransparency: reduceTransparency || highContrast,
-        reduceBrightness: reduceBrightness || highContrast,
-        glassTintLevel: glassTintLevel,
-        child: KitStringsScope(
-          strings: KitStrings.forLanguage(effectiveLanguage),
-          child: resolved.themeStyle == ThemeStyle.ios26
-              ? LiquidGlassBackdrop(child: content)
-              : content,
+      // 用同步后的 tokens 再套一层 Theme：Material 控件（TextField/TextButton 等）
+      // 也跟随粗体文本与增强对比度，不只是 kit 组件。
+      return Theme(
+        data: kitThemeData(resolved),
+        child: KitTheme(
+          tokens: resolved,
+          reducedMotion:
+              settings.reducedMotion ||
+              (mq?.disableAnimations ?? false) ||
+              (mq?.reduceMotion ?? false),
+          reduceTransparency: reduceTransparency || highContrast,
+          reduceBrightness: reduceBrightness || highContrast,
+          glassTintLevel: glassTintLevel,
+          child: KitStringsScope(
+            strings: KitStrings.forLanguage(effectiveLanguage),
+            child: resolved.themeStyle == ThemeStyle.ios26
+                ? LiquidGlassBackdrop(child: content)
+                : content,
+          ),
         ),
       );
     }

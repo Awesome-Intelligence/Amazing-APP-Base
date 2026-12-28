@@ -25,6 +25,7 @@ import 'demo_membership.dart';
 import 'demo_store.dart';
 import 'dev/dev_tools_guard.dart';
 import 'growth/rating_prompt_flow.dart';
+import 'platform/accessibility_monitor.dart';
 import 'platform/app_review_service.dart';
 import 'platform/app_storage.dart';
 import 'platform/backup_file_gateway.dart';
@@ -82,6 +83,7 @@ class DemoApp extends StatefulWidget {
     this.shareService,
     this.logBuffer,
     this.isDebugBuild,
+    this.accessibility,
   });
 
   /// 塞一个自己的 [DemoStore] 进来（测试断言设置变化时用）。
@@ -138,6 +140,9 @@ class DemoApp extends StatefulWidget {
   /// 覆盖构建模式判断（null = 用 `kDebugMode`）；单测模拟 release 时传 false。
   final bool? isDebugBuild;
 
+  /// 系统无障碍显示偏好（降低透明度）；null 时走原生通道。
+  final AccessibilityMonitor? accessibility;
+
   @override
   State<DemoApp> createState() => _DemoAppState();
 }
@@ -159,6 +164,8 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
       RatingPromptTracker(backend: _storage.ratingPrompt);
   late final ConnectivityMonitor _connectivity =
       widget.connectivity ?? ConnectivityMonitor();
+  late final AccessibilityMonitor _accessibility =
+      widget.accessibility ?? AccessibilityMonitor();
   late final ShareService _shareService =
       widget.shareService ?? const PlatformShareService();
   late final Future<void> Function() _requestReview =
@@ -247,6 +254,7 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
     _restore();
     unawaited(_ratingPrompt.load());
     unawaited(_connectivity.start());
+    unawaited(_accessibility.start());
     unawaited(_store.reloadNotifications());
     unawaited(_push.start());
     // 首帧后再初始化通知插件：此时 router 已挂上树，冷启动点击能直接跳转；
@@ -264,6 +272,7 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
     _notifications.dispose();
     if (widget.store == null) _store.dispose();
     if (widget.connectivity == null) _connectivity.dispose();
+    if (widget.accessibility == null) _accessibility.dispose();
     unawaited(_disposeOwnedBilling?.call());
     _push.dispose();
     _ratingCoordinator.dispose();
@@ -278,6 +287,7 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(_notifications.permission.refresh());
+      unawaited(_accessibility.refresh());
     }
   }
 
@@ -320,12 +330,16 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return Ios26AppShell(
-      title: '待办助手',
-      settings: _store.settings,
-      routerConfig: _router,
-      contentWrapper: (context, child) =>
-          OfflineBannerHost(monitor: _connectivity, child: child),
+    return ListenableBuilder(
+      listenable: _accessibility,
+      builder: (context, _) => Ios26AppShell(
+        title: '待办助手',
+        settings: _store.settings,
+        routerConfig: _router,
+        reduceTransparency: _accessibility.reduceTransparency,
+        contentWrapper: (context, child) =>
+            OfflineBannerHost(monitor: _connectivity, child: child),
+      ),
     );
   }
 }

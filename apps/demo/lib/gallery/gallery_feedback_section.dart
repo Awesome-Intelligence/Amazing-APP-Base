@@ -44,7 +44,7 @@ class GallerySection extends StatelessWidget {
               style: tokens.themeStyle == ThemeStyle.ios26
                   ? tokens.textTheme.bodySmall?.copyWith(
                       fontSize: 13,
-                      fontWeight: FontWeight.w400,
+                      fontWeight: accessibleFontWeight(context, FontWeight.w400),
                       color: tokens.isDark
                           ? const Color(0xFF9E9EA4)
                           : const Color(0xFF6C6C70),

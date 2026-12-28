@@ -566,6 +566,12 @@
 - **菜单与标签栏（HIG Menus / Tab bars）**：`SimpleMenuItem.enabled = false` 在下拉菜单里显示变暗并不可点（上下文菜单则隐藏）；`SimpleMenuButton` 子菜单最多一层，第三层不再生成；`SelectDropdown` 浮层材质与 `SimpleMenuButton` 一致（0.94 不透明 + elevation 6）；`AppBottomNavigation` 在 iOS 26 下忽略 `BottomNavItem.alwaysFilled`，一律渲染成带文字标签的普通导航目的地，动作放 `trailingActionIcon`。
 - **动效对齐 Apple HIG Motion**：`theme/motion.dart` 新增 `Ios26Motion` 弹簧体系（`snappy` / `morphCurve` / `interactive` / `smooth`）与 `ios26MotionDuration` / `ios26Spring` / `ios26ReducedDissolveDuration`；按压、标签栏形变、开关旋钮、Toast、日历翻页、进度、弹窗、骨架屏、引导页与侧栏全部接入 Apple 节奏；`LiquidGlass` 按压不再整体变淡、`ActionToast` 退场不拦截点击；减动效下 iOS 26 承载信息状态变化保留无位移溶解。
 - **颜色对齐 Apple HIG Color**：`Ios26Colors` 补齐分组背景三级、前景四级与 Apple 12 系统色+灰阶的四态变体；`Ios26SystemHue` + `Ios26Colors.adaptive` 统一解析设置图标徽章（浅色不足 3:1 的原系统色换同色系 Accessible 加深色），状态提示、菜单破坏性色、alert 胶囊与突出按钮、弹窗提升面、底栏选中蓝与角标、Snackbar/Switch/Checkbox 全部接入四态；`ThemeTokens.highContrast` 与 `Ios26KitThemeScope` 让系统「增强对比度」实时同步到 Kit 组件；新增 `kit/test/theme/ios26_color_hig_test.dart`（11 例）锁定四态对比度。
+- **无障碍与 Dynamic Type（2026-12-28 对齐）**：
+  - **Bold Text**：`ios26ThemeTokens(..., boldText: true)` / `tokensFor(..., boldText: true)` 返回整体加粗一档的 iOS 26 排版（`ios26BoldTextTheme`，同步可变字体 `wght` 轴并保留 `opsz`）；`AppTheme` / `KitAppShell` / `Ios26KitThemeScope` / demo `Ios26AppShell` 自动读取 `MediaQuery.boldText` 并同步 `KitTheme` 与 `Theme`。组件显式 `fontWeight` 一律经 `accessibleFontWeight(context, …)` 或 `themedFontWeight`，避免覆盖加粗。
+  - **Reduce Transparency**：`LiquidGlass` / `VibrancyBackdrop` / `ScrollEdgeEffect` 回退完全不透明实色（alpha 1.0，无 `BackdropFilter`）。demo 新增 `demo/accessibility` 原生通道 + `AccessibilityMonitor` 读取 `UIAccessibility.isReduceTransparencyEnabled`，启动/回前台刷新并传给 `Ios26AppShell.reduceTransparency`；`KitApp`/`AppTheme`/`KitAppShell` 均提供同名参数。
+  - **Dynamic Type 200%**：`kitThemeData` 的 iOS 26 `iconTheme` 开启 `applyTextScaling`（固定尺寸色块徽章/发送圆钮显式关闭）；悬浮标签栏、Header 工具钮/胶囊、`PrimaryButton`/`SecondaryButton`、`KitSearchBar`、`KitFilterChip` 等改最小高度随文字增长；`StatsCard` 在大字号下改纵向单列且值不再省略号截断；`CardTitle` 尾部最宽 50% 自动换行。
+  - **功能层浮动主按钮**：新增 `KitFloatingActionButton` —— iOS 26 用 Liquid Glass prominent 胶囊/圆球（其它主题回退为标准 `FloatingActionButton`），demo 示例页与模板页已接入。
+  - 回归测试：`kit/test/theme/ios27_accessibility_dynamic_type_test.dart`（14 例）与 `apps/demo/test/ios27_accessibility_dynamic_type_test.dart`（9 例）。
 
 ## 附录：组件索引
 

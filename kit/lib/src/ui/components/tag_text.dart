@@ -85,7 +85,7 @@ class TagText extends StatelessWidget {
             text,
             style: tokens.textTheme.labelMedium?.copyWith(
               fontSize: 12,
-              fontWeight: FontWeight.w500,
+              fontWeight: accessibleFontWeight(context, FontWeight.w500),
               color: textColor,
             ),
           ),

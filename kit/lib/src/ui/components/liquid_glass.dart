@@ -234,15 +234,13 @@ class LiquidGlass extends StatelessWidget {
     required bool drawRim,
     required bool insideGlass,
   }) {
-    // 降低透明度回退：接近实色的底（浅 0.94 / 深 0.92），有色玻璃保持饱和但不透。
-    final solidAlpha = hasTint
-        ? alpha.clamp(0.85, 1.0)
-        : (isDark ? 0.92 : 0.94);
+    // 降低透明度回退：完全实色（alpha 1.0）——HIG 要求开启 Reduce Transparency 后
+    // 不再透出底层内容，玻璃改标准不透明材质；有色玻璃仍保留染色但同样不透明。
     final bodyColor = (reduceTransparency && !insideGlass)
         ? (hasTint
                   ? baseColor
                   : (isDark ? const Color(0xFF2C2C2E) : Colors.white))
-              .withValues(alpha: solidAlpha)
+              .withValues(alpha: 1.0)
         : (insideGlass && !hasTint)
         ? (isDark
               ? Colors.white.withValues(alpha: 0.16)

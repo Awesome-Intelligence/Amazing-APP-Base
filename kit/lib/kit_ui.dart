@@ -8,6 +8,8 @@
 /// - `AppTheme` / `KitApp` —— 主题入口（一步到位带 MaterialApp）
 /// - `KitAppShell` —— 带 `AppSettings` 的应用外壳（3 套预设风格 + 跟随系统深浅 + 中英切换）
 /// - `KitTheme.of(context)` —— 取 tokens（颜色/扩展色/排版/圆角/标签色）
+/// - `tokensFor(..., highContrast:, boldText:)` / `ios26BoldTextTheme` ——
+///   增强对比度与粗体文本（Bold Text）的 iOS 26 色板/排版；`accessibleFontWeight` 供组件显式字重跟随
 /// - `kitThemeData(tokens)` —— 自己写 MaterialApp 时用；
 ///   `tokensFor(style, isDark, highContrast: true)` 取「增强对比度」专用 tokens
 ///   （`KitApp` / `KitAppShell` 已自动挂 `highContrastTheme`）
@@ -36,7 +38,8 @@
 ///   `LoadingOverlay` / `CenteredLoading`
 /// - 进度：`LinearProgressBar` / `CircularProgressIndicatorWithText` / `StatusMark`
 /// - 按钮：`PrimaryButton` / `SecondaryButton` / `SmallSecondaryButton` /
-///   `FilledIconButton` / `TextActionButton`
+///   `FilledIconButton` / `TextActionButton` / `KitFloatingActionButton`
+///   （iOS 26 为 Liquid Glass 浮动主按钮，其它主题回退 M3 FAB）
 /// - 列表行：`AppSettingsRow` / `AppSettingsIcon` / `AppIconTile` / `ToggleRow`
 /// - 卡片：`AppCard` / `SmallCard` / `CardTitle` / `StatsCard` / `StatItem`
 /// - iOS 26 液态玻璃：`LiquidGlass`（含 `LiquidGlassVariant.regular/clear` 与无障碍回退）/

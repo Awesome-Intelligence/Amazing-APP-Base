@@ -181,7 +181,7 @@ class _PlanCard extends StatelessWidget {
             option.title,
             style: ios26
                 ? tokens.textTheme.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: accessibleFontWeight(context, FontWeight.w600),
                     color: scheme.onSurface,
                   )
                 : tokens.textTheme.titleMedium,
@@ -191,7 +191,7 @@ class _PlanCard extends StatelessWidget {
             option.price,
             style: ios26
                 ? tokens.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: accessibleFontWeight(context, FontWeight.w600),
                     color: scheme.onSurface,
                   )
                 : tokens.textTheme.bodyMedium?.copyWith(

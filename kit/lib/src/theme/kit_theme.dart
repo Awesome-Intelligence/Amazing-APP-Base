@@ -5,6 +5,7 @@ import '../settings/theme_enums.dart' show ThemeStyle;
 import 'ios26_colors.dart' show Ios26Colors;
 import 'kit_shapes.dart';
 import 'theme_tokens.dart';
+import 'typography_tokens.dart' show boldTextFontWeight;
 
 /// iOS 27「Liquid Glass 外观」滑块（超透明 ↔ 完全着色）的材质档位。
 ///
@@ -240,11 +241,23 @@ Color themedDisabledContentColor(BuildContext context) {
 /// 加粗感、要么糊成一团，所以只要比 Normal 重就统一上 Bold。
 FontWeight themedFontWeight(BuildContext context, FontWeight fallback) {
   final tokens = KitTheme.of(context);
+  // Bold Text 优先于主题自身的两档字重策略：无障碍要求必须加重。
+  if (tokens.boldText) return boldTextFontWeight(fallback);
   if (tokens.themeStyle == ThemeStyle.swiss &&
       fallback.value > FontWeight.normal.value) {
     return FontWeight.bold;
   }
   return fallback;
+}
+
+/// 仅按「粗体文本（Bold Text）」映射字重；未开启时原样返回。
+///
+/// 组件里显式写死的 `fontWeight` 会覆盖排版 tokens 的加粗结果，走这个入口
+/// 才能既不改变其它主题的既有字重，又让 iOS 26 粗体文本全局生效。
+FontWeight accessibleFontWeight(BuildContext context, FontWeight fallback) {
+  final tokens = KitTheme.of(context);
+  if (!tokens.boldText) return fallback;
+  return boldTextFontWeight(fallback);
 }
 
 /// 主题化文字对齐 —— 瑞士一律左对齐，绝不居中。

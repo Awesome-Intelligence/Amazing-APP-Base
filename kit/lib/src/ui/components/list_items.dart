@@ -124,7 +124,10 @@ class AppListItem extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: ios26
                           ? tokens.textTheme.bodyLarge?.copyWith(
-                              fontWeight: FontWeight.w400,
+                              fontWeight: accessibleFontWeight(
+                                context,
+                                FontWeight.w400,
+                              ),
                             )
                           : tokens.textTheme.titleSmall,
                     ),
@@ -319,7 +322,10 @@ class AddListItem extends StatelessWidget {
                       text,
                       style: tokens.textTheme.bodyLarge?.copyWith(
                         fontSize: 17,
-                        fontWeight: FontWeight.w400,
+                        fontWeight: accessibleFontWeight(
+                          context,
+                          FontWeight.w400,
+                        ),
                         color: themedAccentTextColor(context, smallText: false),
                       ),
                     ),

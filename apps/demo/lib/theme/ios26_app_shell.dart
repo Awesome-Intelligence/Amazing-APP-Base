@@ -45,13 +45,20 @@ class Ios26AppShell extends StatelessWidget {
     ThemeStyle style,
     bool isDark, {
     bool highContrast = false,
-  }) => tokensFor(style, isDark, highContrast: highContrast);
+    bool boldText = false,
+  }) => tokensFor(
+    style,
+    isDark,
+    highContrast: highContrast,
+    boldText: boldText,
+  );
 
   Widget _inject(BuildContext context, Widget? child) {
     // Theme 已按 themeMode 定好，反查实际生效的深浅，跟随系统时不用自己监听。
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final mq = MediaQuery.maybeOf(context);
     final highContrast = mq?.highContrast ?? false;
+    final boldText = mq?.boldText ?? false;
     final effectiveLanguage = settings.language == AppLanguage.system
         ? AppLanguage.fromLocale(Localizations.localeOf(context))
         : settings.language;
@@ -59,18 +66,23 @@ class Ios26AppShell extends StatelessWidget {
       settings.themeStyle,
       isDark,
       highContrast: highContrast,
+      boldText: boldText,
     );
     final content = _backdrop(tokens, child ?? const SizedBox.shrink());
-    return KitTheme(
-      tokens: tokens,
-      reducedMotion:
-          settings.reducedMotion ||
-          (mq?.disableAnimations ?? false) ||
-          (mq?.reduceMotion ?? false),
-      reduceTransparency: reduceTransparency || highContrast,
-      child: KitStringsScope(
-        strings: KitStrings.forLanguage(effectiveLanguage),
-        child: contentWrapper?.call(context, content) ?? content,
+    // Material 控件也跟随粗体文本 / 增强对比度（不只 Kit 组件）。
+    return Theme(
+      data: kitThemeData(tokens),
+      child: KitTheme(
+        tokens: tokens,
+        reducedMotion:
+            settings.reducedMotion ||
+            (mq?.disableAnimations ?? false) ||
+            (mq?.reduceMotion ?? false),
+        reduceTransparency: reduceTransparency || highContrast,
+        child: KitStringsScope(
+          strings: KitStrings.forLanguage(effectiveLanguage),
+          child: contentWrapper?.call(context, content) ?? content,
+        ),
       ),
     );
   }

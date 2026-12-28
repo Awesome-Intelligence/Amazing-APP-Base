@@ -94,10 +94,10 @@ class FeatureIntroSheet extends StatelessWidget {
               title,
               style: tokens.themeStyle == ThemeStyle.ios26
                   ? tokens.textTheme.displayMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: accessibleFontWeight(context, FontWeight.w700),
                     )
                   : tokens.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: accessibleFontWeight(context, FontWeight.w700),
                     ),
               textAlign: align,
             ),
@@ -124,7 +124,7 @@ class FeatureIntroSheet extends StatelessWidget {
                   // iOS 系统按钮是胶囊，不用 M3 的 medium 圆角矩形。
                   shape: const StadiumBorder(),
                   textStyle: tokens.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: accessibleFontWeight(context, FontWeight.w600),
                   ),
                 ),
                 child: Text(s.onboardingContinue),
@@ -214,11 +214,11 @@ class _FeatureRow extends StatelessWidget {
                   item.title,
                   style: ios26
                       ? tokens.textTheme.bodyLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
+                          fontWeight: accessibleFontWeight(context, FontWeight.w600),
                           color: tokens.colorScheme.onSurface,
                         )
                       : tokens.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: accessibleFontWeight(context, FontWeight.w700),
                         ),
                   textAlign: align,
                 ),

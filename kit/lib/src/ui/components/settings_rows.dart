@@ -90,10 +90,12 @@ class AppSettingsIcon extends StatelessWidget {
           borderRadius: BorderRadius.circular(29 * 0.225),
         ),
         alignment: Alignment.center,
+        // 29pt 徽章是固定尺寸色块，符号不跟随 Dynamic Type 放大（避免撑爆方块）。
         child: Icon(
           themedIcon(context, icon),
           size: 17,
           color: _bestIconContrast(badgeColor),
+          applyTextScaling: false,
         ),
       );
     }
@@ -173,7 +175,9 @@ class AppSettingsRow extends StatelessWidget {
                     Text(
                       title,
                       style: tokens.textTheme.bodyLarge?.copyWith(
-                        fontWeight: ios26 ? FontWeight.w400 : null,
+                        fontWeight: ios26
+                            ? accessibleFontWeight(context, FontWeight.w400)
+                            : null,
                         color: titleColor ?? tokens.colorScheme.onSurface,
                       ),
                       maxLines: 1,
@@ -276,7 +280,10 @@ class AppIconTile extends StatelessWidget {
                       label,
                       style: tokens.textTheme.labelMedium?.copyWith(
                         fontSize: 12,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: accessibleFontWeight(
+                          context,
+                          FontWeight.w500,
+                        ),
                         color: tokens.colorScheme.onSurface,
                       ),
                       maxLines: 1,
