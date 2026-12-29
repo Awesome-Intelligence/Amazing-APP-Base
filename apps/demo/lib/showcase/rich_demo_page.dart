@@ -17,9 +17,16 @@ import 'package:material_ui/material_ui.dart';
 /// 右上角可切到空状态（图标圆底 + 标题 + 副标题 + 行动）。
 /// 数据全是页面自己的示例，交互全部走 kit 的公开组件与纯 Dart 契约。
 class RichDemoPage extends StatefulWidget {
-  const RichDemoPage({super.key, this.initialShowEmpty = false});
+  const RichDemoPage({
+    super.key,
+    this.initialShowEmpty = false,
+    this.initialExpanded = false,
+  });
 
   final bool initialShowEmpty;
+
+  /// 首屏是否展开第 1 条标注的详情面板（截图 / 深链演示用）。
+  final bool initialExpanded;
 
   @override
   State<RichDemoPage> createState() => _RichDemoPageState();
@@ -76,7 +83,7 @@ class _RichDemoPageState extends State<RichDemoPage> {
         ),
       );
     }
-    _expandedId = 'a1';
+    _expandedId = widget.initialExpanded ? 'a1' : null;
   }
 
   @override
@@ -263,24 +270,6 @@ class _RichDemoPageState extends State<RichDemoPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Row(
-                                children: [
-                                  KitIcon(
-                                    KitSymbols.lightbulb,
-                                    size: KitIconSize.small,
-                                    color: scheme.onSurfaceVariant,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    '示例回答',
-                                    style: tokens.textTheme.labelMedium
-                                        ?.copyWith(
-                                          color: scheme.onSurfaceVariant,
-                                        ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
                               AnnotatableRichText(
                                 key: const ValueKey('rich-demo-text'),
                                 document: _document,

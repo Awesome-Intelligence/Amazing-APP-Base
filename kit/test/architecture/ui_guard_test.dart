@@ -165,6 +165,68 @@ const s = ThemeStyle.mono;
       reason: '源码门禁失败：\n${result.stdout}\n${result.stderr}',
     );
   });
+
+  test('负例：应用层自画图标（IconData 构造）被拦', () {
+    writeApp('bad_icon.dart', """
+const icon = IconData(0xe000, fontFamily: 'x');
+""");
+    final result = runGuard();
+    expect(result.exitCode, 1);
+    expect(result.stdout, contains('ui-raw-icon'));
+    expect(result.stdout, contains('IconData'));
+  });
+
+  test('正例：应用层写 ui:allow-raw 理由后允许图标例外', () {
+    writeApp('ok_icon.dart', """
+const icon = IconData(0xe000, fontFamily: 'x'); // ui:allow-raw: 平台专属图标
+""");
+    final result = runGuard();
+    expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
+  });
+
+  test('负例：应用层 Container/BoxDecoration 自调灰底被拦', () {
+    writeApp('bad_surface.dart', """
+Widget build() => Container(
+  decoration: BoxDecoration(color: const Color(0xFFF2F2F7)),
+  child: const SizedBox.shrink(),
+);
+""");
+    final result = runGuard();
+    expect(result.exitCode, 1);
+    expect(result.stdout, contains('ui-raw-surface'));
+    expect(result.stdout, contains('Color(0xFFF2F2F7)'));
+  });
+
+  test('负例：Material(color: Colors.grey) 被拦；Colors.transparent 放行', () {
+    writeApp('bad_material.dart', """
+Widget build() => Material(color: Colors.grey, child: const SizedBox.shrink());
+""");
+    final result = runGuard();
+    expect(result.exitCode, 1);
+    expect(result.stdout, contains('ui-raw-surface'));
+    expect(result.stdout, contains('Colors.grey'));
+
+    writeApp('bad_material.dart', """
+Widget build() => Material(color: Colors.transparent, child: const SizedBox.shrink());
+""");
+    final ok = runGuard();
+    expect(ok.exitCode, 0, reason: '${ok.stdout}\n${ok.stderr}');
+  });
+
+  test('正例：表面颜色读 tokens / scheme 放行；带理由 allow-raw 放行', () {
+    writeApp('ok_surface.dart', """
+Widget build(BuildContext context, ThemeTokens tokens) => Container(
+  decoration: BoxDecoration(color: tokens.ios26Surfaces.cardBackground),
+  child: const SizedBox.shrink(),
+);
+Widget build2(ThemeTokens tokens) => Container(
+  color: const Color(0xFF1C1C1E), // ui:allow-raw: 图标插画底
+  child: const SizedBox.shrink(),
+);
+""");
+    final result = runGuard();
+    expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
+  });
 }
 
 String _findPython() {

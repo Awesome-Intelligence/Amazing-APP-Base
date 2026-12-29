@@ -6,6 +6,18 @@
 ## [未发布]
 
 ### 新增（向后兼容）
+- **DayGet 对底座的 iOS 化诉求 A–G 回流（2026-12-29）**：
+  - **A `AnnotatableRichText`**（`kit/lib/src/ui/rich/annotatable_rich_text.dart`）：连续富文本文档整段一个 `SelectableText.rich`，块/行内样式共用 `plainText` 坐标；圆角荧光高亮用 `CustomPainter` 按 `TextPainter.getBoxesForSelection(includeLineSpacingMiddle)` 逐行贴合行高绘制（不压字、不用灰矩形），颜色取 `tokens.ios26Surfaces.highlight / highlightPending`（system 荧光黄 / mono 中性灰，明暗自动适配）；选区停稳 450ms 回调 + 系统菜单「标注提问 / 高亮」备用入口；下方徽章行（`AnnotationBadgeChip`，圆底数字组件替代 ① 字符）+ 就近展开（`AnnotationExpansionPanel`，引用线 + 问题 + 回答 + 删除，不套卡）。
+  - **B 连续文档与标注模型（纯 Dart，`package:kit/kit.dart`）**：`RichDocument` / `RichDocumentBlock` / `RichBlockParser` / `RichContentBlock` / `RichBlockType` / `RichInlineStyle` / `RichInlineStyleRange`（含 JSON 往返）；`TextAnnotation` / `AnnotationAnswer` / `AnnotationRange` / `AnnotationState` / `AnnotationAnchor`（偏移校验 → 上下文消歧 → 歧义 orphan）/ `AnnotationMigration`（旧块模型迁移，兼容旧键 `messageId`）/ `circledNumber`。
+  - **C 多标注批问契约与复习列表**：纯 Dart `BatchQuestionContract`（候选筛选 / 提示词组装 / JSON 与编号纯文本回退解析 / 缺条多余计数）与 `BatchParseResult`；kit_ui `AnnotationReviewList` / `AnnotationReviewItem` / `AnnotationJumpTarget`（inset-grouped 分组卡 + 发丝分隔线 + 失配项不可跳）、`BatchQuestionBar`、`AnnotationNumberBadge`、`AnnotationBadgeChip`。
+  - **D iOS 26 表面层级 token 与组件**：`Ios26Surfaces`（`pageBackground` / `cardBackground` / `nestedBackground` / `separator` / `opaqueSeparator` / `fill` / `highlight` / `highlightPending` / `glassBarTint` / `glassBarSolid` / `glassBarBorder`，按色板 × 明暗 × 增强对比度解析）挂到 `ThemeTokens.ios26Surfaces`；组件 `SurfacePanel` / `GroupedSection`（禁止卡中套卡，嵌套自动退化平铺）/ `HairlineSeparator`（1 物理像素）/ `QuoteIndent` / `GlassFloatingBar`；`AppCard` 改读 `cardBackground`。
+  - **E 字阶与排版 token**：`Ios26TextStyle` 11 档（HIG iOS 默认表：Large Title 34/41 … Caption 2 11/13，含 M3 槽位缺的 Callout 16/21、Caption 1 12/16；字号 / leading / tracking / 常规与强调字重逐项对齐官方表）+ `ios26TypeStyle(style, emphasized, boldText, color)`；`KitTypography` 段距 token（`paragraphSpacing` / `headingSpacing` / `listItemSpacing` / `codeBlockPadding`，iOS 26 走 8pt 网格）挂到 `ThemeTokens.typography`。
+  - **F 统一 SF 风格语义图标集**：`KitSymbols`（33 个语义名：attach / bookmark / lightbulb / handTap / mic / send / checkCircle / document / list …）、`KitIcon`、`KitIconSize`（13 / 17 / 22 / 28 四档对齐 HIG 字阶）；重新生成 `KitSfSymbols.ttf` 补齐 paperclip / bookmark / bookmark.fill / lightbulb / hand.tap / doc.text / list.bullet.rectangle / note.text / pin 等字形，全部统一 Medium 比例线宽；下游只选名不构造 `IconData`。
+  - **G 聊天输入栏与空状态**：`ChatComposerBar`（iOS 26 玻璃胶囊 `ComposerField` + 发送圆钮随输入/忙碌变色禁用 + 语音入口 + 16pt 忙碌转圈 + 可选键盘上推；`ComposerField` 新增 `inlineSend` / `enabled` / `showMic`）与 `EmptyStateView`（图标圆底 + 标题 + 副标题 + 主/次行动）。
+  - **门禁**：`scripts/checks/layer_guard.py` 新增 R8 `ui-raw-icon`（下游不得构造 `IconData` 自画图标）与 R9 `ui-raw-surface`（`Container` / `Material` / `BoxDecoration` 等 `color:` 不得直写 `Color(...)` / `Colors.xxx`，`Colors.transparent` 放行）；豁免同 R5 `// ui:allow-raw: 理由`；`kit/test/architecture/ui_guard_test.dart` 新增 5 例负/正例夹具。demo `onboarding/demo_onboarding.dart` 图标插画底登记理由。
+  - **demo**：新增 `/rich-demo` 同场景页（`apps/demo/lib/showcase/rich_demo_page.dart`，目录页入口）：富文本 + 荧光高亮 + 徽章 + 就近展开 + 批问按钮 + 复习列表 + 输入栏 + 空状态切换；`apps/demo/test/rich_demo_page_test.dart` 2 例。
+  - 详细说明见 `docs/IOS26_RICH_TEXT_AND_SURFACES.md`。
+
 - **iOS 26 双配色：正常彩色版 + 简约黑白版（2026-12-29）**：
   - `ThemeOptions` 新增 `iosPalette: IosPalette.system | mono`（默认 `system`，现有 app 零感知；下游入口声明一行即可切换）。不新增 `ThemeStyle`、不复制组件：几何 / 圆角 / 玻璃 / 动效 / 排版全部共用，差异只在颜色 token 层。
   - `kit/lib/src/theme/ios26_palette.dart` 新增 `IosPalette`、`Ios26Chrome`（设置砖/符号、开关、角标、状态色、壁纸色调等 iOS 专属镀铬色）与 mono 四态色板（ColorScheme / Extras / ExtendedColors / 标签色）；`ios26ThemeTokens` / `tokensFor` / `KitAppShell` / `KitApp` / `AppTheme` / `KitAppShell`(demo) 全链路透传 palette。

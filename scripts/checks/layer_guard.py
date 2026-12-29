@@ -597,6 +597,103 @@ def check_app_material_primitives(root: Path, problems: list[str]) -> int:
     return scanned
 
 
+RAW_ICON_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    (
+        "IconData 构造",
+        re.compile(r"(?<![A-Za-z0-9_])IconData\s*\("),
+    ),
+]
+
+# 表面颜色表达式里「明显绕过 token」的写法：直接 Color(...) 或 Colors.xxx（transparent 除外）。
+RAW_SURFACE_COLOR_RE = re.compile(
+    r"(?<![A-Za-z0-9_])Color\s*(?:\.\s*[A-Za-z0-9_]+\s*)?\("
+    r"|(?<![A-Za-z0-9_])Colors\s*\.\s*(?!transparent\b)[A-Za-z0-9_]+"
+)
+RAW_SURFACE_WIDGETS = ("Container", "ColoredBox", "Material", "DecoratedBox", "BoxDecoration")
+
+
+def check_app_raw_icons(root: Path, problems: list[str]) -> int:
+    """规则 8：apps/*/lib 不得自画图标（构造 IconData）；只选 KitSymbols / themedIcon。
+
+    豁免：同一行 / 上一行 / 下一行写 `// ui:allow-raw: <理由>`。
+    """
+    scanned = 0
+    apps = root / "apps"
+    if not apps.is_dir():
+        return scanned
+    for app_dir in sorted(p for p in apps.iterdir() if p.is_dir()):
+        for dart in dart_files_under(app_dir / "lib"):
+            scanned += 1
+            rel = dart.relative_to(root).as_posix()
+            raw_text = dart.read_text(encoding="utf-8")
+            raw_lines = raw_text.splitlines()
+            code_lines = strip_dart_comments(raw_text).splitlines()
+            for idx, line in enumerate(code_lines):
+                hits = [label for label, pat in RAW_ICON_PATTERNS if pat.search(line)]
+                if not hits:
+                    continue
+                allowed, _ = _raw_allow_status(raw_lines, idx)
+                if allowed:
+                    continue
+                problems.append(
+                    f"{rel}:{idx + 1} [ui-raw-icon] 应用层自画图标 {'/'.join(hits)}："
+                    "请从 kit_ui 的 KitSymbols / KitIcon / themedIcon 选名，"
+                    "确需例外写 `// ui:allow-raw: 理由`"
+                )
+    return scanned
+
+
+def check_app_raw_surfaces(root: Path, problems: list[str]) -> tuple[int, int]:
+    """规则 9：apps/*/lib 不得自调表面颜色（Container/Material/BoxDecoration 等 color:）。
+
+    只拦表达式里直接出现 `Color(...)` / `Colors.xxx`（`Colors.transparent` 放行）
+    的写法；读 `tokens.*` / `scheme.*` / `Theme.of(...)` 派生色不算违规。
+    豁免同 R5：同一行 / 上一行 / 下一行 `// ui:allow-raw: <理由>`。
+    返回 (扫描文件数, 扫到的颜色参数数)。
+    """
+    scanned = 0
+    args_seen = 0
+    apps = root / "apps"
+    if not apps.is_dir():
+        return scanned, args_seen
+    for app_dir in sorted(p for p in apps.iterdir() if p.is_dir()):
+        for dart in dart_files_under(app_dir / "lib"):
+            scanned += 1
+            rel = dart.relative_to(root).as_posix()
+            raw_text = dart.read_text(encoding="utf-8")
+            raw_lines = raw_text.splitlines()
+            code = strip_dart_comments(raw_text)
+            for start, _arg_start, args in _iter_widget_calls(code, RAW_SURFACE_WIDGETS):
+                expr = _find_named_arg(args, "color")
+                if expr is None:
+                    continue
+                args_seen += 1
+                stripped = expr.strip()
+                if (
+                    stripped in {"null", "Colors.transparent", "widget.backgroundColor"}
+                    or stripped.startswith("widget.")
+                ):
+                    continue
+                if not RAW_SURFACE_COLOR_RE.search(expr):
+                    continue
+                line = code.count("\n", 0, start)
+                # 标记可写在同一行、上一行或下一行（与 R5 相同）。
+                allowed, missing_reason = _raw_allow_status(raw_lines, line)
+                if allowed:
+                    continue
+                hint = (
+                    "`// ui:allow-raw` 必须写明理由"
+                    if missing_reason
+                    else "请改用 tokens.ios26Surfaces / SurfacePanel / GroupedSection / "
+                    "GlassFloatingBar 等底座表面组件"
+                )
+                problems.append(
+                    f"{rel}:{line + 1} [ui-raw-surface] 应用层自调表面颜色"
+                    f"（{stripped[:60]}）：{hint}"
+                )
+    return scanned, args_seen
+
+
 def _iter_widget_calls(text: str, names: tuple[str, ...]):
     """产出 (start, 参数起点, 参数文本)，按括号配平截取调用参数。"""
     pat = re.compile(
@@ -797,6 +894,8 @@ def main(argv: list[str] | None = None) -> int:
     material_files = check_app_material_primitives(root, problems)
     bg_files, bg_args = check_page_backgrounds(root, problems)
     token_files = check_deleted_tokens(root, problems)
+    icon_files = check_app_raw_icons(root, problems)
+    raw_surface_files, raw_surface_args = check_app_raw_surfaces(root, problems)
 
     if problems:
         print(f"  分工门禁失败（{len(problems)} 处）：")
@@ -814,7 +913,9 @@ def main(argv: list[str] | None = None) -> int:
         + (f"（词表豁免 {len(used)} 处，见 docs/LAYER-GUARD.md）" if used else "")
         + f"；应用层 {material_files} 个 lib 文件无未豁免 Material 原语；"
         f"整页底色 {bg_args} 处均为既定 token（扫 {bg_files} 个文件）；"
-        f"已删除 token 无复活（扫 {token_files} 个文件）"
+        f"已删除 token 无复活（扫 {token_files} 个文件）；"
+        f"应用层 {icon_files} 个 lib 文件无自画图标；"
+        f"表面颜色 {raw_surface_args} 处未直写 Color/Colors（扫 {raw_surface_files} 个文件）"
     )
     return 0
 

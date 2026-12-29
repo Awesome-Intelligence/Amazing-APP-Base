@@ -40,6 +40,7 @@
 | [`STORE-LAUNCH-CHECKLIST.md`](STORE-LAUNCH-CHECKLIST.md) | 商店上架可勾选清单（Google Play / App Store 踩坑） |
 | [`IOS_THEME_ALIGNMENT_20261228.md`](IOS_THEME_ALIGNMENT_20261228.md) | iOS 27 / Liquid Glass 主题对齐审计：差距清单、已落地改动、未做大改评估 |
 | [`THEME_OPTIONS.md`](THEME_OPTIONS.md) | 主题开关配置 `ThemeOptions`：入口声明、每项默认值/回退/双端一致性、demo 实时预览 |
+| [`IOS26_RICH_TEXT_AND_SURFACES.md`](IOS26_RICH_TEXT_AND_SURFACES.md) | iOS 26 富文本 / 标注模型与锚定 / 批问契约 / 表面层级 / 11 档字阶 / 语义图标集 / 输入栏与空状态（A–G 回流） |
 | [`DATA-FORMAT-CONTRACT.md`](DATA-FORMAT-CONTRACT.md) | 数据格式跨端契约：CRLF/BOM/转义、未知/私有字段保留、旧库迁移标记、恢复前自动备份与未实现项 |
 
 ### 参考 —— 我要查某个东西是什么

@@ -19,13 +19,14 @@ void main() {
 
     // 标题 / 示例卡 / 富文本 / 徽章 / 批问 / 复习列表 / 输入栏。
     expect(find.text('光合作用'), findsOneWidget);
-    expect(find.text('示例回答'), findsNWidgets(2)); // 卡片 header + 行内小标
+    expect(find.text('示例回答'), findsOneWidget); // 卡片 header
     expect(find.byType(AnnotatableRichText), findsOneWidget);
     expect(find.byType(AnnotationBadgeChip), findsNWidgets(2));
     expect(find.text('1'), findsWidgets);
     expect(find.text('2'), findsWidgets);
     expect(find.text('批量提问 1'), findsOneWidget);
-    expect(find.byType(AnnotationExpansionPanel), findsOneWidget);
+    // 默认折叠就近展开面板（点徽章或高亮文本才展开）。
+    expect(find.byType(AnnotationExpansionPanel), findsNothing);
     expect(find.text('叶绿体在光合作用里起什么作用？'), findsWidgets);
     expect(find.text('标注列表'), findsOneWidget);
     expect(find.byType(AnnotationReviewList), findsOneWidget);
@@ -51,13 +52,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(AnnotatableRichText), findsOneWidget);
 
-    // 切回后点徽章可折叠/展开就近面板。
-    await tester.tap(find.byType(AnnotationBadgeChip).first);
-    await tester.pump();
-    expect(find.byType(AnnotationExpansionPanel), findsNothing);
+    // 切回后点徽章可展开/折叠就近面板。
     await tester.tap(find.byType(AnnotationBadgeChip).first);
     await tester.pump();
     expect(find.byType(AnnotationExpansionPanel), findsOneWidget);
+    await tester.tap(find.byType(AnnotationBadgeChip).first);
+    await tester.pump();
+    expect(find.byType(AnnotationExpansionPanel), findsNothing);
   });
 
   testWidgets('富文本标注示例页：暗色 iOS 26 渲染无异常', (tester) async {

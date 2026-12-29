@@ -159,6 +159,7 @@ Widget demoAppLogo({double size = 84}) => SizedBox.square(
       width: 84,
       height: 84,
       decoration: BoxDecoration(
+        // ui:allow-raw: 欢迎页 App 图标插画（模拟近黑图标底 + 三把钥匙），非界面表面
         color: const Color(0xFF1C1C1E),
         borderRadius: BorderRadius.circular(20),
       ),

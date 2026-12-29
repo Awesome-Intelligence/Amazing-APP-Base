@@ -205,6 +205,7 @@ GoRouter createDemoRouter(
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => RichDemoPage(
           initialShowEmpty: state.uri.queryParameters['empty'] == '1',
+          initialExpanded: state.uri.queryParameters['expand'] == '1',
         ),
       ),
       GoRoute(
