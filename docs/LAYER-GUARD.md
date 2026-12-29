@@ -82,7 +82,7 @@ python3 scripts/checks/layer_guard.py
 python3 scripts/checks/layer_guard.py --root /path/to/DayDayUP   # 不改对方仓库
 ```
 
-### 规则清单（分工 R1–R3 + 主题 R4 + UI 范式 R5–R9）
+### 规则清单（分工 R1–R3 + 主题 R4 + UI 范式 R5–R9 + 文案 R10）
 
 | 规则 | 扫什么 | 违规（红） | 通过条件 |
 |---|---|---|---|
@@ -95,6 +95,9 @@ python3 scripts/checks/layer_guard.py --root /path/to/DayDayUP   # 不改对方�
 | **R7 已删除 token 不许复活** | `kit/lib`、`kit-agent/lib`、`kit-membership/lib`、`apps/*/lib` 的代码（去注释；不扫注释与文档） | 出现已移除的 `Mono` / `Notion` / `MacOS` 类与 `*ThemeTokens` / `*TextTheme` / `*Extended` / `KitShapes.notion|macOS` / `KitSpacing.mono|notion|macOS` / `ThemeStyle.mono|notion|macOS` | 预设只保留 `swiss` / `eInk` / `ios26`；通用标签色用 `lightTagColors` / `darkTagColors`，M3 圆角/间距用 `KitShapes.m3` / `KitSpacing.m3` |
 | **R8 下游不自画图标** | `apps/*/lib` 下 `.dart`（去注释后逐行） | 构造 `IconData(`；同一行 / 上一行 / 下一行没有带理由的 `// ui:allow-raw: <理由>` | 图标只从底座选名：`KitSymbols` + `KitIcon` / `Icon(themedIcon(context, Icons.xxx))`（iOS 26 自动走打包 SF Symbols，其它主题走变体）；确需例外标 `// ui:allow-raw: 理由` |
 | **R9 下游不自调表面颜色** | `apps/*/lib` 下 `.dart` 的 `Container` / `ColoredBox` / `Material` / `DecoratedBox` / `BoxDecoration` 的 `color:` 表达式（去注释；用括号配平解析） | 表达式里直接出现 `Color(...)` / `Colors.xxx`（`Colors.transparent` 与 `widget.xxx` 透传放行），且无 `// ui:allow-raw: 理由` | 表面颜色只读 `tokens.ios26Surfaces` / `tokens.colorScheme` 等 token，用 `SurfacePanel` / `GroupedSection` / `HairlineSeparator` / `QuoteIndent` / `GlassFloatingBar`；确需插画/示例例外标 `// ui:allow-raw: 理由` |
+| **R10 下游不硬编码中文文案** | `apps/*/lib` 下 `.dart` 的字符串字面量（跳过 `//` 与 `/* */` 注释、raw/三引号字符串按 Dart 语法解析；`lib/i18n/` 下的 app strings 定义目录不算） | 字符串字面量含汉字（U+3400–U+9FFF），且不在日志（`KitLog.*` / `debugPrint` / `print` / `developer.log`）、断言（`assert`）、异常构造（`*Exception` / `*Error` / `FlutterError`）里、没有 `// i18n:allow: 理由`、也不在白名单 `scripts/checks/i18n-guard-whitelist.tsv` 内 → `hardcoded-zh` | 界面文案走 app 自己的 `AppStrings` 类族（`AppStringsScope.of<T>(context)`，见 `docs/I18N.md`）；存量按文件登记白名单，带 `max=N` 冻结命中行数，超过（新增硬编码）即失败；`--i18n-inventory` 可导出现有清单 |
+
+> R10 为什么豁免日志 / 断言 / 异常：这些是开发期文本（用户界面看不到），翻译它们收益低、还会把 `catch` 里的排障信息弄成多语言。测试代码放 `test/`（不扫 `lib/`）或写 `// i18n:allow: 测试夹具`。
 
 > R2 为什么只扫代码不扫注释：注释里有「移植自 iOS 版 Trace 的设计」「底座不规定是提醒/清单/笔记」这类出处与反例说明，它们是文档而不是产品词汇；真正会污染下游的是标识符、默认值和界面字符串。测试夹具（如 `trace://` 样例）同理不在 R2 扫描范围（只扫各包 `lib/`）。
 
@@ -146,6 +149,48 @@ python3 scripts/checks/layer_guard.py --root /path/to/DayDayUP   # 不改对方�
 - R8 / R9 与 R5 同一套 `// ui:allow-raw: <理由>` 行级豁免（空理由不算）；下游新增例外
   优先用底座组件而不是豁免。
 
+### 文案门禁（R10）与 `// i18n:allow` / 白名单
+
+- 存量登记：`scripts/checks/i18n-guard-whitelist.tsv`
+  - 格式：`仓库相对路径<TAB>规则id（hardcoded-zh，或 *）<TAB>理由[<TAB>max=存量命中行数]`
+  - `max=N` 冻结该文件当前命中行数：**新增一行硬编码中文就超过基线、门禁失败**；
+    迁移完一个文件就删掉对应行（只减不增）。缺理由 / 未知规则 id / 非法第四列直接失败。
+  - 单行临时例外：同一行 / 上一行 / 下一行写 `// i18n:allow: <理由>`（空理由不算）。
+  - 导出现有清单：`python3 scripts/checks/layer_guard.py --i18n-inventory`。
+  - 下游 fork 不要复制底座 demo 的条目；自己按自己的迁移清单登记。
+- 当前 `apps/demo` 存量（2026-12-29 盘点：27 个文件 / 565 行；样板页 `catalog/catalog_page.dart`
+  已迁移并清零，不在表内）：
+
+| 文件（`apps/demo/lib/` 下） | 存量行数 | 批次 / 备注 |
+|---|---|---|
+| `gallery/gallery_page.dart` | 132 | 批次 1（组件目录） |
+| `dev/dev_tools_page.dart` | 63 | 批次 2（设置 / 开发者工具） |
+| `showcase/showcase_page.dart` | 42 | 批次 1（示例页） |
+| `capture/todo_capture_parser.dart` | 40 | 批次 4（解析关键词，非界面展示） |
+| `templates/templates_page.dart` | 27 | 批次 1（页面模板示例） |
+| `onboarding/demo_onboarding.dart` | 26 | 批次 2（首次引导） |
+| `showcase/rich_demo_page.dart` | 25 | 批次 1（示例页） |
+| `todo/todo_chat_page.dart` | 23 | 批次 3（待办 / 对话） |
+| `settings/demo_settings_page.dart` | 21 | 批次 1（设置页） |
+| `demo_billing.dart` | 19 | 批次 4（假商店商品文案） |
+| `membership/upgrade_flow.dart` | 19 | 批次 2（会员 / 升级流程） |
+| `capture/capture_preview_dialog.dart` | 13 | 批次 3（捕获 / 待办） |
+| `todo/todo_panel.dart` | 13 | 批次 3（待办 / 对话） |
+| `notifications/notification_permission_card.dart` | 12 | 批次 2（通知权限） |
+| `todo/todo_store.dart` | 12 | 批次 3（待办数据示例） |
+| `platform/reminder_service.dart` | 11 | 批次 4（提醒服务文案） |
+| `gallery/gallery_feedback_section.dart` | 10 | 批次 1（组件目录） |
+| `reminder/reminder_page.dart` | 10 | 批次 2（提醒页） |
+| `map/map_page.dart` | 9 | 批次 5（地图页） |
+| `todo/todo_skill.dart` | 9 | 批次 3（待办 skill 提示词 / 工具描述） |
+| `platform/local_notification_gateway.dart` | 8 | 批次 4（平台通知示例渠道） |
+| `home_shell.dart` | 7 | 批次 1（外围壳 / 底栏） |
+| `map/map_model.dart` | 6 | 批次 5（地图示例数据） |
+| `notifications/notification_page.dart` | 3 | 批次 2（通知） |
+| `platform/notification_service.dart` | 2 | 批次 4（通知服务文案） |
+| `platform/push_service.dart` | 2 | 批次 4（推送服务文案） |
+| `main.dart` | 1 | 批次 1（app 标题） |
+
 ---
 
 ## 四、现有守卫覆盖盘点与缺口
@@ -175,7 +220,7 @@ python3 scripts/checks/layer_guard.py --root /path/to/DayDayUP   # 不改对方�
 ### 仍不在本门禁范围（刻意划界）
 
 - **纯 Dart 层禁 Flutter / `kit.dart` 禁 `dart:io`**：属编译期硬约束（Web 构建 + analyze 发现），不归本源码扫描。
-- **业务文案是否该进 `KitStrings`**：需要人判断，靠 `PRODUCT-SHELL.md` 评审；R2 只做词表级兜底。
+- **业务文案是否该进 `KitStrings` / `AppStrings`**：归哪一层需要人判断，靠 `PRODUCT-SHELL.md` 评审；R2 只做词表级兜底，R10 只拦「硬编码中文」这一种形态（文案放错类不归机器管）。
 - **base-guard 的 `PROTECTED_PATHS` 与文档清单漂移**：脚本仍是唯一真相，改清单时同步 `CONTRIBUTING.md`。
 - **`scripts/checks/` 刻意不锁**：下游可以在那里放自己的门禁；底座自带的 `layer_guard.py` 被删除时，`kit/` 里的 Dart 测试会兜底报警。
 

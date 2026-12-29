@@ -83,3 +83,34 @@ Dart 生态的标准做法是 `intl` + ARB 资源文件 + `flutter gen-l10n` 代
 | 一份 `Map<String, String>` 常量按语言分文件 | 加语言要重写整张表；漏一条 key 是运行时空串，编译期无感 |
 | 每种语言写一个独立类、彼此不继承 | 繁中要重复简中几百行，改一条要改两处；继承能表达「只覆盖差异」 |
 | 把文案直接写在 widget 里（硬编码） | 不可翻译，也不符合底座给下游留出处的规矩 |
+
+## 补记（2026-12-29）：应用自有文案、格式 helper 与硬编码门禁
+
+本 ADR 的「类继承、不引 intl/ARB」决定保持不变，本次只在其上补全下游 app 的缺口：
+
+- **app 自有文案走独立类族**：新增 `AppStrings`（抽象基类约定，`kit/lib/src/i18n/app_strings.dart`）
+  与 `AppStringsScope`（`InheritedWidget`，`AppStringsScope.of<T>(context)` 收窄读取）。
+  下游 app 定义 `abstract class DemoStrings extends AppStrings` + 四语言 `const` 子类
+  （繁中继承简中只覆盖差异），入口用 `KitAppShell(appStrings: DemoStrings.forLanguage)`
+  或在自定义外壳里套 `AppStringsScope`；页面 `DemoStrings.of(context)`。
+  漏翻译仍在编译期炸。
+  - **为什么用泛型注入而不复用 `KitStringsScope`**：复用要求 app 文案类继承 `KitStrings`，
+    但 `KitStrings` 有上百条抽象成员且各语言实现私有 —— 下游每个语言子类都得把底座文案重写一遍
+    才能编译，繁中「只写差异」的继承写法也失效。独立作用域 × 同入口注入 × 同一份
+    `effectiveLanguage`，两条类族互不拖累，调用点照样强类型。
+- **格式 helper（纯 Dart，`package:kit/kit.dart`，仍不引 intl）**：
+  `KitNumberFormat`（千分位 / 小数位按 locale）、`KitCurrency` + `KitCurrencyFormat`
+  （符号前置/后置、空格、币种小数位，默认币种按语言）、`KitRelativeTime`（刚刚/分/时/天、
+  未来镜像、超过一周回落 `KitDateFormat.shortDate`）、`KitPluralRules` / `KitPluralCategory`
+  （en：1 → one、其余 other；zh / zh-Hant / ja：只有 other）。日期继续用 `KitDateFormat`，
+  不重做。
+- **硬编码门禁 R10（`layer_guard.py` 的 `hardcoded-zh`）**：扫 `apps/*/lib` 字符串字面量中的
+  汉字；注释、日志（`KitLog` / `debugPrint` / `print` / `developer.log`）、断言、
+  异常构造信息、测试代码（`test/` 不在扫描范围）、`lib/i18n/` 文案定义文件豁免；
+  单行 `// i18n:allow: 理由`；存量按文件登记 `scripts/checks/i18n-guard-whitelist.tsv`
+  且可带 `max=N` 冻结命中行数（新增即红，只减不增）。demo 目录页迁为样板，其余 27 个文件
+  565 行登记迁移清单（`docs/I18N.md`）。
+- **RTL**：`AppLanguage` 暂不含阿拉伯语；demo 用 `Directionality.rtl` 伪 locale 截图核查
+  （结论与顺手修的项见 `docs/I18N.md` RTL 一节）。
+- **依旧不引 intl / ARB / `flutter gen-l10n`**：文案量级与纯 Dart 约束未变；若将来需要
+  非 Dart 端复用同一份文案（小程序 JS）或文案上百条，再按本 ADR 末节触发重评。

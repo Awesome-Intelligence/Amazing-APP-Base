@@ -152,7 +152,7 @@ Host/Origin 默认只放 localhost；`MCP_ENABLED=false` 可整体关闭。
 | `onboarding/` | 首次引导完成状态：`OnboardingState`（按版本记）+ `OnboardingStore` + 内存/文件实现 |
 | `contract/` | 跨端契约：`ActionContract` / `runActionSamples`（同步）/ `runAsyncActionSamples`（异步） |
 | `update/` | 版本检查：`AppVersion`（semver 比较）+ `UpdateChecker`（节流 → 拉清单 → 比版本）+ `HttpUpdateSource` / `GitHubReleaseSource` |
-| `format/` | `KitDateFormat`（纯 Dart，不依赖 intl）+ `SafeNumber` / `MarkdownPlainText` / `LocalizedSort` / `KitLog`（从 iOS 版沉淀的鲁棒性工具） |
+| `format/` | `KitDateFormat` / `KitNumberFormat` / `KitCurrencyFormat` / `KitRelativeTime` / `KitPluralRules`（纯 Dart，不依赖 intl）+ `SafeNumber` / `MarkdownPlainText` / `LocalizedSort` / `KitLog`（从 iOS 版沉淀的鲁棒性工具） |
 | `action/` | `ActionResult`（写操作的一句话结果 + 撤销令牌）+ `UndoRegistry`（撤销登记表：令牌只能用一次、有时间窗） |
 | `brief/` | `BriefEntry` / `TodayBrief`：今日摘要的数据口径（只收今天的、正在进行 / 接下来 / 还剩几件） |
 | `capture/` | `RawCapture` / `CaptureIntent` / `CaptureParser` / `CaptureResolver`：捕获管线（一次输入 → 一个意图，本地优先、模型兜底） |
@@ -174,7 +174,7 @@ Host/Origin 默认只放 localhost；`MCP_ENABLED=false` 可整体关闭。
 | `state/` | `UiState`（`UiIdle` / `UiLoading` / `UiSuccess` / `UiError`）+ `uiStateOf` |
 | `shell/` | `KitAppShell`（系统栏 / 键盘 / 主题 / 四种语言切换，一次写对）；`KitAdaptiveShell` + `KitSidebar`（自适应导航：窄屏 `AppBottomNavigation` 底栏 / 宽屏侧栏，支持折叠成窄 Rail、分组、角标、底部固定操作、分组 `header` / `footer`、不绑路由只回传索引、`Cmd/Ctrl+B` 与 `Cmd/Ctrl+1..9` 快捷键且在输入框聚焦或被上层路由盖住时自动让位；`narrowSidebarMode` 支持窄屏覆盖抽屉或 `KitPushSidebar` 推挤顶开页面，配 `KitSidebarController` 开合） |
 | `templates/` | `ListScreen` / `FormScreen` 两个页面骨架 |
-| `i18n/` | `KitStrings`（简中/繁中/英/日四种语言，类继承；不加 ARB 代码生成步骤） |
+| `i18n/` | `KitStrings`（底座文案：简中/繁中/英/日，类继承；不加 ARB 代码生成步骤）+ `AppStrings` / `AppStringsScope`（app 自有文案的抽象类约定 + 泛型注入，见 `docs/I18N.md`） |
 | `format/`（UI 层） | `date_display.dart`（日期显示）+ `brief_text.dart`（今日摘要那句话的**唯一出处**） |
 | `membership/` | 付费墙 / 升级页（消费 `membership` 包的 `PlanOption`） |
 

@@ -225,6 +225,18 @@ UI 侧 `UpdateDialog` 的强制更新**不可关闭**（`PopScope(canPop: false)
 不是 `flutter_localizations`**：两边都有 `GlobalMaterialLocalizations`，一起 import 会
 `ambiguous_import`。`flutter_localizations` 还留在 `kit/pubspec.yaml` 的依赖里，但 shell 不引用它。
 
+**下游 app 自有文案**（2026-12-29 补全，详见 `docs/I18N.md` / ADR-0009 补记）：
+同一条类继承路线，但独立类族 —— 下游定义 `abstract class DemoStrings extends AppStrings`
++ 每语言一个 `const` 子类（繁中继承简中只写差异），入口 `KitAppShell(appStrings: DemoStrings.forLanguage)`
+（自定义外壳套 `AppStringsScope`），页面 `AppStringsScope.of<DemoStrings>(context)`。
+**泛型注入不复用 `KitStringsScope`**：`KitStrings` 上百条抽象成员且实现私有，继承它会逼每个
+语言子类重写底座文案。底座不提供 `intl` 风格的插值/复数框架，但纯 Dart 层补了
+`KitNumberFormat` / `KitCurrencyFormat` / `KitRelativeTime` / `KitPluralRules`
+（en one/other；zh/ja 只 other；日期仍用 `KitDateFormat`）。
+`layer_guard` 规则 10（`hardcoded-zh`）拦 `apps/*/lib` 新增硬编码中文：
+注释 / 日志 / 断言 / 异常 / 测试目录 / `lib/i18n/` 豁免，存量登记
+`scripts/checks/i18n-guard-whitelist.tsv`（`max=N` 冻结行数，只减不增）。
+
 ## 〇.i 会员 / 付费
 
 `kit-membership/` 纯 Dart、零依赖：`PlanCatalog` + `MembershipManager` + `MembershipStore` +

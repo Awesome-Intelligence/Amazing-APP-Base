@@ -168,7 +168,7 @@ await skill.runSamples({...})  // 黄金样例：不调模型、不花钱、不�
 | 不许 `dart:io` 进 `kit.dart`（数据层入口） | Web 没有 `dart:io`。文件实现放 `kit_io.dart`（单独入口），Web 不引 |
 | 平台能力（跳转商店、快捷方式、通知）归 **app 层** | 底座不写平台接口；换实现只改 `apps/<name>/lib/` 一个文件 |
 | 日期用 kit 的 `KitDateFormat` | 不引 intl —— 带 locale 数据 + 初始化步骤，收益不抵 |
-| 文案用 `KitStringsScope.of(context)` | 不硬编码中文；加文案要在 `_ZhStrings` / `_EnStrings` 两处都加 |
+| 文案用 `KitStringsScope.of(context)`（底座）或 app 自己的 `AppStrings`（`AppStringsScope.of<DemoStrings>(context)`，见 `docs/I18N.md`） | 不硬编码中文；加文案要在各语言子类都加，新增硬编码被 R10 拦 |
 | iOS 目标只在 macOS host 上能编 | 本地 Windows 编不了，靠 CI 的 macOS job 验 |
 | Web 构建不能拉进 `dart:io` | 文件/路径相关实现走条件导出三件套 `<name>_factory.dart` / `<name>_factory_io.dart` / `<name>_factory_web.dart`（见「目录约定」与 demo 的 `update_state_store_factory.dart`） |
 
@@ -232,7 +232,7 @@ await skill.runSamples({...})  // 黄金样例：不调模型、不花钱、不�
 | 数据 | 走 Store / Repository，widget 层不碰 API 或存储实现 |
 | 错误 | UI 层统一 `UiState<T>`（`kit/lib/src/ui/state/`），不暴露异常 |
 | DI | 构造器注入；不引 DI 框架（这个规模用不上） |
-| 字符串 | `KitStringsScope.of(context)`；底座文案在 `kit_strings.dart` 中英两处都加 |
+| 字符串 | 底座文案 `KitStringsScope.of(context)`（`kit_strings.dart` 各语言子类都加）；app 自有文案 `AppStringsScope.of<你的AppStrings>(context)`（`lib/i18n/` 下四语言子类）；数字/货币/相对时间/复数用 `kit.dart` 的 `KitNumberFormat` / `KitCurrencyFormat` / `KitRelativeTime` / `KitPluralRules` |
 | 包结构 | 底座 layer-first、app feature-first；同功能的数据 + 页面放同一 feature 目录（见「目录约定」与 `apps/demo/lib/`） |
 | 常量 | 无魔法值，提成 `const` |
 | 日志 | 底座的纯 Dart 层用 `print` 会被 lint 抓；要日志就注入回调，别硬编码 |
