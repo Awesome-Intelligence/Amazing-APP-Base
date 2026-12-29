@@ -308,22 +308,52 @@
 
 ---
 
-## 6. 空状态组件
+## 6. 空状态组件（两级）
 
-### 6.1 空状态插图 (IllustratedEmptyState)
+大图标插图空态已移除；`IllustratedEmptyState` 仅保留为兼容入口，内部等价于 `EmptyState`。
+
+### 6.1 整页空状态 (EmptyState / EmptyStates)
 
 ```dart
 // kit/lib/src/ui/components/empty_state.dart
-  const IllustratedEmptyState({
+  const EmptyState({
     super.key,
-    required this.icon,
+    this.icon,          // 可选，24pt 次级色小图标（装饰性，排除读屏语义）
     required this.title,
     this.subtitle,
     this.actionTitle,
     this.onAction,
-    this.tintColor,
   });
 ```
+
+- 整页空态：紧凑小图标 + 标题 + 说明 + 可选主操作，纵向居中；
+- 预设走词表：`EmptyStates.contacts()` / `goals()` / `records()` /
+  `noSearchResults(query)`（搜索无结果）/ `noFilterResults()`（筛选无结果），文案全部来自 `KitStrings`；
+- 搜索无结果与筛选无结果分开，`KitListScreen` 用 `noResultsState` 与
+  `noFilterResultsState` 两个入口，按 `searchQuery` / `selectedFilterIndex` 分流。
+
+### 6.2 分组内空状态 (EmptyHintRow)
+
+```dart
+const EmptyHintRow(text: '还没有设置提醒时间');
+```
+
+分组卡里的一行次级提示（`onSurfaceVariant`），不画大图标、不给主操作。
+
+---
+
+### 6.3 字段行 (FieldRow / FieldGroup)
+
+```dart
+// kit/lib/src/ui/components/field_row.dart
+const FieldRow(label: '主题风格', value: 'iOS 26');
+const FieldGroup(title: '环境 / 版本', children: [FieldRow(...)]);
+```
+
+字段行范式：名称次级色 `onSurfaceVariant`、值正常色 `onSurface`；分组标题只分组（`FieldGroup.title`，
+复用 `SettingsSectionHeader`，不承载值）；同语义字段全 App 用同一组件与同一取值口径
+（如主题风格统一 `KitStrings.themeStyleName`、界面语言统一 `KitStrings.languageName`）；
+大字号（文字缩放 > 1.375×）自动改上下排，名称在上、值在下。
 
 ---
 

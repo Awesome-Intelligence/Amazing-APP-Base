@@ -145,7 +145,7 @@ class _ShowcasePageState extends State<ShowcasePage> {
           _categoryChips(context),
           SizedBox(height: themedSpace(context, 8)),
           if (_visible.isEmpty)
-            EmptyStates.noSearchResults(_categories[_category])
+            EmptyStates.noFilterResults()
           else
             // inset-grouped：所有条目收进一张分组卡，行间用发丝线分隔，
             // 而不是每条一张 26pt 圆角卡（短行会退化成胶囊）。

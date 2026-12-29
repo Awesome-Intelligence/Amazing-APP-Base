@@ -102,9 +102,11 @@ class _TemplatesPageState extends State<TemplatesPage> {
                 ),
           emptyState: EmptyStates.contacts(),
           noResultsState: EmptyStates.noSearchResults(_query),
+          noFilterResultsState: EmptyStates.noFilterResults(),
           viewMode: _mode,
           action2: _viewModeButton(context),
           menu: PopupMenuButton<String>(
+            // ui:allow-raw: 视图切换菜单需要当前视图勾选态（CheckedPopupMenuItem），SimpleMenuButton 无勾选项
             icon: Icon(themedIcon(context, Icons.settings_outlined)),
             tooltip: '设置',
             onSelected: (value) {
@@ -121,12 +123,16 @@ class _TemplatesPageState extends State<TemplatesPage> {
             itemBuilder: (_) => [
               for (final m in ListViewMode.values)
                 CheckedPopupMenuItem(
+                  // ui:allow-raw: 同上：需 checked 勾选态
                   value: m.name,
                   checked: _mode == m,
                   child: Text(_modeName(m)),
                 ),
-              const PopupMenuDivider(),
-              const PopupMenuItem(value: 'settings', child: Text('设置')),
+              const PopupMenuDivider(), // ui:allow-raw: 同上：系统菜单分隔线
+              const PopupMenuItem(
+                value: 'settings',
+                child: Text('设置'),
+              ), // ui:allow-raw: 同上：设置入口
             ],
           ),
           calendarContent: _calendar(context),

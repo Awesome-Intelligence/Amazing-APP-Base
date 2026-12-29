@@ -98,9 +98,7 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
   }
 
   void _toast(String text) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text)));
+    ui.showAppNotice(context, message: text);
   }
 
   Future<void> _openUpgrade() async {

@@ -195,7 +195,9 @@ await skill.runSamples({...})  // 黄金样例：不调模型、不花钱、不�
 | `ScaffoldMessenger.showSnackBar` | `showAppNotice` |
 
 新组件先封进 `kit/lib/src/ui/components/` 再用。无法封装的（`showModalBottomSheet` 容器等）
-加 `// ui:allow-raw` 并注明理由。
+加 `// ui:allow-raw: 理由`（**理由必填**；`layer_guard` 规则 5 会拦未豁免的 Material 原语）。
+页面底色只用 `Colors.transparent` / `tokens.extras.background` / `tokens.colorScheme.surface`
+（规则 6）；已删除的 Mono / Notion / MacOS token 不许复活（规则 7）。
 
 **布局原语直接用**：`Scaffold` `Column` `Row` `Stack` `Spacer` `Text` `Icon` `IconButton`
 `ListView` `PageView` 等。

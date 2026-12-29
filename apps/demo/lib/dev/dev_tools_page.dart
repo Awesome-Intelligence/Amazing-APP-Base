@@ -76,9 +76,7 @@ class _DevToolsPageState extends State<DevToolsPage> {
   }
 
   void _toast(String text) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text)));
+    ui.showAppNotice(context, message: text);
   }
 
   String _platformName() {
@@ -140,6 +138,9 @@ class _DevToolsPageState extends State<DevToolsPage> {
   @override
   Widget build(BuildContext context) {
     final tokens = ui.KitTheme.of(context);
+    final strings = ui.KitStringsScope.of(context);
+    final resolvedStyle = ui.KitTheme.optionsOf(context)
+        .resolveStyle(store.settings.themeStyle);
     const updateConfig = UpdateBuildConfig();
     final billing = widget.billing;
     final demoBilling = billing is DemoBilling ? billing : null;
@@ -157,58 +158,64 @@ class _DevToolsPageState extends State<DevToolsPage> {
       onBackClick: widget.onBackClick,
       backgroundColor: Colors.transparent,
       extraSections: [
-        const ui.SettingsSectionHeader(title: '环境 / 版本'),
-        ui.SettingsCard(
+        ui.FieldGroup(
+          title: '环境 / 版本',
           children: [
-            _InfoRow(label: '应用版本', value: widget.appVersion),
-            _InfoRow(label: '平台', value: _platformName()),
-            _InfoRow(label: '构建模式', value: kDebugMode ? 'debug' : 'release'),
-            _InfoRow(label: '界面语言', value: store.settings.language.name),
-            _InfoRow(label: '主题风格', value: store.settings.themeStyle.name),
-            _InfoRow(
+            ui.FieldRow(label: '应用版本', value: widget.appVersion),
+            ui.FieldRow(label: '平台', value: _platformName()),
+            ui.FieldRow(label: '构建模式', value: kDebugMode ? 'debug' : 'release'),
+            ui.FieldRow(
+              label: strings.languageSetting,
+              value: strings.languageName(store.settings.language),
+            ),
+            ui.FieldRow(
+              label: strings.themeStyle,
+              value: strings.themeStyleName(resolvedStyle),
+            ),
+            ui.FieldRow(
               label: '更新检查',
               value: updateConfig.autoCheckEnabled ? '已配置' : '未配置',
             ),
-            _InfoRow(
+            ui.FieldRow(
               label: '最低版本门槛',
               value: updateConfig.mandatoryThresholdConfigured
                   ? updateConfig.minSupportedVersion
                   : '关闭',
             ),
-            _InfoRow(
+            ui.FieldRow(
               label: '支付通道',
               value: demoBilling != null ? '假商店 (DemoBilling)' : '真实通道',
             ),
           ],
         ),
-        const ui.SettingsSectionHeader(title: '功能开关'),
-        ui.SettingsCard(
+        ui.FieldGroup(
+          title: '功能开关',
           children: [
-            _InfoRow(
+            ui.FieldRow(
               label: 'AI 助手',
               value: store.aiConsent.userDisabled ? '关闭' : '开启',
             ),
-            _InfoRow(
+            ui.FieldRow(
               label: 'AI 可用性',
               value: store.aiAvailability.current.reason.name,
             ),
-            _InfoRow(
+            ui.FieldRow(
               label: 'AI 已同意',
               value: store.aiConsent.hasConsented ? '是' : '否',
             ),
-            _InfoRow(
+            ui.FieldRow(
               label: '真实支付 USE_REAL_BILLING',
               value: demoUseRealBilling ? '开启' : '关闭',
             ),
-            _InfoRow(
+            ui.FieldRow(
               label: '更新自动检查',
               value: updateConfig.autoCheckEnabled ? '开启' : '关闭',
             ),
           ],
         ),
-        if (widget.ratingPrompt != null) ...[
-          const ui.SettingsSectionHeader(title: '评分引导'),
-          ui.SettingsCard(
+        if (widget.ratingPrompt != null)
+          ui.FieldGroup(
+            title: '评分引导',
             children: [
               _RatingPromptStatusCard(
                 tracker: widget.ratingPrompt!,
@@ -216,7 +223,6 @@ class _DevToolsPageState extends State<DevToolsPage> {
               ),
             ],
           ),
-        ],
         const ui.SettingsSectionHeader(title: '假商店状态'),
         ui.SettingsCard(
           children: [
@@ -225,14 +231,17 @@ class _DevToolsPageState extends State<DevToolsPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _InfoRow(label: '当前档位', value: store.membership.plan.id),
+                  ui.FieldRow(label: '当前档位', value: store.membership.plan.id),
                   if (demoBilling != null)
-                    _InfoRow(
+                    ui.FieldRow(
                       label: '假商店已购商品',
                       value: demoBilling.ownedProductId ?? '未购买',
                     ),
                   const SizedBox(height: 12),
-                  Text('切换档位（MembershipManager.activate）', style: tokens.textTheme.labelLarge),
+                  Text(
+                    '切换档位（MembershipManager.activate）',
+                    style: tokens.textTheme.labelLarge,
+                  ),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
@@ -349,10 +358,7 @@ class _DevToolsPageState extends State<DevToolsPage> {
 
 /// 评分引导本地策略的可观测面板：显示「为什么不弹」而不是只给一个 bool。
 class _RatingPromptStatusCard extends StatefulWidget {
-  const _RatingPromptStatusCard({
-    required this.tracker,
-    required this.version,
-  });
+  const _RatingPromptStatusCard({required this.tracker, required this.version});
 
   final RatingPromptTracker tracker;
   final String version;
@@ -382,7 +388,8 @@ class _RatingPromptStatusCardState extends State<_RatingPromptStatusCard> {
     });
   }
 
-  static String _reasonLabel(RatingPromptBlockReason? reason) => switch (reason) {
+  static String _reasonLabel(RatingPromptBlockReason? reason) =>
+      switch (reason) {
         null => '满足本地策略，下一次关键动作后可发起',
         RatingPromptBlockReason.notInitialized => '未初始化',
         RatingPromptBlockReason.insufficientUsageDays => '使用天数跨度不足',
@@ -403,16 +410,18 @@ class _RatingPromptStatusCardState extends State<_RatingPromptStatusCard> {
         : '从未';
     return Column(
       children: [
-        _InfoRow(
+        ui.FieldRow(
           label: '关键动作 / 活跃天数',
           value: state == null
               ? '读取中…'
               : '${state.keyActionCount} 次 / ${state.activeDayCount} 天',
         ),
-        _InfoRow(label: '上次发起', value: lastPrompted),
-        _InfoRow(
+        ui.FieldRow(label: '上次发起', value: lastPrompted),
+        ui.FieldRow(
           label: '当前判定',
-          value: _decision == null ? '读取中…' : _reasonLabel(_decision!.blockReason),
+          value: _decision == null
+              ? '读取中…'
+              : _reasonLabel(_decision!.blockReason),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -422,44 +431,6 @@ class _RatingPromptStatusCardState extends State<_RatingPromptStatusCard> {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = ui.KitTheme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: tokens.textTheme.bodyMedium?.copyWith(
-                color: tokens.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: tokens.textTheme.bodyMedium?.copyWith(
-                color: tokens.colorScheme.onSurface,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

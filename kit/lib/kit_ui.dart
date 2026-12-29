@@ -35,14 +35,14 @@
 /// - 日历：`AppCalendar` / `CalendarDay` / `CalendarViewMode`
 /// - 占位：`SkeletonTextLine` / `SkeletonRect` / `SkeletonCircle` /
 ///   `SkeletonListItem` / `SkeletonCard` / `SkeletonGridItem` + 4 个预设骨架屏
-/// - 空态：`IllustratedEmptyState` / `EmptyStates`
+/// - 空态两级：`EmptyState` / `EmptyStates`（整页原生控件式，无大图标）与 `EmptyHintRow`（分组一行次级提示）
 /// - 反馈：`AppNotice` / `NoticeSeverity` / `showAppNotice` / `LoadingIndicator` /
 ///   `LoadingOverlay` / `CenteredLoading`
 /// - 进度：`LinearProgressBar` / `CircularProgressIndicatorWithText` / `StatusMark`
 /// - 按钮：`PrimaryButton` / `SecondaryButton` / `SmallSecondaryButton` /
 ///   `FilledIconButton` / `TextActionButton` / `KitFloatingActionButton`
 ///   （iOS 26 为 Liquid Glass 浮动主按钮，其它主题回退 M3 FAB）
-/// - 列表行：`AppSettingsRow` / `AppSettingsIcon` / `AppIconTile` / `ToggleRow`
+/// - 列表行：`AppSettingsRow` / `AppSettingsIcon` / `AppIconTile` / `ToggleRow` / `FieldRow` / `FieldGroup`（字段行范式）
 /// - 卡片：`AppCard` / `SmallCard` / `CardTitle` / `StatsCard` / `StatItem`
 /// - iOS 26 液态玻璃：`LiquidGlass`（含 `LiquidGlassVariant.regular/clear` 与无障碍回退）/
 ///   `LiquidGlassBackdrop` / `ScrollEdgeEffect`（玻璃只用于功能浮层）
@@ -136,6 +136,7 @@ export 'src/ui/components/dialogs.dart';
 export 'src/ui/components/dialog_shell.dart';
 export 'src/ui/components/dropdowns.dart';
 export 'src/ui/components/empty_state.dart';
+export 'src/ui/components/field_row.dart';
 export 'src/ui/components/feedback.dart';
 export 'src/ui/components/action_toast.dart';
 export 'src/ui/components/header.dart';

@@ -6,6 +6,11 @@
 ## [未发布]
 
 ### 新增（向后兼容）
+- **批次 E1：UI 范式 + 源码扫描门禁（2026-12-29）**：
+  - 字段行范式：新增 `FieldRow` / `FieldGroup`（`kit/lib/src/ui/components/field_row.dart`）——名称次级色 `onSurfaceVariant`、值正常色 `onSurface`，分组标题只分组不承载值，大字号自动上下排；demo Dev tools 与组件目录接入，主题风格/界面语言统一走 `KitStrings` 名称口径。
+  - 空状态两级：新增 `EmptyState`（整页原生控件式，去掉 100pt tint 圆底大图标，`IllustratedEmptyState` 保留为兼容入口）与 `EmptyHintRow`（分组一行次级提示）；`EmptyStates.noFilterResults()` 与 `noSearchResults()` 文案分开并进 `KitStrings` 四语言；`KitListScreen` 新增 `noFilterResultsState`，按搜索/筛选分流；模板/示例/提醒/组件目录接入。
+  - 源码门禁（`scripts/checks/layer_guard.py` R5–R7）：Material 原语须带理由的 `// ui:allow-raw` 豁免、整页底色只许既定 token、已删除的 Mono/Notion/MacOS token 不许复活；demo 现有直用原语逐处标注理由；新增负例测试 `kit/test/architecture/ui_guard_test.dart` 与范式测试 `kit/test/ui/ui_patterns_test.dart`，故意违规会被拦。
+
 - **主题门禁（`layer_guard` 规则 4）：下游只能用底座主题，不准自定义主题**（2026-12-29，用户硬规则）：
   - `scripts/checks/layer_guard.py` 新增 `check_app_themes`，扫 `apps/*/lib`：拦截 `theme-custom-tokens`（`ThemeTokens(` / `themeTokens(` / 自造 `ColorScheme`·`ExtendedColors`·`ColorSchemeExtras`·`KitShapes` / 继承 `ThemeTokens`）、`theme-bypass`（直接 `ThemeData(` / `kitThemeData(` / `tokensFor(` / `*ThemeTokens(` / `Theme.of(context).copyWith(`）、`theme-style`（`themeStyle: null`、空 `themeStyles: {}`、自造 `ThemeStyle`）。`Theme.of(context)` / `KitTheme.of(context)` 读取与 tokens 公开字段布局不算违规。
   - 接入 `ci.sh verify`（`scripts/checks/layer_guard.sh` 自动发现）与常规测试（`kit/test/architecture/layer_guard_test.dart`）。

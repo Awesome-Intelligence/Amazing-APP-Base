@@ -213,9 +213,11 @@ class _TodoChatPageState extends State<TodoChatPage> {
             dismissText: '拒绝',
           )
         : await showDialog<bool>(
+            // ui:allow-raw: 非 iOS 分支的 AI 同意弹窗沿用系统 AlertDialog
             context: context,
             barrierDismissible: false,
             builder: (c) => AlertDialog(
+              // ui:allow-raw: 同上：提醒操作三选一 // ui:allow-raw: 同上：非 iOS 同意确认
               title: const Text('使用 AI 前请确认'),
               content: const Text(
                 '你在对话里输入的内容和相关待办标题会发送给 AI 服务，用于生成回复和执行工具。'
@@ -223,10 +225,12 @@ class _TodoChatPageState extends State<TodoChatPage> {
               ),
               actions: [
                 TextButton(
+                  // ui:allow-raw: 同上：提醒操作按钮 // ui:allow-raw: 同上：系统弹窗按钮
                   onPressed: () => Navigator.pop(c, false),
                   child: const Text('拒绝'),
                 ),
                 FilledButton(
+                  // ui:allow-raw: 同上：系统弹窗按钮
                   onPressed: () => Navigator.pop(c, true),
                   child: const Text('同意'),
                 ),
@@ -368,20 +372,25 @@ class _TodoChatPageState extends State<TodoChatPage> {
     final existing = todo.remindAt;
     if (existing != null) {
       final choice = await showDialog<String>(
+        // ui:allow-raw: 提醒操作三选一弹窗（取消提醒/修改时间/关闭），kit 现有弹窗无三按钮形态
         context: context,
         builder: (c) => AlertDialog(
+          // ui:allow-raw: 同上：提醒操作三选一
           title: const Text('待办提醒'),
           content: Text('当前提醒：${_formatRemindAt(existing)}'),
           actions: [
             TextButton(
+              // ui:allow-raw: 同上：提醒操作按钮
               onPressed: () => Navigator.pop(c, 'clear'),
               child: const Text('取消提醒'),
             ),
             TextButton(
+              // ui:allow-raw: 同上：提醒操作按钮
               onPressed: () => Navigator.pop(c, 'edit'),
               child: const Text('修改时间'),
             ),
             TextButton(
+              // ui:allow-raw: 同上：提醒操作按钮
               onPressed: () => Navigator.pop(c),
               child: const Text('关闭'),
             ),
@@ -400,6 +409,7 @@ class _TodoChatPageState extends State<TodoChatPage> {
     final now = DateTime.now();
     final base = existing ?? now.add(const Duration(hours: 1));
     final date = await showDatePicker(
+      // ui:allow-raw: 系统日期选择器，kit 未封装系统 picker
       context: context,
       initialDate: base.isBefore(now) ? now : base,
       firstDate: DateTime(now.year, now.month, now.day),
@@ -407,6 +417,7 @@ class _TodoChatPageState extends State<TodoChatPage> {
     );
     if (date == null || !mounted) return;
     final time = await showTimePicker(
+      // ui:allow-raw: 系统时间选择器，kit 未封装系统 picker
       context: context,
       initialTime: TimeOfDay.fromDateTime(base),
     );
@@ -489,9 +500,7 @@ class _TodoChatPageState extends State<TodoChatPage> {
   /// 这份列表和 agent 用的是同一个 `TodoStore`：agent 调 `add_todo` 之后，
   /// 这里也会出现那一条（[`_reloadTodos`] 负责重读）。
   void _toast(String text) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text)));
+    ui.showAppNotice(context, message: text);
   }
 
   @override
@@ -576,7 +585,10 @@ class _TodoChatPageState extends State<TodoChatPage> {
                   const SizedBox(
                     width: 16,
                     height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: CircularProgressIndicator(
+                      // ui:allow-raw: 输入栏内联 16pt 小转圈，kit LoadingIndicator 为 48
+                      strokeWidth: 2,
+                    ),
                   ),
                 ],
               ],
@@ -603,8 +615,10 @@ class _UiApprover implements ToolApprover {
   ) async {
     final ctx = state.context;
     final result = await showDialog<ToolApproval>(
+      // ui:allow-raw: 工具审批卡需裸 Dialog 容器承载 ToolApprovalCard（kitDialogShell 未导出为通用弹窗入口）
       context: ctx,
       builder: (c) => Dialog(
+        // ui:allow-raw: 同上：承载 kit ToolApprovalCard 的裸弹窗壳
         child: Padding(
           padding: ui.themedInsets(ctx, const EdgeInsets.all(8)),
           child: ui.ToolApprovalCard(

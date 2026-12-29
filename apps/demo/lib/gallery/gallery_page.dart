@@ -376,6 +376,22 @@ class _GalleryPageState extends State<GalleryPage> {
                 EmptyStates.goals(),
                 const Divider(),
                 EmptyStates.noSearchResults('关键词'),
+                const Divider(),
+                EmptyStates.noFilterResults(),
+                const Divider(),
+                SettingsCard(
+                  children: const [EmptyHintRow(text: '分组内空态：一行次级提示')],
+                ),
+              ],
+            ),
+          ),
+          GallerySection(
+            title: '字段行',
+            child: SettingsCard(
+              children: const [
+                FieldRow(label: '名称', value: '值'),
+                FieldRow(label: '主题风格', value: 'iOS 26'),
+                FieldRow(label: '界面语言', value: '简体中文'),
               ],
             ),
           ),

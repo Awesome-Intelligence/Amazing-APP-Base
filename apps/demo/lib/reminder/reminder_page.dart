@@ -76,6 +76,7 @@ class _ReminderPageState extends State<ReminderPage>
 
   Future<void> _addTime() async {
     final picked = await showTimePicker(
+      // ui:allow-raw: 系统时间选择器，kit 未封装系统 picker
       context: context,
       initialTime: TimeOfDay.now(),
     );
@@ -159,15 +160,10 @@ class _ReminderPageState extends State<ReminderPage>
           Padding(
             padding: themedInsets(
               context,
-              const EdgeInsets.symmetric(vertical: 24),
+              const EdgeInsets.symmetric(horizontal: 16),
             ),
-            child: Center(
-              child: Text(
-                '还没有设置提醒时间',
-                style: tokens.textTheme.bodyMedium?.copyWith(
-                  color: tokens.colorScheme.onSurfaceVariant,
-                ),
-              ),
+            child: const SettingsCard(
+              children: [EmptyHintRow(text: '还没有设置提醒时间')],
             ),
           )
         else
@@ -180,6 +176,7 @@ class _ReminderPageState extends State<ReminderPage>
               children: [
                 for (final m in widget.schedule.minutesOfDay)
                   ListTile(
+                    // ui:allow-raw: 提醒时间行需 leading 图标 + trailing 删除按钮，AppListItem 无 leading IconData 槽位
                     leading: Icon(themedIcon(context, Icons.schedule_outlined)),
                     title: Text(_format(m ~/ 60, m % 60)),
                     trailing: IconButton(
@@ -199,7 +196,10 @@ class _ReminderPageState extends State<ReminderPage>
     );
     if (!ios26) {
       return Scaffold(
-        appBar: AppBar(title: const Text('每日提醒')),
+        appBar: AppBar(
+          // ui:allow-raw: 非 iOS 分支沿用系统 AppBar 返回导航
+          title: const Text('每日提醒'),
+        ),
         body: list,
       );
     }

@@ -463,6 +463,319 @@ def check_base_reverse_deps(root: Path, problems: list[str]) -> int:
     return scanned
 
 
+# ── UI 范式源码门禁（规则 5–7）──────────────────────────────────────
+# R5 Material 原语必须走 kit_ui 封装；页面里确实要直接用时，同一行或上一行必须写
+#    `// ui:allow-raw: <理由>`（理由必填；无理由的标记不算豁免）。
+# R6 整页底色只许既定 token：Colors.transparent / tokens.extras.background /
+#    tokens.colorScheme.surface（或 null）；不许写死 Color(...) / 其它 Colors.*。
+# R7 已删除 token 不许复活：Mono / Notion / MacOS 三套预设及其常量已移除，
+#    代码里再出现即失败（注释不算）。
+
+RAW_ALLOW_RE = re.compile(r"//\s*ui:allow-raw\b(.*)$")
+
+MATERIAL_PRIMITIVE_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    ("FilledButton", re.compile(r"(?<![A-Za-z0-9_])FilledButton(?:\.\w+)?\s*\(")),
+    ("ElevatedButton", re.compile(r"(?<![A-Za-z0-9_])ElevatedButton(?:\.\w+)?\s*\(")),
+    ("OutlinedButton", re.compile(r"(?<![A-Za-z0-9_])OutlinedButton(?:\.\w+)?\s*\(")),
+    ("TextButton", re.compile(r"(?<![A-Za-z0-9_])TextButton(?:\.\w+)?\s*\(")),
+    ("Card", re.compile(r"(?<![A-Za-z0-9_])Card\s*\(")),
+    ("TextField", re.compile(r"(?<![A-Za-z0-9_])TextField\s*\(")),
+    ("TextFormField", re.compile(r"(?<![A-Za-z0-9_])TextFormField\s*\(")),
+    ("AlertDialog", re.compile(r"(?<![A-Za-z0-9_])AlertDialog\s*\(")),
+    ("Dialog", re.compile(r"(?<![A-Za-z0-9_])Dialog\s*\(")),
+    ("DropdownButton", re.compile(r"(?<![A-Za-z0-9_])DropdownButton(?:FormField)?\s*\(")),
+    ("AppBar", re.compile(r"(?<![A-Za-z0-9_])AppBar\s*\(")),
+    ("LinearProgressIndicator", re.compile(r"(?<![A-Za-z0-9_])LinearProgressIndicator\s*\(")),
+    ("CircularProgressIndicator", re.compile(r"(?<![A-Za-z0-9_])CircularProgressIndicator\s*\(")),
+    ("SnackBar", re.compile(r"(?<![A-Za-z0-9_])SnackBar\s*\(")),
+    ("ScaffoldMessenger", re.compile(r"(?<![A-Za-z0-9_])ScaffoldMessenger\s*\.")),
+    ("showSnackBar", re.compile(r"(?<![A-Za-z0-9_])showSnackBar\s*\(")),
+    ("ListTile", re.compile(r"(?<![A-Za-z0-9_])ListTile\s*\(")),
+    ("Switch", re.compile(r"(?<![A-Za-z0-9_])Switch(?:ListTile)?\s*\(")),
+    ("Checkbox", re.compile(r"(?<![A-Za-z0-9_])Checkbox(?:ListTile)?\s*\(")),
+    ("Radio", re.compile(r"(?<![A-Za-z0-9_])Radio(?:ListTile)?\s*\(")),
+    ("Slider", re.compile(r"(?<![A-Za-z0-9_])Slider\s*\(")),
+    ("PopupMenuButton", re.compile(r"(?<![A-Za-z0-9_])PopupMenuButton(?:<[^>\n]*>)?\s*\(")),
+    ("PopupMenuItem", re.compile(r"(?<![A-Za-z0-9_])PopupMenu(?:Item|Divider)\b")),
+    ("CheckedPopupMenuItem", re.compile(r"(?<![A-Za-z0-9_])CheckedPopupMenuItem\b")),
+    ("FloatingActionButton", re.compile(r"(?<![A-Za-z0-9_])FloatingActionButton(?:\.\w+)?\s*\(")),
+    ("ChoiceChip", re.compile(r"(?<![A-Za-z0-9_])ChoiceChip\s*\(")),
+    (
+        "showDialog",
+        re.compile(r"(?<![A-Za-z0-9_])showDialog(?:<[^>\n]*>)?\s*\("),
+    ),
+    ("showTimePicker", re.compile(r"(?<![A-Za-z0-9_])showTimePicker\s*\(")),
+    ("showDatePicker", re.compile(r"(?<![A-Za-z0-9_])showDatePicker\s*\(")),
+    ("showModalBottomSheet", re.compile(r"(?<![A-Za-z0-9_])showModalBottomSheet\s*\(")),
+]
+
+PAGE_WIDGETS = (
+    "Scaffold",
+    "KitListScreen",
+    "KitFormScreen",
+    "SettingsScreen",
+    "KitAdaptiveShell",
+)
+ALLOWED_PAGE_BG_TOKENS = {
+    "Colors.transparent",
+    "tokens.extras.background",
+    "tokens.colorScheme.surface",
+}
+BG_TOKEN_REF_RE = re.compile(
+    r"\b(?:Colors|Ios26Colors)\.[A-Za-z0-9_]+"
+    r"|\bColor(?:\.[A-Za-z0-9_]+)?\s*\("
+    r"|\b(?:ui\.)?tokens\.[A-Za-z0-9_.]+"
+)
+
+DELETED_TOKEN_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    ("已删除 token「Mono」", re.compile(r"(?<![A-Za-z0-9_])Mono(?![A-Za-z0-9_])")),
+    ("已删除 token「Notion」", re.compile(r"(?<![A-Za-z0-9_])Notion(?![A-Za-z0-9_])")),
+    ("已删除 token「MacOS」", re.compile(r"(?<![A-Za-z0-9_])MacOS(?![A-Za-z0-9_])")),
+    ("已删除 token「monoThemeTokens」", re.compile(r"\bmonoThemeTokens\b")),
+    ("已删除 token「notionThemeTokens」", re.compile(r"\bnotionThemeTokens\b")),
+    ("已删除 token「macOSThemeTokens」", re.compile(r"\bmacOSThemeTokens\b")),
+    ("已删除 token「notionTextTheme」", re.compile(r"\bnotionTextTheme\b")),
+    ("已删除 token「macOSTextTheme」", re.compile(r"\bmacOSTextTheme\b")),
+    (
+        "已删除扩展色板（Notion/MacOS Extended）",
+        re.compile(r"\b(?:Notion|MacOS)\w*Extended\b"),
+    ),
+    (
+        "已删除主题风格 ThemeStyle.mono/notion/macOS",
+        re.compile(r"\bThemeStyle\s*\.\s*(?:mono|notion|macOS)\b"),
+    ),
+    (
+        "已删除圆角/间距预设（KitShapes.notion/macOS、KitSpacing.mono/notion/macOS）",
+        re.compile(
+            r"\bKitShapes\s*\.\s*(?:notion|macOS)\b"
+            r"|\bKitSpacing\s*\.\s*(?:mono|notion|macOS)\b"
+        ),
+    ),
+]
+
+
+def _raw_allow_status(raw_lines: list[str], idx: int) -> tuple[bool, bool]:
+    """返回 (是否允许, 标记是否缺理由)。标记可写在同一行、上一行或下一行（格式化会换行）。"""
+    for i in (idx, idx - 1, idx + 1):
+        if 0 <= i < len(raw_lines):
+            m = RAW_ALLOW_RE.search(raw_lines[i])
+            if m:
+                reason = m.group(1).lstrip(":： \t").strip()
+                return (bool(reason), not bool(reason))
+    return (False, False)
+
+
+def check_app_material_primitives(root: Path, problems: list[str]) -> int:
+    """规则 5：apps/*/lib 不直接使用 Material 原语；确需使用须标 `// ui:allow-raw: 理由`。"""
+    scanned = 0
+    apps = root / "apps"
+    if not apps.is_dir():
+        return scanned
+    for app_dir in sorted(p for p in apps.iterdir() if p.is_dir()):
+        for dart in dart_files_under(app_dir / "lib"):
+            scanned += 1
+            rel = dart.relative_to(root).as_posix()
+            raw_text = dart.read_text(encoding="utf-8")
+            raw_lines = raw_text.splitlines()
+            code_lines = strip_dart_comments(raw_text).splitlines()
+            for idx, line in enumerate(code_lines):
+                hits = [label for label, pat in MATERIAL_PRIMITIVE_PATTERNS if pat.search(line)]
+                if not hits:
+                    continue
+                allowed, missing_reason = _raw_allow_status(raw_lines, idx)
+                if allowed:
+                    continue
+                reason_hint = (
+                    "`// ui:allow-raw` 必须写明理由"
+                    if missing_reason
+                    else "请改用 kit_ui 封装，或加 `// ui:allow-raw: 理由` 并同步 docs/LAYER-GUARD.md"
+                )
+                problems.append(
+                    f"{rel}:{idx + 1} [ui-material-primitive] 直接使用 Material 原语"
+                    f" {'/'.join(hits)}：{reason_hint}"
+                )
+    return scanned
+
+
+def _iter_widget_calls(text: str, names: tuple[str, ...]):
+    """产出 (start, 参数起点, 参数文本)，按括号配平截取调用参数。"""
+    pat = re.compile(
+        r"(?<![A-Za-z0-9_])(" + "|".join(names) + r")(?:\s*<[^>\n]*>)?\s*\("
+    )
+    n = len(text)
+    for m in pat.finditer(text):
+        i = m.end() - 1  # '('
+        depth = 0
+        j = i
+        in_str: str | None = None
+        while j < n:
+            c = text[j]
+            if in_str:
+                if c == "\\":
+                    j += 2
+                    continue
+                if c == in_str:
+                    in_str = None
+                j += 1
+                continue
+            if c in "'\"":
+                in_str = c
+                j += 1
+                continue
+            if c in "([{":
+                depth += 1
+            elif c in ")]}":
+                depth -= 1
+                if depth == 0:
+                    break
+            j += 1
+        yield m.start(), i + 1, text[i + 1 : j]
+
+
+def _find_named_arg(args: str, argname: str) -> str | None:
+    """在调用参数顶层找 `name: <expr>`，返回表达式（到顶层逗号/结尾）。"""
+    pat = re.compile(r"(?<![A-Za-z0-9_])" + re.escape(argname) + r"\s*:")
+    n = len(args)
+    depth = 0
+    in_str: str | None = None
+    j = 0
+    while j < n:
+        c = args[j]
+        if in_str:
+            if c == "\\":
+                j += 2
+                continue
+            if c == in_str:
+                in_str = None
+            j += 1
+            continue
+        if c in "'\"":
+            in_str = c
+            j += 1
+            continue
+        if depth == 0:
+            m = pat.match(args, j)
+            if m:
+                k = m.end()
+                edepth = 0
+                instr: str | None = None
+                start = k
+                while k < n:
+                    ch = args[k]
+                    if instr:
+                        if ch == "\\":
+                            k += 2
+                            continue
+                        if ch == instr:
+                            instr = None
+                        k += 1
+                        continue
+                    if ch in "'\"":
+                        instr = ch
+                        k += 1
+                        continue
+                    if ch in "([{":
+                        edepth += 1
+                    elif ch in ")]}":
+                        edepth -= 1
+                    elif ch == "," and edepth == 0:
+                        break
+                    k += 1
+                return args[start:k].strip()
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+        j += 1
+    return None
+
+
+def _validate_page_bg(expr: str) -> str | None:
+    stripped = expr.strip()
+    # 底座页面组件把调用方传入的底色原样透传给 Scaffold：不算写死颜色。
+    if stripped in {"null", "widget.backgroundColor", "backgroundColor"}:
+        return None
+    refs = [m.group(0) for m in BG_TOKEN_REF_RE.finditer(expr)]
+    if not refs:
+        return f"整页底色只许既定 token：{stripped[:60]}"
+    for ref in refs:
+        normalized = ref[3:] if ref.startswith("ui.") else ref
+        if normalized.startswith(("Color(", "Color.")):
+            return f"整页底色不许直接构造 Color：{ref}"
+        if normalized.startswith("Ios26Colors."):
+            return f"整页底色不许写死系统色：{ref}"
+        if normalized.startswith("Colors.") and normalized != "Colors.transparent":
+            return f"整页底色不许用 {normalized}（只许 Colors.transparent）"
+        if normalized.startswith("tokens.") and normalized not in ALLOWED_PAGE_BG_TOKENS:
+            return (
+                f"整页底色只许既定 token（{normalized} 不在白名单："
+                f"{', '.join(sorted(ALLOWED_PAGE_BG_TOKENS))}）"
+            )
+    return None
+
+
+def check_page_backgrounds(root: Path, problems: list[str]) -> tuple[int, int]:
+    """规则 6：整页底色只许既定 token。返回 (扫描文件数, 扫描到的底色参数数)。"""
+    scanned = 0
+    args_seen = 0
+    targets: list[tuple[Path, bool]] = []
+    for base in BASE_DIRS:
+        for dart in dart_files_under(root / base / "lib"):
+            targets.append((dart, False))
+    apps = root / "apps"
+    if apps.is_dir():
+        for app_dir in sorted(p for p in apps.iterdir() if p.is_dir()):
+            for dart in dart_files_under(app_dir / "lib"):
+                targets.append((dart, True))
+    for dart, is_app in targets:
+        scanned += 1
+        rel = dart.relative_to(root).as_posix()
+        code = strip_dart_comments(dart.read_text(encoding="utf-8"))
+        for start, _arg_start, args in _iter_widget_calls(code, PAGE_WIDGETS):
+            expr = _find_named_arg(args, "backgroundColor")
+            if expr is None:
+                continue
+            args_seen += 1
+            err = _validate_page_bg(expr)
+            if err:
+                line = code.count("\n", 0, start) + 1
+                problems.append(f"{rel}:{line} [ui-page-background] {err}")
+        if is_app:
+            for start, _arg_start, args in _iter_widget_calls(code, ("ColoredBox",)):
+                expr = _find_named_arg(args, "color")
+                if expr is None:
+                    continue
+                args_seen += 1
+                err = _validate_page_bg(expr)
+                if err:
+                    line = code.count("\n", 0, start) + 1
+                    problems.append(f"{rel}:{line} [ui-page-background] {err}")
+    return scanned, args_seen
+
+
+def check_deleted_tokens(root: Path, problems: list[str]) -> int:
+    """规则 7：已删除的主题 token / 预设不许复活（注释不算）。返回扫描文件数。"""
+    scanned = 0
+    targets: list[Path] = []
+    for base in BASE_DIRS:
+        targets.extend(dart_files_under(root / base / "lib"))
+    apps = root / "apps"
+    if apps.is_dir():
+        for app_dir in sorted(p for p in apps.iterdir() if p.is_dir()):
+            targets.extend(dart_files_under(app_dir / "lib"))
+    for dart in targets:
+        scanned += 1
+        rel = dart.relative_to(root).as_posix()
+        code = strip_dart_comments(dart.read_text(encoding="utf-8"))
+        for line_no, line in enumerate(code.splitlines(), 1):
+            for label, pat in DELETED_TOKEN_PATTERNS:
+                if pat.search(line):
+                    problems.append(
+                        f"{rel}:{line_no} [token-no-revive] {label}：{line.strip()[:80]}"
+                    )
+    return scanned
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="底座与应用层的分工门禁")
     parser.add_argument(
@@ -481,6 +794,9 @@ def main(argv: list[str] | None = None) -> int:
     base_files, used = check_base_words(root, problems)
     reverse_files = check_base_reverse_deps(root, problems)
     theme_files, theme_whitelisted = check_app_themes(root, problems)
+    material_files = check_app_material_primitives(root, problems)
+    bg_files, bg_args = check_page_backgrounds(root, problems)
+    token_files = check_deleted_tokens(root, problems)
 
     if problems:
         print(f"  分工门禁失败（{len(problems)} 处）：")
@@ -496,6 +812,9 @@ def main(argv: list[str] | None = None) -> int:
         f"应用层 {theme_files} 个 lib 文件无自定义主题"
         + (f"（白名单 {theme_whitelisted} 个文件，见 {THEME_WHITELIST_FILE}）" if theme_whitelisted else "")
         + (f"（词表豁免 {len(used)} 处，见 docs/LAYER-GUARD.md）" if used else "")
+        + f"；应用层 {material_files} 个 lib 文件无未豁免 Material 原语；"
+        f"整页底色 {bg_args} 处均为既定 token（扫 {bg_files} 个文件）；"
+        f"已删除 token 无复活（扫 {token_files} 个文件）"
     )
     return 0
 

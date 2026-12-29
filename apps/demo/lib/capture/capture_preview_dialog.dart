@@ -18,6 +18,7 @@ class CapturePreviewDialog extends StatefulWidget {
     TodoCaptureDraft draft,
   ) {
     return showDialog<TodoCaptureDraft>(
+      // ui:allow-raw: 捕获预览需只读字段 + 可编辑标题的组合，kit 弹窗不覆盖
       context: context,
       builder: (_) => CapturePreviewDialog(draft: draft),
     );
@@ -60,6 +61,7 @@ class _CapturePreviewDialogState extends State<CapturePreviewDialog> {
         : draft.tags.map((t) => '#$t').join(' ');
 
     return AlertDialog(
+      // ui:allow-raw: 同上：捕获预览复合弹窗
       title: const Text('确认识别结果'),
       content: SingleChildScrollView(
         child: Column(
@@ -67,6 +69,7 @@ class _CapturePreviewDialogState extends State<CapturePreviewDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             TextField(
+              // ui:allow-raw: 同上：捕获预览标题输入框
               key: const ValueKey('capture-preview-title'),
               controller: _titleController,
               decoration: const InputDecoration(labelText: '标题'),
@@ -89,10 +92,12 @@ class _CapturePreviewDialogState extends State<CapturePreviewDialog> {
       ),
       actions: [
         TextButton(
+          // ui:allow-raw: 同上：系统弹窗动作按钮
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('取消'),
         ),
         FilledButton(
+          // ui:allow-raw: 同上：系统弹窗确认按钮
           onPressed: () =>
               Navigator.of(context)
                   .pop(draft.copyWith(title: _titleController.text.trim())),

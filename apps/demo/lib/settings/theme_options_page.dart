@@ -58,11 +58,11 @@ class _ThemeOptionsPageState extends State<ThemeOptionsPage> {
         next.add(style);
       } else {
         if (next.length <= 1) {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(content: Text(strings.themeOptionsKeepOneStyle)),
-            );
+          ui.showAppNotice(
+            context,
+            message: strings.themeOptionsKeepOneStyle,
+            severity: ui.NoticeSeverity.warning,
+          );
           return;
         }
         next.remove(style);

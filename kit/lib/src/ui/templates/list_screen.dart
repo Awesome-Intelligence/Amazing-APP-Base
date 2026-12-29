@@ -39,6 +39,7 @@ enum ListViewMode {
 ///     itemContent: (ctx, c) => ContactCard(c),
 ///     emptyState: EmptyStates.contacts(),
 ///     noResultsState: EmptyStates.noSearchResults(vm.query),
+///     noFilterResultsState: EmptyStates.noFilterResults(),
 ///     ...
 ///   ),
 /// )
@@ -66,6 +67,7 @@ class KitListScreen<T> extends StatelessWidget {
     required this.itemContent,
     required this.emptyState,
     required this.noResultsState,
+    this.noFilterResultsState,
     this.headerContentTop,
     this.headerContentBottom,
     this.footerContent,
@@ -108,8 +110,12 @@ class KitListScreen<T> extends StatelessWidget {
   /// 完全没有数据时的空态（通常是 `EmptyStates.contacts()`）。
   final Widget emptyState;
 
-  /// 有搜索词或选了非首个筛选时的空态（通常是 `EmptyStates.noSearchResults(query)`）。
+  /// 有搜索词时的空态（通常是 `EmptyStates.noSearchResults(query)`）。
   final Widget noResultsState;
+
+  /// 选了非首个筛选（且没有搜索词）时的空态（通常是 `EmptyStates.noFilterResults()`）。
+  /// 不传时回退到 [noResultsState]（兼容旧代码）。
+  final Widget? noFilterResultsState;
 
   /// 搜索/筛选区上方的额外内容（如日期导航条）。
   final Widget? headerContentTop;
@@ -186,9 +192,16 @@ class KitListScreen<T> extends StatelessWidget {
     );
   }
 
-  Widget _body(BuildContext context, ThemeTokens tokens) {
-    final showNoResults = searchQuery.isNotEmpty || selectedFilterIndex != 0;
+  /// 空态分流：没条件 → 整页空态；有搜索词 → 搜索无结果；有筛选 → 筛选无结果。
+  Widget _emptyFor(BuildContext context) {
+    if (searchQuery.isNotEmpty) return noResultsState;
+    if (selectedFilterIndex != 0) {
+      return noFilterResultsState ?? noResultsState;
+    }
+    return emptyState;
+  }
 
+  Widget _body(BuildContext context, ThemeTokens tokens) {
     return Column(
       children: [
         // 搜索 + 筛选区：底色用 surface，和列表区的 background 拉开一层，
@@ -268,12 +281,10 @@ class KitListScreen<T> extends StatelessWidget {
                   target: items.isEmpty,
                   builder: (context, isEmpty) {
                     if (isEmpty) {
-                      // 有筛选条件却空 → 说"没搜到"；什么都没设就空 → 说"还没有内容"。
-                      // 两句文案的区别是「要不要教用户改检索」，用错了会让人白翻一遍。
+                      // 搜索无结果与筛选无结果分开，文案分别走词表；
+                      // 什么都没设就空 → 还没有内容。
                       return Center(
-                        child: SingleChildScrollView(
-                          child: showNoResults ? noResultsState : emptyState,
-                        ),
+                        child: SingleChildScrollView(child: _emptyFor(context)),
                       );
                     }
                     return viewMode == ListViewMode.gallery
@@ -491,13 +502,11 @@ class _Ios26ListLayoutState<T> extends State<_Ios26ListLayout<T>> {
         screen.calendarContent != null) {
       return screen.calendarContent!;
     }
-    final showNoResults =
-        screen.searchQuery.isNotEmpty || screen.selectedFilterIndex != 0;
     if (screen.items.isEmpty) {
       return Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(vertical: 24),
-          child: showNoResults ? screen.noResultsState : screen.emptyState,
+          child: screen._emptyFor(context),
         ),
       );
     }

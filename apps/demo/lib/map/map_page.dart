@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_map/flutter_map.dart';
-import 'package:kit/kit_ui.dart' show KitTheme;
+import 'package:kit/kit_ui.dart' show AppCard, KitTheme, PrimaryButton;
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -53,7 +53,10 @@ class _MapPageState extends State<MapPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('地图')),
+      appBar: AppBar(
+        // ui:allow-raw: 地图页沿用系统 AppBar 的返回导航与标题布局
+        title: const Text('地图'),
+      ),
       body: _privacyAgreed ? _buildMap() : _buildConsent(),
     );
   }
@@ -61,7 +64,8 @@ class _MapPageState extends State<MapPage> {
   Widget _buildConsent() {
     return _InfoCard(
       title: '使用地图前需要你的同意',
-      body: '地图底图来自 OpenStreetMap / Esri 的在线瓦片服务，加载地图会向'
+      body:
+          '地图底图来自 OpenStreetMap / Esri 的在线瓦片服务，加载地图会向'
           '瓦片服务器发送请求（包含网络地址与可视区域）。\n同意后才会开始加载。',
       action: '同意并加载地图',
       onAction: _agree,
@@ -80,8 +84,8 @@ class _MapPageState extends State<MapPage> {
               initialZoom: 13,
               minZoom: 3,
               maxZoom: 19,
-              onMapReady: () => _camera =
-                  _FlutterMapCameraController(_mapController),
+              onMapReady: () =>
+                  _camera = _FlutterMapCameraController(_mapController),
               onTap: (_, _) => setState(() => _selectedId = null),
             ),
             children: [
@@ -127,6 +131,7 @@ class _MapPageState extends State<MapPage> {
           child: Column(
             children: [
               FloatingActionButton.small(
+                // ui:allow-raw: 地图页小号缩放/定位按钮沿用 M3 small FAB（KitFloatingActionButton 无 small 形态）
                 heroTag: 'map_zoom_in',
                 tooltip: '放大',
                 onPressed: () => unawaited(_camera?.zoomIn()),
@@ -134,6 +139,7 @@ class _MapPageState extends State<MapPage> {
               ),
               const SizedBox(height: 8),
               FloatingActionButton.small(
+                // ui:allow-raw: 地图页小号缩放/定位按钮沿用 M3 small FAB（KitFloatingActionButton 无 small 形态）
                 heroTag: 'map_zoom_out',
                 tooltip: '缩小',
                 onPressed: () => unawaited(_camera?.zoomOut()),
@@ -141,6 +147,7 @@ class _MapPageState extends State<MapPage> {
               ),
               const SizedBox(height: 8),
               FloatingActionButton.small(
+                // ui:allow-raw: 地图页小号缩放/定位按钮沿用 M3 small FAB（KitFloatingActionButton 无 small 形态）
                 heroTag: 'map_recenter',
                 tooltip: '回到默认位置',
                 onPressed: () =>
@@ -149,6 +156,7 @@ class _MapPageState extends State<MapPage> {
               ),
               const SizedBox(height: 8),
               FloatingActionButton.small(
+                // ui:allow-raw: 地图页小号缩放/定位按钮沿用 M3 small FAB（KitFloatingActionButton 无 small 形态）
                 heroTag: 'map_map_type',
                 tooltip: _satellite ? '切回普通地图' : '切换卫星图',
                 onPressed: () => setState(() => _satellite = !_satellite),
@@ -172,6 +180,7 @@ class _MapPageState extends State<MapPage> {
               itemBuilder: (context, i) {
                 final point = widget.points[i];
                 return ChoiceChip(
+                  // ui:allow-raw: 地图页点位横向选择条用 ChoiceChip，与 flutter_map 示例布局绑定
                   label: Text(point.title),
                   selected: _selectedId == point.id,
                   onSelected: (_) {
@@ -234,30 +243,27 @@ class _InfoCard extends StatelessWidget {
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520),
-        child: Card(
-          margin: const EdgeInsets.all(24),
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.map_outlined, color: tokens.colorScheme.primary),
-                const SizedBox(height: 12),
-                Text(title, style: tokens.textTheme.titleLarge),
-                const SizedBox(height: 8),
-                Text(
-                  body,
-                  style: tokens.textTheme.bodyMedium?.copyWith(
-                    color: tokens.colorScheme.onSurfaceVariant,
-                  ),
+        child: AppCard(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.map_outlined, color: tokens.colorScheme.primary),
+              const SizedBox(height: 12),
+              Text(title, style: tokens.textTheme.titleLarge),
+              const SizedBox(height: 8),
+              Text(
+                body,
+                style: tokens.textTheme.bodyMedium?.copyWith(
+                  color: tokens.colorScheme.onSurfaceVariant,
                 ),
-                if (action != null) ...[
-                  const SizedBox(height: 20),
-                  FilledButton(onPressed: onAction, child: Text(action!)),
-                ],
+              ),
+              if (action != null) ...[
+                const SizedBox(height: 20),
+                PrimaryButton(text: action!, onPressed: onAction),
               ],
-            ),
+            ],
           ),
         ),
       ),

@@ -27,7 +27,7 @@ class AppNotificationList extends StatelessWidget {
   Widget build(BuildContext context) {
     if (notifications.isEmpty) {
       final s = KitStringsScope.of(context);
-      return IllustratedEmptyState(
+      return EmptyState(
         icon: Icons.notifications_none,
         title: s.notificationEmptyTitle,
         subtitle: s.notificationEmptySubtitle,

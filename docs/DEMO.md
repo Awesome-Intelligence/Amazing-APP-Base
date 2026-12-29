@@ -86,7 +86,7 @@ demo 里的当前版本号是常量 `demoAppVersion = '1.2.0'`（`apps/demo/lib/
 | 卡片容器 | 概览卡 / 预算卡 | `AppCard` + `CardTitle` |
 | 真的能新增 | 右下角「记一笔」→ 输金额 → 进列表 + 成功提示条 | `InputDialog` + `showAppNotice` |
 | 真的能看详情 | 点一条流水 → 提示条给出备注 | `showAppNotice` |
-| 空态 | 筛选到没有数据的那一档，出「未找到结果」 | `EmptyStates.noSearchResults` |
+| 空态 | 筛选到没有数据的那一档，出筛选无结果文案（与搜索无结果分开） | `EmptyStates.noFilterResults` / `EmptyStates.noSearchResults` |
 
 金额按「分」存（浮点数记账会掉精度，真实项目都这么存）。
 
@@ -207,7 +207,7 @@ await history.attach(); // 启动时：恢复历史 + 开始自动落盘
 | 搜索接管页头 | 点放大镜 → 页头变成搜索框，输入即过滤 |
 | 筛选与搜索共存 | 顶部 `全部/家人/同事/朋友/宠物`，选「宠物」是**有筛选但没结果**那一支空态 |
 | 三种视图 | 页头一个按钮循环切 列表 → 网格 → 日历；也可以从右上角菜单选 |
-| 双空态 | `EmptyStates.contacts()`（没数据） vs `EmptyStates.noSearchResults(query)`（有条件没结果） |
+| 双空态 | `EmptyStates.contacts()`（没数据） vs `EmptyStates.noSearchResults(query)`（搜索无结果）/ `EmptyStates.noFilterResults()`（筛选无结果） |
 | 表单页范式 | 点条目进 `KitFormScreen`：分节、必填校验、保存后回填列表；新增/编辑共用一套 |
 
 ---

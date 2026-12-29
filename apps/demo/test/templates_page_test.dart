@@ -61,13 +61,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('筛选到没有数据的那一档 → 出「未找到结果」而非「暂无联系人」', (tester) async {
+  testWidgets('筛选到没有数据的那一档 → 出筛选无结果文案，而非搜索无结果/暂无联系人', (tester) async {
     await openTemplates(tester);
 
     await tester.tap(find.text('宠物'));
     await tester.pumpAndSettle();
 
-    expect(find.text('未找到结果'), findsOneWidget);
+    expect(find.text('当前筛选条件下没有内容'), findsOneWidget);
+    expect(find.text('未找到结果'), findsNothing);
     expect(find.text('暂无联系人'), findsNothing);
   });
 

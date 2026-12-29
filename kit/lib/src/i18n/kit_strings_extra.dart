@@ -400,4 +400,23 @@ extension KitStringsExtra on KitStrings {
     if (identical(this, KitStrings.japanese)) return '$brand のウェブサイトを開く';
     return '打开 $brand 官网';
   }
+
+  /// 空状态：筛选无结果（与「搜索无结果」分开，文案明确指向筛选条件）。
+  String get noFilterResults {
+    if (identical(this, KitStrings.traditionalChinese)) return '目前篩選條件下沒有內容';
+    if (identical(this, KitStrings.english))
+      return 'No items match this filter';
+    if (identical(this, KitStrings.japanese)) {
+      return 'このフィルターに一致する項目がありません';
+    }
+    return '当前筛选条件下没有内容';
+  }
+
+  /// 空状态：筛选无结果时的建议（与搜索的「试试其他关键词」分开）。
+  String get tryDifferentFilter {
+    if (identical(this, KitStrings.traditionalChinese)) return '換個篩選條件試試';
+    if (identical(this, KitStrings.english)) return 'Try a different filter';
+    if (identical(this, KitStrings.japanese)) return '別のフィルターをお試しください';
+    return '换个筛选条件试试';
+  }
 }
