@@ -40,6 +40,7 @@ class ThemeOptions {
     this.darkMode = true,
     this.brandFooter = true,
     this.accentColor,
+    this.accentColorDark,
     this.roundedCorners = true,
     this.fontScaling = true,
     this.animations = true,
@@ -82,11 +83,22 @@ class ThemeOptions {
   /// 是否同步隐藏「关于」标题。双端一致。
   final bool brandFooter;
 
-  /// 自定义强调色；默认 null = 使用当前主题预置的 `colorScheme.primary`。
+  /// 自定义强调色（浅色模式用）；默认 null = 使用当前主题预置的
+  /// `colorScheme.primary`。
   ///
   /// 设置后覆盖 `primary` 并按亮度自动配 `onPrimary`（黑/白），其余色槽不变。
   /// 关掉（设回 null）立即回到主题预置强调色。双端一致。
+  ///
+  /// 只写这一项时浅色 / 深色共用同一个颜色（与之前单色声明完全兼容）；
+  /// 需要深浅两套时再配 [accentColorDark]（HIG：自定义颜色应同时给
+  /// 浅色与深色变体，保证深色模式与 Liquid Glass 下对比度）。
   final Color? accentColor;
+
+  /// 深色模式的强调色；默认 null = 沿用 [accentColor]（单色行为的向后兼容）。
+  ///
+  /// 声明了它就只在深色下覆盖 `primary` / `onPrimary`，浅色仍用 [accentColor]；
+  /// [accentColor] 为 null 时浅色保持主题预置色。双端一致。
+  final Color? accentColorDark;
 
   /// 是否保留主题圆角（`tokens.shapes` / `CornerStyle` / 胶囊形）。
   ///
@@ -125,6 +137,7 @@ class ThemeOptions {
     bool? darkMode,
     bool? brandFooter,
     Object? accentColor = _unset,
+    Object? accentColorDark = _unset,
     bool? roundedCorners,
     bool? fontScaling,
     bool? animations,
@@ -139,6 +152,9 @@ class ThemeOptions {
     accentColor: identical(accentColor, _unset)
         ? this.accentColor
         : accentColor as Color?,
+    accentColorDark: identical(accentColorDark, _unset)
+        ? this.accentColorDark
+        : accentColorDark as Color?,
     roundedCorners: roundedCorners ?? this.roundedCorners,
     fontScaling: fontScaling ?? this.fontScaling,
     animations: animations ?? this.animations,
@@ -161,11 +177,17 @@ class ThemeOptions {
   /// 是否强制浅色（给不接受 `AppearanceMode` 的 `AppTheme.darkTheme` / `KitApp` 用）。
   bool resolveDark(bool requestedDark) => darkMode && requestedDark;
 
+  /// 当前深浅模式下生效的强调色（null = 用主题预置色）。
+  ///
+  /// 浅色用 [accentColor]；深色优先 [accentColorDark]，没配就沿用 [accentColor]。
+  Color? effectiveAccentColor({required bool isDark}) =>
+      isDark ? (accentColorDark ?? accentColor) : accentColor;
+
   /// 把 [tokens] 按当前开关加工：强调色覆盖、关掉圆角改直角。
   ///
   /// 两个开关都没触发时原样返回同一实例，保证默认配置零开销且视觉不变。
   ThemeTokens applyToTokens(ThemeTokens tokens) {
-    final accent = accentColor;
+    final accent = effectiveAccentColor(isDark: tokens.isDark);
     final square = !roundedCorners;
     if (accent == null && !square) return tokens;
 
@@ -218,6 +240,7 @@ class ThemeOptions {
       other.darkMode == darkMode &&
       other.brandFooter == brandFooter &&
       other.accentColor == accentColor &&
+      other.accentColorDark == accentColorDark &&
       other.roundedCorners == roundedCorners &&
       other.fontScaling == fontScaling &&
       other.animations == animations &&
@@ -232,6 +255,7 @@ class ThemeOptions {
     darkMode,
     brandFooter,
     accentColor,
+    accentColorDark,
     roundedCorners,
     fontScaling,
     animations,

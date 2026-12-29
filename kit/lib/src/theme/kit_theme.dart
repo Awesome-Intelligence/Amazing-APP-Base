@@ -235,7 +235,8 @@ Color ios26PressHighlightColor(BuildContext context, {bool prominent = false}) {
 /// 大字号/图标/深色模式用系统蓝。
 Color themedAccentTextColor(BuildContext context, {bool smallText = true}) {
   final tokens = KitTheme.of(context);
-  if (KitTheme.optionsOf(context).accentColor != null) {
+  if (KitTheme.optionsOf(context).effectiveAccentColor(isDark: tokens.isDark) !=
+      null) {
     return tokens.colorScheme.primary;
   }
   if (tokens.themeStyle != ThemeStyle.ios26) return tokens.colorScheme.primary;

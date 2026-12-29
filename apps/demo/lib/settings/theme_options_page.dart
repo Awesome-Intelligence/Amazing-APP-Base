@@ -212,10 +212,12 @@ class _ThemeOptionsPageState extends State<ThemeOptionsPage> {
               icon: Icons.palette_outlined,
               title: strings.themeOptionsAccentColorTitle,
               subtitle: strings.themeOptionsAccentColorDesc,
-              isChecked: options.accentColor != null,
+              isChecked:
+                  options.accentColor != null || options.accentColorDark != null,
               onCheckedChange: (v) => set(
                 options.copyWith(
                   accentColor: v ? ThemeOptionsPage.demoAccent : null,
+                  accentColorDark: null,
                 ),
               ),
             ),

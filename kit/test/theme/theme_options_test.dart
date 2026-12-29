@@ -47,6 +47,7 @@ void main() {
       expect(d.darkMode, isTrue);
       expect(d.brandFooter, isTrue);
       expect(d.accentColor, isNull);
+      expect(d.accentColorDark, isNull);
       expect(d.roundedCorners, isTrue);
       expect(d.fontScaling, isTrue);
       expect(d.animations, isTrue);
@@ -63,6 +64,14 @@ void main() {
             .accentColor,
         isNull,
       );
+      // accentColorDark 同样支持哨兵清空与相等性比较。
+      final dual = d.copyWith(
+        accentColor: const Color(0xFF00695C),
+        accentColorDark: const Color(0xFF80CBC4),
+      );
+      expect(dual.accentColorDark, const Color(0xFF80CBC4));
+      expect(dual, isNot(d.copyWith(accentColor: const Color(0xFF00695C))));
+      expect(dual.copyWith(accentColorDark: null).accentColorDark, isNull);
     });
 
     test('无强调色/保留圆角时 applyToTokens 原样返回', () {
@@ -341,6 +350,98 @@ void main() {
       expect(
         KitTheme.of(offContext).colorScheme.primary,
         const Color(0xFF007AFF),
+      );
+    });
+  });
+
+  group('accentColor 浅/深双色', () {
+    testWidgets('双色声明：浅色用 accentColor，深色用 accentColorDark', (
+      tester,
+    ) async {
+      const light = Color(0xFF00695C);
+      const dark = Color(0xFF80CBC4);
+      const options = ThemeOptions(
+        accentColor: light,
+        accentColorDark: dark,
+      );
+
+      final lightContext = await pumpShell(
+        tester,
+        options: options,
+        mode: AppearanceMode.light,
+        child: const SizedBox(),
+      );
+      expect(KitTheme.of(lightContext).colorScheme.primary, light);
+      expect(KitTheme.of(lightContext).colorScheme.onPrimary, Colors.white);
+      expect(themedAccentTextColor(lightContext), light);
+
+      final darkContext = await pumpShell(
+        tester,
+        options: options,
+        mode: AppearanceMode.dark,
+        child: const SizedBox(),
+      );
+      expect(KitTheme.of(darkContext).isDark, isTrue);
+      expect(KitTheme.of(darkContext).colorScheme.primary, dark);
+      expect(KitTheme.of(darkContext).colorScheme.onPrimary, Colors.black);
+      expect(themedAccentTextColor(darkContext), dark);
+    });
+
+    testWidgets('向后兼容：只写 accentColor 时浅/深都沿用同一个色', (
+      tester,
+    ) async {
+      const accent = Color(0xFF00695C);
+      final lightContext = await pumpShell(
+        tester,
+        options: const ThemeOptions(accentColor: accent),
+        mode: AppearanceMode.light,
+        child: const SizedBox(),
+      );
+      final darkContext = await pumpShell(
+        tester,
+        options: const ThemeOptions(accentColor: accent),
+        mode: AppearanceMode.dark,
+        child: const SizedBox(),
+      );
+      expect(KitTheme.of(lightContext).colorScheme.primary, accent);
+      expect(KitTheme.of(darkContext).colorScheme.primary, accent);
+      expect(themedAccentTextColor(darkContext), accent);
+    });
+
+    testWidgets('只写深色强调色：浅色不动，深色覆盖', (tester) async {
+      const dark = Color(0xFF80CBC4);
+      const options = ThemeOptions(accentColorDark: dark);
+      final lightContext = await pumpShell(
+        tester,
+        options: options,
+        mode: AppearanceMode.light,
+        child: const SizedBox(),
+      );
+      expect(
+        KitTheme.of(lightContext).colorScheme.primary,
+        const Color(0xFF007AFF),
+        reason: '浅色仍用主题预置强调色',
+      );
+      final darkContext = await pumpShell(
+        tester,
+        options: options,
+        mode: AppearanceMode.dark,
+        child: const SizedBox(),
+      );
+      expect(KitTheme.of(darkContext).colorScheme.primary, dark);
+    });
+
+    test('effectiveAccentColor 按深浅选色', () {
+      const options = ThemeOptions(
+        accentColor: Color(0xFF00695C),
+        accentColorDark: Color(0xFF80CBC4),
+      );
+      expect(options.effectiveAccentColor(isDark: false), const Color(0xFF00695C));
+      expect(options.effectiveAccentColor(isDark: true), const Color(0xFF80CBC4));
+      expect(
+        const ThemeOptions(accentColor: Color(0xFF00695C))
+            .effectiveAccentColor(isDark: true),
+        const Color(0xFF00695C),
       );
     });
   });

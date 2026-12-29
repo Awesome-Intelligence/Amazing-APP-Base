@@ -45,7 +45,8 @@ const myThemeOptions = ThemeOptions(
   glassBackdrop: false,     // 不要 iOS 26 流光壁纸底
   brandFooter: false,       // 不要设置页底部品牌页脚
   darkMode: false,          // 只做浅色
-  accentColor: Color(0xFF00695C),
+  accentColor: Color(0xFF00695C),      // 浅色强调色（也是未配深色时的默认）
+  // accentColorDark: Color(0xFF80CBC4), // 可选：深色强调色（HIG：自定义色给浅/深两套）
 );
 
 // 带 AppSettings 的标准外壳
@@ -76,7 +77,8 @@ AppTheme(style: ThemeStyle.swiss, themeOptions: myThemeOptions, child: ...);
 | `paperTexture` | `bool`，默认 `true` | `PaperTexture` 不画网点，只渲染 child，背景保留纯底色。 | 双端一致 |
 | `darkMode` | `bool`，默认 `true` | 无论系统深浅与 `AppearanceMode` 如何一律浅色；设置页隐藏「深浅模式」入口。 | 双端一致 |
 | `brandFooter` | `bool`，默认 `true` | `BrandFooter` 返回空 widget 不占位（含公司 logo/文字字标，整块不占位）；demo 设置页同时隐藏「关于」分组。只关公司 logo 留文字用 `BrandFooter(showBrandLogo: false)`，不影响其它主题特性。 | 双端一致 |
-| `accentColor` | `Color?`，默认 `null`（用主题预置强调色） | 设回 `null` 立即回到当前风格的 `colorScheme.primary`。设置后覆盖 `primary` 并按亮度自动配 `onPrimary`（黑/白）；`themedAccentTextColor` 跟随；其余色槽不变。 | 双端一致 |
+| `accentColor` | `Color?`，默认 `null`（用主题预置强调色） | 浅色强调色；设回 `null` 回到当前风格的 `colorScheme.primary`。设置后覆盖 `primary` 并按亮度自动配 `onPrimary`（黑/白）；`themedAccentTextColor` 跟随；其余色槽不变。只写这一项时深色也沿用同一色（旧单色声明向后兼容）。 | 双端一致 |
+| `accentColorDark` | `Color?`，默认 `null`（沿用 `accentColor`） | 深色模式强调色：设置后仅深色下覆盖 `primary` / `onPrimary`，浅色仍用 `accentColor`（HIG Color：自定义颜色应给浅/深两套变体；`accentColor` 为 null 时浅色保持主题预置色）。 | 双端一致 |
 | `roundedCorners` | `bool`，默认 `true` | 全局改直角：tokens 用 `KitShapes.square`、`CornerStyle.square`，`themedPill` 与 `LiquidGlass` 外轮廓也改直角。Swiss / E-Ink 本来直角，关掉无变化。 | 双端一致 |
 | `fontScaling` | `bool`，默认 `true` | 应用外壳把 `MediaQuery.textScaler` 固定为 `TextScaler.noScaling`（随文字缩放的图标一起停住）。 | 双端一致（Dynamic Type / Android fontScale 都停） |
 | `animations` | `bool`，默认 `true` | `motionDisabled` 恒为真：时长归零、位移/缩放关闭，与用户设置 `AppSettings.reducedMotion` 是「或」关系。 | 双端一致 |
