@@ -275,13 +275,18 @@ class SettingsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final ios26 = tokens.themeStyle == ThemeStyle.ios26;
+    // 单行分组卡在 iOS 26 上不再用 26pt（52pt 行高会被压成胶囊），近似取 16pt；
+    // 多行分组卡仍用系统实测 26pt。
+    final radius = ios26 && children.length == 1
+        ? themedCorner(context, 16)
+        : tokens.shapes.medium;
     return Card(
       margin: themedInsets(context, const EdgeInsets.symmetric(horizontal: 16)),
       elevation: 0,
       color: ios26
           ? tokens.colorScheme.surface
           : tokens.colorScheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(borderRadius: tokens.shapes.medium),
+      shape: RoundedRectangleBorder(borderRadius: radius),
       clipBehavior: Clip.antiAlias,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -307,7 +312,8 @@ class SettingsCard extends StatelessWidget {
             height: 0.5,
             thickness: 0.5,
             indent: 57,
-            endIndent: 0,
+            // 系统设置页实测分隔线右端距卡片右缘 20pt。
+            endIndent: 20,
             color: KitTheme.of(context).colorScheme.outlineVariant,
           ),
         );

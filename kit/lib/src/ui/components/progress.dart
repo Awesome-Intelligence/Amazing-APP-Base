@@ -43,7 +43,12 @@ class LinearProgressBar extends StatelessWidget {
           curve: motionCurve(context, Curves.easeOutCubic),
           builder: (context, v, _) => LinearProgressIndicator(
             value: v,
-            color: color ?? tokens.colorScheme.primary,
+            // iOS 26 内容层默认走中性墨色（系统蓝留给主操作）；调用方仍可传色做告警。
+            color:
+                color ??
+                (ios26
+                    ? tokens.colorScheme.onSurface
+                    : tokens.colorScheme.primary),
             backgroundColor: trackColor ?? tokens.extras.surfaceVariant,
           ),
         ),
@@ -111,7 +116,11 @@ class CircularProgressIndicatorWithText extends StatelessWidget {
             SizedBox.expand(
               child: CircularProgressIndicator(
                 value: v,
-                color: progressColor ?? tokens.colorScheme.primary,
+                color:
+                    progressColor ??
+                    (tokens.themeStyle == ThemeStyle.ios26
+                        ? tokens.colorScheme.onSurface
+                        : tokens.colorScheme.primary),
                 strokeWidth: strokeWidth,
                 strokeCap: StrokeCap.round,
               ),

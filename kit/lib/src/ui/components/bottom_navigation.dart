@@ -449,11 +449,9 @@ class _TabButtonState extends State<_TabButton> {
     final scheme = tokens.colorScheme;
     final isDark = tokens.isDark;
     final item = widget.item;
-    // 选中蓝走四态语义（深色用亮蓝、增强对比度用 Apple Accessible 变体）。
-    final selectedColor = Ios26Colors.selectedBlue(
-      isDark: isDark,
-      highContrast: ios26HighContrastOf(context),
-    );
+    // 单色铬层：选中态用墨色 + 玻璃选中泡 + 实心符号区分，不再渲染系统蓝
+    // （颜色只留给屏幕主操作）。
+    final selectedColor = scheme.onSurface;
     final color = widget.selected ? selectedColor : scheme.onSurface;
 
     // HIG「Tab bars」：标签栏只用于导航，不承载动作按钮。非 iOS 主题里

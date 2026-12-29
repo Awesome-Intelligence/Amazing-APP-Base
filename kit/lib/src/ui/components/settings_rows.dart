@@ -5,47 +5,11 @@ import '../../theme/ios26_colors.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 
-/// iOS 设置图标的彩色圆角方块底衬色相（Apple 官方系统色，四态解析）。
+/// 设置图标砖（iOS 26）：单色中性灰底 + 高对比 SF 图标。
 ///
-/// 浅色默认下对白卡不足 3:1 的色相由 [Ios26Colors.adaptive] 自动换成同色系
-/// Accessible 加深色，满足 HIG「非文本图标 ≥3:1」；深色用系统深色变体，
-/// 增强对比度进一步切换 Apple Accessible 色。
-const List<Ios26SystemHue> _iosSettingsBadgeHues = [
-  Ios26SystemHue.blue,
-  Ios26SystemHue.green,
-  Ios26SystemHue.orange,
-  Ios26SystemHue.indigo,
-  Ios26SystemHue.pink,
-  Ios26SystemHue.cyan,
-  Ios26SystemHue.purple,
-  Ios26SystemHue.red,
-];
-
-/// 常用设置图标的固定色相（贴近 iOS 设置 App 的配色直觉），未列出的按 codePoint 取色板。
-final Map<int, Ios26SystemHue> _iosSemanticIconHues = {
-  Icons.palette_outlined.codePoint: Ios26SystemHue.purple,
-  Icons.palette.codePoint: Ios26SystemHue.purple,
-  Icons.dark_mode_outlined.codePoint: Ios26SystemHue.indigo,
-  Icons.dark_mode.codePoint: Ios26SystemHue.indigo,
-  Icons.brightness_6_outlined.codePoint: Ios26SystemHue.blue,
-  Icons.animation_outlined.codePoint: Ios26SystemHue.orange,
-  Icons.language_outlined.codePoint: Ios26SystemHue.blue,
-  Icons.language.codePoint: Ios26SystemHue.blue,
-  Icons.notifications_none.codePoint: Ios26SystemHue.red,
-  Icons.notifications.codePoint: Ios26SystemHue.red,
-  Icons.person_outline.codePoint: Ios26SystemHue.blue,
-  Icons.person.codePoint: Ios26SystemHue.blue,
-  Icons.lock_outline.codePoint: Ios26SystemHue.gray2,
-  Icons.lock.codePoint: Ios26SystemHue.gray2,
-  Icons.star_outline.codePoint: Ios26SystemHue.orange,
-  Icons.star.codePoint: Ios26SystemHue.orange,
-  Icons.delete_outline.codePoint: Ios26SystemHue.red,
-  Icons.delete.codePoint: Ios26SystemHue.red,
-  Icons.info_outline.codePoint: Ios26SystemHue.gray2,
-  Icons.info.codePoint: Ios26SystemHue.blue,
-  Icons.settings_outlined.codePoint: Ios26SystemHue.gray2,
-  Icons.settings.codePoint: Ios26SystemHue.gray2,
-};
+/// 旧版按图标映射 8 种系统色相（紫/靛/橙/蓝/绿/红同屏），与「铬层单色为主、
+/// 颜色只给关键语义」的规范冲突；现统一走系统灰（四态解析，对比度 ≥3:1），
+/// 调用方显式传 [AppSettingsIcon.contentColor] 时仍按该色做语义强调（如破坏性红）。
 
 /// 符号与彩色底的对比色：优先 iOS 原生白符号，白符号对比不足 3:1（亮橙/亮绿等）时换黑，
 /// 满足 HIG「非文字图标 ≥3:1」且保留设置 App 的观感。
@@ -55,7 +19,8 @@ Color _bestIconContrast(Color background) {
   return whiteContrast >= 3.0 ? Colors.white : Colors.black;
 }
 
-/// 设置行图标：其余主题为裸 24 图标；iOS 26 为 29×29 彩色圆角方块 + 高对比 SF 图标。
+/// 设置行图标：其余主题为裸 24 图标；iOS 26 为 27×27 中性灰圆角方块 + 高对比 SF 图标
+/// （27pt 对齐 iOS 27 系统设置页实测图标砖尺寸）。
 class AppSettingsIcon extends StatelessWidget {
   const AppSettingsIcon({
     super.key,
@@ -72,28 +37,25 @@ class AppSettingsIcon extends StatelessWidget {
     if (tokens.themeStyle == ThemeStyle.ios26) {
       final explicit = contentColor;
       final useExplicit = explicit != tokens.colorScheme.onSurfaceVariant;
-      final hue = _iosSemanticIconHues[icon.codePoint] ??
-          _iosSettingsBadgeHues[icon.codePoint.abs() %
-              _iosSettingsBadgeHues.length];
       final badgeColor = useExplicit
           ? explicit
           : Ios26Colors.adaptive(
-              hue,
+              Ios26SystemHue.gray,
               isDark: tokens.isDark,
               highContrast: ios26HighContrastOf(context),
             );
       return Container(
-        width: 29,
-        height: 29,
+        width: 27,
+        height: 27,
         decoration: BoxDecoration(
           color: badgeColor,
-          borderRadius: BorderRadius.circular(29 * 0.225),
+          borderRadius: BorderRadius.circular(27 * 0.24),
         ),
         alignment: Alignment.center,
-        // 29pt 徽章是固定尺寸色块，符号不跟随 Dynamic Type 放大（避免撑爆方块）。
+        // 27pt 徽章是固定尺寸色块，符号不跟随 Dynamic Type 放大（避免撑爆方块）。
         child: Icon(
           themedIcon(context, icon),
-          size: 17,
+          size: 16,
           color: _bestIconContrast(badgeColor),
           applyTextScaling: false,
         ),
@@ -150,7 +112,8 @@ class AppSettingsRow extends StatelessWidget {
       splashColor: ios26 ? Colors.transparent : null,
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          minHeight: ios26 ? (subtitle == null ? 46 : 58) : 56,
+          // iOS 27 系统设置页实测单行行距 52pt；带副标题保持 58pt。
+          minHeight: ios26 ? (subtitle == null ? 52 : 58) : 56,
         ),
         child: Padding(
           padding: themedInsets(
@@ -166,7 +129,7 @@ class AppSettingsRow extends StatelessWidget {
                 contentColor:
                     iconContentColor ?? tokens.colorScheme.onSurfaceVariant,
               ),
-              SizedBox(width: themedSpace(context, ios26 ? 12 : 16)),
+              SizedBox(width: themedSpace(context, ios26 ? 14 : 16)),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

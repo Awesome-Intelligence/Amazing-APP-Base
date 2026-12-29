@@ -29,35 +29,46 @@ class PrimaryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     if (tokens.themeStyle == ThemeStyle.ios26) {
-      // iOS 26 `.glassProminent`：平坦鲜亮的系统蓝玻璃胶囊（无白色塑料水亮层、
-      // 无厚白圈、无灰投影板），禁用态是系统灰填充 + 灰字。
+      // iOS 26 内容层主按钮：HIG 规定 Liquid Glass 只用于导航/工具栏/浮动控件，
+      // 内容层用标准不透明材质 —— 系统蓝实色胶囊（唯一着色主操作）+ 按压高亮。
       final on = enabled && onPressed != null;
+      final radius = themedPill(context);
       return SizedBox(
         width: expand ? double.infinity : null,
         child: ConstrainedBox(
           // 最小 50pt；Dynamic Type 放大时随文字长高，避免裁切。
           constraints: const BoxConstraints(minHeight: 50),
-          child: LiquidGlass(
-            borderRadius: themedPill(context),
-            tint: on ? tokens.colorScheme.primary : null,
-            tintOpacity: on
-                ? (tokens.isDark ? 0.84 : 0.88)
-                : (tokens.isDark ? 0.22 : 0.38),
-            blurSigma: 22,
-            enabled: on,
-            padding: themedInsets(
-              context,
-              const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-            ),
-            onTap: on ? onPressed : null,
-            child: Text(
-              text,
-              style: tokens.textTheme.labelLarge?.copyWith(
-                fontSize: 17,
-                fontWeight: accessibleFontWeight(context, FontWeight.w600),
-                color: on
-                    ? tokens.colorScheme.onPrimary
-                    : tokens.colorScheme.onSurfaceVariant,
+          child: Material(
+            color: on
+                ? tokens.colorScheme.primary
+                : tokens.extras.surfaceVariant,
+            borderRadius: radius,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: on ? onPressed : null,
+              borderRadius: radius,
+              highlightColor: ios26PressHighlightColor(context, prominent: on),
+              splashColor: Colors.transparent,
+              child: Padding(
+                padding: themedInsets(
+                  context,
+                  const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                ),
+                child: Center(
+                  widthFactor: expand ? null : 1,
+                  heightFactor: 1,
+                  child: Text(
+                    text,
+                    textAlign: TextAlign.center,
+                    style: tokens.textTheme.labelLarge?.copyWith(
+                      fontSize: 17,
+                      fontWeight: accessibleFontWeight(context, FontWeight.w600),
+                      color: on
+                          ? tokens.colorScheme.onPrimary
+                          : tokens.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -109,53 +120,62 @@ class SecondaryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     if (tokens.themeStyle == ThemeStyle.ios26) {
-      // iOS 26 `.glass` 次级胶囊：半透磨砂玻璃 + 镜面折射边 + 柔环境投影浮在白卡上，黑字 w500。
+      // iOS 26 内容层次级按钮：标准 systemFill 中性胶囊（不套玻璃 —— 玻璃只在功能层）。
       final on = enabled && onPressed != null;
+      final radius = themedPill(context);
       return SizedBox(
         width: expand ? double.infinity : null,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 50),
-          child: LiquidGlass(
-            borderRadius: themedPill(context),
-            tintOpacity: tokens.isDark ? 0.24 : 0.36,
-            blurSigma: 24,
-            shadow: false,
-            enabled: on,
-            onTap: on ? onPressed : null,
-            padding: themedInsets(
-              context,
-              const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            ),
-            child: Row(
-              mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (icon != null) ...[
-                  Icon(
-                    themedIcon(context, icon!),
-                    size: 18,
-                    color: on
-                        ? tokens.colorScheme.onSurface
-                        : tokens.colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 6),
-                ],
-                Flexible(
-                  child: Text(
-                    text,
-                    style: tokens.textTheme.labelLarge?.copyWith(
-                      fontSize: 17,
-                      fontWeight: accessibleFontWeight(
-                        context,
-                        FontWeight.w500,
-                      ),
-                      color: on
-                          ? tokens.colorScheme.onSurface
-                          : tokens.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+          child: Material(
+            color: on
+                ? tokens.extras.surfaceVariant
+                : tokens.colorScheme.onSurface.withValues(alpha: 0.04),
+            borderRadius: radius,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: on ? onPressed : null,
+              borderRadius: radius,
+              highlightColor: ios26PressHighlightColor(context),
+              splashColor: Colors.transparent,
+              child: Padding(
+                padding: themedInsets(
+                  context,
+                  const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 ),
-              ],
+                child: Row(
+                  mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (icon != null) ...[
+                      Icon(
+                        themedIcon(context, icon!),
+                        size: 18,
+                        color: on
+                            ? tokens.colorScheme.onSurface
+                            : tokens.colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Flexible(
+                      child: Text(
+                        text,
+                        textAlign: TextAlign.center,
+                        style: tokens.textTheme.labelLarge?.copyWith(
+                          fontSize: 17,
+                          fontWeight: accessibleFontWeight(
+                            context,
+                            FontWeight.w500,
+                          ),
+                          color: on
+                              ? tokens.colorScheme.onSurface
+                              : tokens.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -307,31 +327,33 @@ class FilledIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     if (tokens.themeStyle == ThemeStyle.ios26) {
-      // iOS 26 浮动主按钮：液态玻璃圆球（如 Safari 新建 / 备忘录撰写）。
+      // iOS 26 实心图标按钮：内容层不用玻璃，改标准着色实心圆 + 44pt 热区。
       final on = enabled && onPressed != null;
-      final ball = LiquidGlass(
-        borderRadius: BorderRadius.circular(999),
-        tint: on ? tokens.colorScheme.primary : null,
-        tintOpacity: on
-            ? (tokens.isDark ? 0.84 : 0.88)
-            : (tokens.isDark ? 0.22 : 0.36),
-        blurSigma: 24,
-        enabled: on,
-        semanticLabel: tooltip,
-        onTap: on ? onPressed : null,
-        child: SizedBox(
-          width: _ios26IconBubbleSize(context, iconSize: 22),
-          height: _ios26IconBubbleSize(context, iconSize: 22),
-          child: Icon(
-            themedIcon(context, icon),
-            size: 22,
-            color: on
-                ? tokens.colorScheme.onPrimary
-                : themedDisabledContentColor(context),
+      final button = Material(
+        color: on
+            ? tokens.colorScheme.primary
+            : tokens.colorScheme.onSurface.withValues(alpha: 0.10),
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: on ? onPressed : null,
+          customBorder: const CircleBorder(),
+          highlightColor: ios26PressHighlightColor(context, prominent: on),
+          splashColor: Colors.transparent,
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Icon(
+              themedIcon(context, icon),
+              size: 22,
+              color: on
+                  ? tokens.colorScheme.onPrimary
+                  : themedDisabledContentColor(context),
+            ),
           ),
         ),
       );
-      return tooltip == null ? ball : Tooltip(message: tooltip!, child: ball);
+      return tooltip == null ? button : Tooltip(message: tooltip!, child: button);
     }
     final background = enabled
         ? tokens.colorScheme.primary
@@ -422,12 +444,6 @@ class TextActionButton extends StatelessWidget {
       ),
     );
   }
-}
-
-/// iOS 26 图标圆钮尺寸：最小 50pt，随 Dynamic Type 放大并留 8pt 内边距。
-double _ios26IconBubbleSize(BuildContext context, {required double iconSize}) {
-  final scaled = MediaQuery.textScalerOf(context).scale(iconSize);
-  return scaled + 16 > 50 ? scaled + 16 : 50;
 }
 
 /// 浮动主操作按钮（悬浮在内容之上的功能层）。

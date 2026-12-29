@@ -625,9 +625,18 @@ void main() {
       expect(find.byType(Wrap), findsWidgets);
       expect(find.byType(PrimaryButton), findsOneWidget);
       expect(find.byType(SmallSecondaryButton), findsNWidgets(2));
-      // 卡片与小按钮均不套玻璃；唯一一块玻璃是主操作 PrimaryButton 的 prominent 染色胶囊。
-      final glass = tester.widget<LiquidGlass>(find.byType(LiquidGlass));
-      expect(glass.tint, tokens.colorScheme.primary);
+      // 内容层（卡片/小按钮/主按钮）按 HIG 一律不套 Liquid Glass；
+      // 主操作 PrimaryButton 用不透明系统蓝胶囊，颜色只给它一处。
+      expect(find.byType(LiquidGlass), findsNothing);
+      final primary = tester.widget<Material>(
+        find
+            .descendant(
+              of: find.byType(PrimaryButton),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      expect(primary.color, tokens.colorScheme.primary);
     });
   });
 }

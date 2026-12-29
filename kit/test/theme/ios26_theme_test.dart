@@ -243,7 +243,10 @@ void main() {
       );
     });
 
-    testWidgets('主按钮用蓝玻璃胶囊、次按钮用中性玻璃胶囊', (tester) async {
+    testWidgets('主按钮用不透明蓝胶囊、次按钮用中性 systemFill 胶囊（内容层不用玻璃）', (
+      tester,
+    ) async {
+      final tokens = tokensFor(ThemeStyle.ios26, false);
       await pumpInTheme(
         tester,
         style: ThemeStyle.ios26,
@@ -256,14 +259,28 @@ void main() {
         ),
       );
 
-      expect(find.byType(LiquidGlass), findsNWidgets(2));
-      final glasses = tester
-          .widgetList<LiquidGlass>(find.byType(LiquidGlass))
-          .toList();
-      // 主按钮 tint 是系统蓝；次按钮为中性通透玻璃胶囊（tint 为空）。
-      expect(glasses[0].tint, const Color(0xFF007AFF));
-      expect(glasses[1].tint, isNull);
-      expect(glasses[0].borderRadius.topLeft.x, 999);
+      // 内容层按钮不再套 Liquid Glass（玻璃只留给导航/工具栏/浮动控件）。
+      expect(find.byType(LiquidGlass), findsNothing);
+      final primary = tester.widget<Material>(
+        find
+            .descendant(
+              of: find.byType(PrimaryButton),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      final secondary = tester.widget<Material>(
+        find
+            .descendant(
+              of: find.byType(SecondaryButton),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      expect(primary.color, const Color(0xFF007AFF));
+      expect((primary.borderRadius! as BorderRadius).topLeft.x, 999);
+      expect(secondary.color, tokens.extras.surfaceVariant);
+      expect((secondary.borderRadius! as BorderRadius).topLeft.x, 999);
       expect(
         tester.widget<Text>(find.text('取消')).style?.fontWeight,
         FontWeight.w500,

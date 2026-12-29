@@ -110,7 +110,7 @@ void main() {
   });
 
   group('iOS 26/27 组件目录 HIG 第三轮', () {
-    testWidgets('AppSettingsIcon 深色模式用系统深色变体且符号对比 ≥3:1', (tester) async {
+    testWidgets('AppSettingsIcon 深色模式用单色灰砖且符号对比 ≥3:1', (tester) async {
       await pumpIos(
         tester,
         AppSettingsIcon(
@@ -127,8 +127,10 @@ void main() {
         find.ancestor(of: find.byType(Icon), matching: find.byType(Container)),
       );
       final bg = (container.decoration! as BoxDecoration).color!;
-      expect(bg, Ios26Colors.blueDark);
+      // 单色铬层：不再按图标色相上蓝，统一系统灰（四态解析）。
+      expect(bg, Ios26Colors.grayLight);
       expect(contrast(icon.color!, bg), greaterThanOrEqualTo(3.0));
+      expect(container.constraints?.maxWidth, 27);
     });
 
     testWidgets('AppSettingsRow 与 AppIconTile 具备 44pt 热区与按压高亮', (tester) async {

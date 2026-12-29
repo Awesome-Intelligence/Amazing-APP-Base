@@ -52,11 +52,12 @@ class KitShapes {
     extraLarge: BorderRadius.zero,
   );
 
-  /// iOS 26 连续圆角桶：对齐原生设置/信息卡片（分组卡 26、大卡/弹窗 28），内块 12、小控件 10。
+  /// iOS 26 连续圆角桶：对齐原生设置/信息卡片（分组卡 26、大卡/弹窗 28）。
+  /// 同心圆角：分组卡外半径 26 − 内边距 16 = 内层控件 10（[extraSmall]/[small] 统一 10）。
   /// 按钮、标签、悬浮工具条不走这里，走胶囊（`KitShapes.pill`）。
   static final KitShapes ios26 = KitShapes(
     extraSmall: _r(10),
-    small: _r(12),
+    small: _r(10),
     medium: _r(26),
     large: _r(28),
     extraLarge: _r(32),

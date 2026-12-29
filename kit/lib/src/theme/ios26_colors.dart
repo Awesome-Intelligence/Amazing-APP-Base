@@ -63,9 +63,13 @@ abstract final class Ios26Colors {
   static const Color labelDark = Color(0xFFFFFFFF);
   static const Color secondaryLabelDark = Color(0xFF9E9EA4);
 
-  /// iOS 三级填充色（`rgba(118,118,128,0.12)`）—— 输入框、搜索框、未选中开关底色。
+  /// iOS 三级填充色（`rgba(118,118,128,0.12)`）—— 输入框、搜索框底色。
   static const Color fillLight = Color(0x1F767680);
   static const Color fillDark = Color(0x3D767680);
+
+  /// 开关关闭态轨道（Apple UISwitch 标准：浅色 `rgba(120,120,128,0.16)`、深色 `0.32`）。
+  static const Color switchTrackOffLight = Color(0x29787880);
+  static const Color switchTrackOffDark = Color(0x52787880);
 
   /// 发丝分隔线（`rgba(60,60,67,0.12)` 的近似实色 / 深色的 `systemGray3` 调淡）。
   static const Color separatorLight = Color(0xFFE5E5EA);

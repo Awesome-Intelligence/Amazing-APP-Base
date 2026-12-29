@@ -111,8 +111,11 @@ class CardTitle extends StatelessWidget {
           children: [
             Icon(
               themedIcon(context, icon),
+              // iOS 26 内容层减色：卡片标题图标走中性墨色，强调蓝只留给主操作。
               size: 20,
-              color: tokens.colorScheme.primary,
+              color: tokens.themeStyle == ThemeStyle.ios26
+                  ? tokens.colorScheme.onSurfaceVariant
+                  : tokens.colorScheme.primary,
             ),
             SizedBox(width: themedSpace(context, 8)),
             Expanded(child: Text(title, style: tokens.textTheme.titleMedium)),

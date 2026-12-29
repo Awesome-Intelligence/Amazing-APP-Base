@@ -41,16 +41,17 @@ class KitFilterChip extends StatelessWidget {
     final ios26 = tokens.themeStyle == ThemeStyle.ios26;
     if (ios26) {
       // HIG：筛选 Chip 属于内容层（常在横向滚动列表里），不用 Liquid Glass；
-      // 改用原生填充胶囊（未选 systemFill、选中强调色底白字）+ 44pt 触控热区。
-      final fg = isSelected ? scheme.onPrimary : tokens.colorScheme.onSurface;
+      // 单色铬层：选中态用墨色反白胶囊（不给系统蓝，颜色只留给主操作），
+      // 未选 systemFill 灰胶囊；热区 ≥44pt。
+      final fg = isSelected ? scheme.surface : scheme.onSurface;
       return _Ios26FilledPill(
         onTap: onTap,
         selected: isSelected,
         visualHeight: 32,
         horizontalPadding: 15,
         color: isSelected
-            ? scheme.primary
-            : scheme.onSurface.withValues(alpha: tokens.isDark ? 0.10 : 0.06),
+            ? scheme.onSurface
+            : scheme.onSurface.withValues(alpha: tokens.isDark ? 0.14 : 0.08),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
@@ -78,7 +79,7 @@ class KitFilterChip extends StatelessWidget {
                 fontSize: 13,
                 fontWeight: accessibleFontWeight(
                   context,
-                  isSelected ? FontWeight.w600 : FontWeight.w500,
+                  isSelected ? FontWeight.w500 : FontWeight.w400,
                 ),
                 color: fg,
                 height: 18 / 13,
@@ -163,7 +164,7 @@ class AddTagChip extends StatelessWidget {
         child: Icon(
           themedIcon(context, Icons.add),
           size: 16,
-          color: tokens.colorScheme.primary,
+          color: tokens.colorScheme.onSurface,
         ),
       );
     }
@@ -217,8 +218,8 @@ class AnswerChip extends StatelessWidget {
           maxLines: 1,
           style: tokens.textTheme.bodySmall?.copyWith(
             fontSize: 14,
-            fontWeight: accessibleFontWeight(context, FontWeight.w500),
-            color: themedAccentTextColor(context, smallText: true),
+            fontWeight: accessibleFontWeight(context, FontWeight.w400),
+            color: tokens.colorScheme.onSurface,
           ),
         ),
       );
@@ -360,19 +361,27 @@ class SelectableTag extends StatelessWidget {
     final unsel = unselectedColor ?? tokens.extras.surfaceVariant;
 
     if (tokens.themeStyle == ThemeStyle.ios26) {
+      // 单色铬层：未显式指定 selectedColor 时，选中态用墨色反白（不用系统蓝）。
+      final monoSelected = selectedColor == null;
+      final bg = isSelected
+          ? (monoSelected ? scheme.onSurface : sel)
+          : unsel;
+      final fg = isSelected
+          ? (monoSelected ? scheme.surface : bestContrastTextColor(sel))
+          : scheme.onSurface;
       return _Ios26FilledPill(
         onTap: onTap,
         selected: isSelected,
         visualHeight: 32,
         horizontalPadding: 14,
-        color: isSelected ? sel : unsel,
+        color: bg,
         child: Text(
           text,
           maxLines: 1,
           style: tokens.textTheme.labelMedium?.copyWith(
             fontSize: 13,
-            fontWeight: accessibleFontWeight(context, FontWeight.w500),
-            color: isSelected ? bestContrastTextColor(sel) : scheme.onSurface,
+            fontWeight: accessibleFontWeight(context, FontWeight.w400),
+            color: fg,
           ),
         ),
       );
@@ -424,11 +433,14 @@ class AppBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     if (tokens.themeStyle == ThemeStyle.ios26) {
-      // 徽章属于静态内容标签，按 HIG 不套玻璃；胶囊化 + primaryContainer 淡色底。
+      // 徽章属于静态内容标签，按 HIG 不套玻璃；单色中性胶囊（不再用 primaryContainer 蓝底）。
+      final badgeColor = tokens.colorScheme.onSurface.withValues(
+        alpha: tokens.isDark ? 0.14 : 0.08,
+      );
       final labelStyle = tokens.textTheme.labelMedium?.copyWith(
         fontSize: 12,
-        fontWeight: accessibleFontWeight(context, FontWeight.w600),
-        color: tokens.colorScheme.onPrimaryContainer,
+        fontWeight: accessibleFontWeight(context, FontWeight.w500),
+        color: tokens.colorScheme.onSurface,
       );
       final Widget pill;
       if (onTap != null) {
@@ -437,14 +449,14 @@ class AppBadge extends StatelessWidget {
           semanticLabel: tooltip ?? text,
           visualHeight: 26,
           horizontalPadding: 12,
-          color: tokens.colorScheme.primaryContainer,
+          color: badgeColor,
           child: Text(text, style: labelStyle),
         );
       } else {
         pill = Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
-            color: tokens.colorScheme.primaryContainer,
+            color: badgeColor,
             borderRadius: themedPill(context),
           ),
           child: Text(text, style: labelStyle),

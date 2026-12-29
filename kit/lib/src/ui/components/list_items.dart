@@ -148,8 +148,9 @@ class AppListItem extends StatelessWidget {
               if (progress != null) ...[
                 SizedBox(height: themedSpace(context, 8)),
                 if (ios26)
-                  // iOS 26 统一走确定型进度条组件（6pt、3pt 圆角、走减动效 token）。
-                  LinearProgressBar(progress: progress!, color: scheme.primary)
+                  // iOS 26 统一走确定型进度条组件（6pt、3pt 圆角、走减动效 token）；
+                  // 默认中性墨色，不抢主操作。
+                  LinearProgressBar(progress: progress!)
                 else
                   ClipRRect(
                     borderRadius: BorderRadius.circular(2),
