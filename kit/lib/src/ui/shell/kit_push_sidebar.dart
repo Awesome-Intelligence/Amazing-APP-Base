@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../settings/theme_enums.dart' show ThemeStyle;
 import '../../theme/kit_theme.dart';
 import '../../theme/motion.dart';
 import 'kit_sidebar.dart';
@@ -204,8 +205,14 @@ class _KitPushSidebarState extends State<KitPushSidebar>
             clipBehavior: Clip.hardEdge,
             children: [
               // 推开后侧栏滑入前的底色，避免露出 Scaffold 以外的底色。
+              // iOS 26 页面透明：保留透明让外壳 LiquidGlassBackdrop 透出，
+              // 否则白底会盖住壁纸，内容卡片与背景分不出层次。
               Positioned.fill(
-                child: ColoredBox(color: tokens.colorScheme.surface),
+                child: ColoredBox(
+                  color: tokens.themeStyle == ThemeStyle.ios26
+                      ? Colors.transparent
+                      : tokens.colorScheme.surface,
+                ),
               ),
               // 页面内容：只套一层 Transform.translate，子树 element 不动。
               AnimatedBuilder(

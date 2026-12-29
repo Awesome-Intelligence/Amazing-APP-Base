@@ -132,6 +132,12 @@ class _HomeShellState extends State<HomeShell> {
           ),
           // iOS 26 的玻璃标签栏要「浮在内容之上、内容从下方滚过」，必须 extendBody。
           extendBody: ui.KitTheme.of(context).themeStyle == ThemeStyle.ios26,
+          // iOS 26 页面透明，底色由外壳 LiquidGlassBackdrop 铺（否则外层 Scaffold
+          // 会盖一层朱白底，内容卡与背景分不出层次）。
+          backgroundColor:
+              ui.KitTheme.of(context).themeStyle == ThemeStyle.ios26
+              ? Colors.transparent
+              : null,
           destinations: [
             const ui.KitNavDestination(
               label: '示例',

@@ -78,8 +78,12 @@ class Ios26AppShell extends StatelessWidget {
     final content = _backdrop(tokens, child ?? const SizedBox.shrink());
     final wrapped = contentWrapper?.call(context, content) ?? content;
     // Material 控件也跟随粗体文本 / 增强对比度（不只 Kit 组件）。
+    // 页面 Scaffold 统一透明：底色与质感（流光壁纸）由外层 _backdrop 铺，
+    // 否则未显式传 backgroundColor 的页面会盖一层不透明白底、卡片失去层次。
     return Theme(
-      data: kitThemeData(tokens),
+      data: kitThemeData(tokens).copyWith(
+        scaffoldBackgroundColor: Colors.transparent,
+      ),
       child: KitTheme(
         tokens: tokens,
         options: themeOptions,

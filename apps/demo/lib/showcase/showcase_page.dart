@@ -3,7 +3,6 @@ import 'package:kit/kit_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../home_shell.dart';
-import '../theme/fab_location.dart';
 
 /// 示例页：装成一个正儿八经的记账 app 首页。
 ///
@@ -98,6 +97,15 @@ class _ShowcasePageState extends State<ShowcasePage> {
               tooltip: '侧边栏',
               onPressed: onOpenSidebar,
             ),
+      // iOS 26：主操作放进工具栏（与设置图标合并为一组玻璃圆钮），
+      // 不再用安卓式大 FAB 胶囊盖住列表金额；其它主题保持原 M3 FAB。
+      action1: ios26
+          ? IconButton(
+              icon: Icon(themedIcon(context, Icons.add)),
+              tooltip: '记一笔',
+              onPressed: _addEntry,
+            )
+          : null,
       menu: IconButton(
         icon: Icon(themedIcon(context, Icons.settings_outlined)),
         tooltip: '设置',
@@ -138,15 +146,40 @@ class _ShowcasePageState extends State<ShowcasePage> {
           if (_visible.isEmpty)
             EmptyStates.noSearchResults(_categories[_category])
           else
-            for (final entry in _visible) ...[
-              _entryCard(context, entry),
-              SizedBox(height: themedSpace(context, 8)),
-            ],
+            // inset-grouped：所有条目收进一张分组卡，行间用发丝线分隔，
+            // 而不是每条一张 26pt 圆角卡（短行会退化成胶囊）。
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  for (var i = 0; i < _visible.length; i++) ...[
+                    if (i > 0)
+                      Divider(
+                        height: 0.5,
+                        thickness: 0.5,
+                        indent: 72,
+                        endIndent: 16,
+                        color: tokens.colorScheme.outlineVariant,
+                      ),
+                    _entryRow(context, _visible[i]),
+                  ],
+                ],
+              ),
+            ),
         ],
       ),
     );
 
     return Scaffold(
+      // iOS 26 页面透明：底色由外壳 LiquidGlassBackdrop 铺，卡片才有白卡/灰底层级。
+      backgroundColor: ios26 ? Colors.transparent : null,
+      floatingActionButton: ios26
+          ? null
+          : KitFloatingActionButton(
+              onPressed: _addEntry,
+              icon: Icons.add,
+              label: '记一笔',
+            ),
       body: ios26
           ? Stack(
               children: [
@@ -166,21 +199,12 @@ class _ShowcasePageState extends State<ShowcasePage> {
                 Expanded(child: listView),
               ],
             ),
-      floatingActionButton: KitFloatingActionButton(
-        onPressed: () => _addEntry(),
-        icon: Icons.add,
-        label: '记一笔',
-      ),
-      floatingActionButtonLocation: ios26
-          ? const AboveFloatingTabBarFabLocation()
-          : null,
     );
   }
 
   /// 结余卡：一个主角数字 + 三个统计项。
   Widget _balanceCard(BuildContext context) {
     final tokens = KitTheme.of(context);
-    final scheme = tokens.colorScheme;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -203,19 +227,19 @@ class _ShowcasePageState extends State<ShowcasePage> {
                 title: '支出',
                 value: _money(_expense),
                 icon: Icons.trending_down,
-                color: scheme.error,
+                color: tokens.colorScheme.onSurfaceVariant,
               ),
               StatItemData(
                 title: '收入',
                 value: _money(_income),
                 icon: Icons.trending_up,
-                color: tokens.extendedColors.success,
+                color: tokens.colorScheme.onSurfaceVariant,
               ),
               StatItemData(
                 title: '笔数',
                 value: '${_entries.length}',
                 icon: Icons.receipt_long_outlined,
-                color: scheme.primary,
+                color: tokens.colorScheme.onSurfaceVariant,
               ),
             ],
           ),
@@ -273,40 +297,32 @@ class _ShowcasePageState extends State<ShowcasePage> {
     onSelect: (i) => setState(() => _category = i),
   );
 
-  Widget _entryCard(BuildContext context, _Entry entry) {
+  Widget _entryRow(BuildContext context, _Entry entry) {
     final tokens = KitTheme.of(context);
-    return AppCard(
-      padding: ios26CardPadding(context),
+    return AppListItem(
+      headlineText: entry.title,
+      supportingText: entry.note,
+      leadingBadgeLabel: entry.category.substring(0, 1),
+      // 单色徽章 + 单色标签：颜色只留给主操作/关键语义。
+      leadingBadgeColor: tokens.colorScheme.onSurfaceVariant,
+      trailingContent: Text(
+        '${entry.isIncome ? '+' : '-'}${_money(entry.amount)}',
+        style: tokens.textTheme.titleSmall?.copyWith(
+          color: entry.isIncome
+              ? tokens.extendedColors.success
+              : tokens.colorScheme.onSurface,
+          fontWeight: accessibleFontWeight(context, FontWeight.w600),
+        ),
+      ),
+      tags: [entry.category],
+      tagColors: const {'餐饮': 'neutral', '交通': 'neutral', '购物': 'neutral', '居家': 'neutral', '收入': 'neutral'},
       onTap: () => showAppNotice(
         context,
         message: '${entry.title} · ${entry.note}',
         severity: NoticeSeverity.info,
       ),
-      child: AppListItem(
-        headlineText: entry.title,
-        supportingText: entry.note,
-        leadingBadgeLabel: entry.category.substring(0, 1),
-        leadingBadgeColor: tokens.tagColor(entry.tagColor),
-        trailingContent: Text(
-          '${entry.isIncome ? '+' : '-'}${_money(entry.amount)}',
-          style: tokens.textTheme.titleSmall?.copyWith(
-            color: entry.isIncome
-                ? tokens.extendedColors.success
-                : tokens.colorScheme.onSurface,
-            fontWeight: accessibleFontWeight(context, FontWeight.w600),
-          ),
-        ),
-        tags: [entry.category],
-        tagColors: {entry.category: entry.tagColor},
-      ),
     );
   }
-
-  /// iOS 26 列表卡内直接放 `AppListItem`（自带 16 内边距），不再叠一层 16。
-  EdgeInsets ios26CardPadding(BuildContext context) =>
-      KitTheme.of(context).themeStyle == ThemeStyle.ios26
-      ? EdgeInsets.zero
-      : const EdgeInsets.all(16);
 
   /// 「记一笔」：输入金额就真的进列表 —— 示例页得能点，才像正经 app。
   Future<void> _addEntry() async {

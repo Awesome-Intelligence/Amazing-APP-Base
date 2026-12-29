@@ -274,10 +274,12 @@ class _GalleryPageState extends State<GalleryPage> {
                   headlineText: '带序号徽章的条目',
                   supportingText: '副标题说明',
                   leadingBadge: 1,
+                  leadingBadgeColor: tokens.colorScheme.onSurfaceVariant,
                   tags: const ['sage', 'clay'],
                   // 值是色名（tagColor 的键），不是 Color —— 组件自己按主题取色，
                   // 页面传 Color 的话换风格时标签就不会跟着变了。
-                  tagColors: const {'sage': 'sage', 'clay': 'clay'},
+                  // 单色铬层：列表标签默认中性色，彩色标签在下方单独展示。
+                  tagColors: const {'sage': 'neutral', 'clay': 'neutral'},
                   progress: 0.6,
                   onTap: () {},
                 ),
