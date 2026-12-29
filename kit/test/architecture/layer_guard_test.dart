@@ -2,13 +2,14 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// 分工门禁在常规测试里也跑一遍 —— 和 `scripts/checks/layer_guard.sh`
+/// 分工 + 主题门禁在常规测试里也跑一遍 —— 和 `scripts/checks/layer_guard.sh`
 /// （`ci.sh verify` 自动发现）共用同一份 Python 规则，避免两套实现分叉。
 ///
 /// 这个测试放在底座 `kit/` 里：下游删掉 `scripts/checks/layer_guard.py`
-/// 会让这里直接红，而不是静默放行。
+/// 会让这里直接红，而不是静默放行。规则 4（主题门禁）也在同一脚本里执行：
+/// 下游不能用自定义 tokens / 自造 ThemeData·ColorScheme，只能用底座主题。
 void main() {
-  test('分工门禁：应用层只用公开入口、底座无业务词、底座不反依赖 app', () {
+  test('分工+主题门禁：只用公开入口、底座无业务词、底座不反依赖 app、下游不自定义主题', () {
     final root = _findRepoRoot();
     final script = File('${root.path}/scripts/checks/layer_guard.py');
     expect(

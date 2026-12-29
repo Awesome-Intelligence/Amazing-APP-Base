@@ -6,6 +6,33 @@
 > iOS 系统无障碍开关（Reduce Transparency / Increase Contrast / Bold Text）只是在配置之上叠加回退，
 > 不会反过来让 Android 回退。
 
+## 下游硬规则（主题门禁强制）
+
+**基于本底座开发的 app 必须用底座里的主题，不准自己额外定义主题。**
+
+- 只能用底座预置风格（`ThemeStyle.swiss` / `eInk` / `ios26`），在入口声明
+  `ThemeOptions(themeStyles: {...})` 选用的风格与开关；主题必须经底座入口落地
+  （`KitApp` / `KitAppShell` / `AppTheme`）。
+- 禁止在 `apps/<name>/lib` 里：
+  - 自定义主题 tokens：`ThemeTokens(...)` / `themeTokens(...)` / 自造 `ColorScheme`、
+    `ExtendedColors`、`ColorSchemeExtras`、`KitShapes`、自定义品牌色板、继承 `ThemeTokens`；
+  - `themeStyle: null`、空的 `themeStyles: {}`、自造主题风格声明；
+  - 绕过 `ThemeOptions` 直接定义主题：`ThemeData(...)` / `ThemeData.from/light/dark`、
+    `kitThemeData(...)`、`tokensFor(...)` / `*ThemeTokens(...)`、`Theme.of(context).copyWith(...)`。
+- 允许（门禁只拦「定义主题」，不拦「使用主题」）：`Theme.of(context)` / `KitTheme.of(context)`
+  读取当前主题、用底座 tokens 的公开字段（颜色/排版/圆角/间距等）做布局、在 `ThemeOptions`
+  上 `copyWith` 声明强调色等开关。
+- 机器门禁：`scripts/checks/layer_guard.py` 规则 4（`theme-custom-tokens` / `theme-bypass` /
+  `theme-style`），`bash scripts/ci.sh verify` 与常规 `flutter test`（`kit/test/architecture/layer_guard_test.dart`）
+  都会执行。
+- 例外流程：确有需要时逐文件登记在 `scripts/checks/theme-guard-whitelist.tsv`
+  （`路径<TAB>规则id<TAB>理由`），并同步 `docs/LAYER-GUARD.md` 豁免表；**默认无白名单**，
+  不得整目录豁免，也不得为某个 app 放宽规则本身。底座 `apps/demo` 因需演示多主题切换，
+  在 `theme-bypass` 规则下白名单了 `theme/ios26_app_shell.dart` 与 `theme/ios26_theme.dart`
+  （仅转调底座预设，不定义自定义 tokens）。
+- 品牌差异优先用底座已开放的开关（如 `accentColor` 强调色、`roundedCorners` 等）；表达不了的
+  需求回上游底座提，不要在 app 层私藏自定义 tokens。
+
 ## 入口声明
 
 ```dart
@@ -77,7 +104,7 @@ AppTheme(style: ThemeStyle.swiss, themeOptions: myThemeOptions, child: ...);
 - 间距密度（`KitSpacing` 目前已随风格固定，是否允许独立覆盖）
 - 玻璃透明度档位（`LiquidGlassTintLevel` 已有参数入口，是否进 `ThemeOptions` 统一声明）
 - 平台默认主题（iOS 首启默认 `ios26`，Android 默认 Swiss —— 属产品决策）
-- 字体族覆盖（品牌字体目前走自定义 `ThemeTokens`）
-- 阴影/描边强度、标签色板覆盖（品牌 tokens 已可做，是否提升为开关）
+- 字体族覆盖（自定义 `ThemeTokens` 现在被主题门禁禁止；要品牌字体需在底座加开关）
+- 阴影/描边强度、标签色板覆盖（底座内部 tokens 已可做；下游自定义 tokens 已被主题门禁禁止，是否提升为 `ThemeOptions` 开关）
 - 图标变体开关（除 iOS 26 SF Symbols 外的 Swiss sharp / E-Ink outlined 是否可单独关）
 - 高对比度 / 粗体文本（系统无障碍 trait，不建议开放成可关）

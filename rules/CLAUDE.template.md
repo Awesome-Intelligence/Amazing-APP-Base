@@ -176,8 +176,10 @@ await skill.runSamples({...})  // 黄金样例：不调模型、不花钱、不�
 
 主题是 **token 驱动**的：组件从 `KitTheme.of(context)` 取当前风格的 tokens
 （颜色 / 扩展色 / 排版 / 圆角 / 标签色板），**不要**在页面里写死颜色/圆角/字号。
-3 套预设：Swiss / EInk / iOS26（自定义品牌走 `themeTokens()`）。数值细节见 `rules/GOOGLE_STYLE.md`
-和 `rules/COMPONENT_SPEC.md`（那两份是设计语言规范，数值仍适用）。
+3 套底座预设：Swiss / EInk / iOS26 —— **下游只能用底座主题**，在入口的 `ThemeOptions`
+里声明 `themeStyles`（选哪些底座风格）与开关（强调色等见 `docs/THEME_OPTIONS.md`）；
+禁止自定义 tokens / 品牌色板 / ThemeData / ColorScheme，主题门禁（`layer_guard` 规则 4）会拦截。
+数值细节见 `rules/GOOGLE_STYLE.md` 和 `rules/COMPONENT_SPEC.md`（那两份是设计语言规范，数值仍适用）。
 
 **组件走 `kit_ui.dart` 的封装**，页面里不直接用 Material 原语：
 

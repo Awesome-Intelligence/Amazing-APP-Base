@@ -82,13 +82,14 @@ python3 scripts/checks/layer_guard.py
 python3 scripts/checks/layer_guard.py --root /path/to/DayDayUP   # 不改对方仓库
 ```
 
-### 规则清单
+### 规则清单（分工 R1–R3 + 主题 R4）
 
 | 规则 | 扫什么 | 违规（红） | 通过条件 |
 |---|---|---|---|
 | **R1 应用层只用公开入口** | `apps/*` 下所有 `.dart`（`lib/`、`test/` 等）的 `import` / `export` / `part` 指令 | 出现 `package:kit/src/...`、`package:kit_agent/src/...`、`package:kit_membership/src/...` 或其他非公开入口；或相对路径逃逸到 `kit/` / `kit-agent/` / `kit-membership/` | 只能用公开入口：`package:kit/kit.dart`、`kit_io.dart`、`kit_ui.dart`、`kit_billing.dart`；`package:kit_agent/kit_agent.dart`；`package:kit_membership/membership.dart` |
 | **R2 底座不写具体 app 名 / 业务词** | `kit/lib`、`kit-agent/lib`、`kit-membership/lib` 的代码与字符串字面量（**先去掉注释**，注释里的出处/反例不算） | 出现具体 app 名：`DayDayUp`（含 `daydayup` / `day_day_up` 等变体）、`Trace`；业务词：`待办`、`提醒`、`清单`（`版本清单` 是 update manifest 通用译名，规则本身放行）、`笔记`、`todo` | 命中词表即失败；可在 `EXEMPTIONS` 里按「文件 + 行正则 + 理由」做精确豁免 |
 | **R3 底座不反依赖 app** | `kit/`、`kit-agent/`、`kit-membership/` 的 `lib` + `test` + `pubspec.yaml` | 底座 `import` / `export` 了 `apps/*` 的包名；相对路径逃逸到 `apps/`；`pubspec.yaml` 的 `path` 依赖指向 `apps/...` | 无任何指向 `apps/*` 的依赖 |
+| **R4 下游不得自定义主题** | `apps/*/lib` 下所有 `.dart`（去注释后逐行；只扫 `lib`，不扫测试） | `theme-custom-tokens`：`ThemeTokens(` / `themeTokens(` / `ColorScheme(`（含 `.fromSeed` 等工厂）/ `ExtendedColors(` / `ColorSchemeExtras(` / `KitShapes(` / 继承实现 `ThemeTokens`（自定义 tokens、品牌色板）；`theme-bypass`：`ThemeData(`（含 `.from/.light/.dark`）/ `kitThemeData(` / `tokensFor(` / `swissThemeTokens(` / `eInkThemeTokens(` / `ios26ThemeTokens(` / `Theme.of(context).copyWith(`；`theme-style`：`themeStyle: null`、空 `themeStyles: {}`、自造 `ThemeStyle` 类/枚举 | 下游只在入口声明 `ThemeOptions(themeStyles: {...})` 选底座风格与开关，经 `KitApp` / `KitAppShell` / `AppTheme` 落地；`Theme.of(context)` / `KitTheme.of(context)` 读取与 tokens 公开字段布局不算违规（只拦定义主题，不拦使用主题）；例外逐文件登记白名单并写明理由 |
 
 > R2 为什么只扫代码不扫注释：注释里有「移植自 iOS 版 Trace 的设计」「底座不规定是提醒/清单/笔记」这类出处与反例说明，它们是文档而不是产品词汇；真正会污染下游的是标识符、默认值和界面字符串。测试夹具（如 `trace://` 样例）同理不在 R2 扫描范围（只扫各包 `lib/`）。
 
@@ -106,6 +107,21 @@ python3 scripts/checks/layer_guard.py --root /path/to/DayDayUP   # 不改对方�
 | `kit/lib/src/deeplink/app_deep_link.dart` | 行内含 `scheme = 'trace'` | R2（app 名 Trace） | `AppDeepLink` 的历史默认 scheme 是公开 API 默认值；改动会破坏现有深链与下游配置，属兼容豁免。新代码不得再用 `trace`；将来要改默认值按破坏性变更写 `CHANGELOG.md` 并给迁移说明 |
 
 > 规则本身放行的字面词：`版本清单`（update manifest 的通用译名，不是业务「清单」）。这是正则 `(?<!版本)清单` 的一部分，不是逐文件豁免。
+
+### 主题门禁（R4）白名单
+
+主题规则（R4）的例外**不在** `EXEMPTIONS` 里写死，而是逐文件登记在
+`scripts/checks/theme-guard-whitelist.tsv`（**默认无白名单**）：
+
+- 格式：`仓库相对路径<TAB>规则id（theme-custom-tokens / theme-bypass / theme-style，逗号分隔或 *）<TAB>理由`
+- 缺理由、未知规则 id 直接判门禁失败；按文件 + 规则 id 放行（放行了 `theme-bypass` 仍拦该文件里的自定义 tokens）
+- 新条目必须同步到本页下表；**不得整目录豁免、不得为某个 app 放宽规则本身**
+- 下游 fork 不要复制底座 demo 的条目（DayGet 等下游应为 0 条白名单）
+
+| 文件 | 放行规则 | 理由 |
+|---|---|---|
+| `apps/demo/lib/theme/ios26_app_shell.dart` | `theme-bypass` | demo 是底座活文档：同一外壳里切换 Swiss/E-Ink/iOS26 全部底座预设并铺流光壁纸/纸纹；只调用底座预设 `tokensFor` / `ios26ThemeTokens` 与 `kitThemeData` 并套 `ThemeOptions`，不定义任何自定义 tokens |
+| `apps/demo/lib/theme/ios26_theme.dart` | `theme-bypass` | demo 保留的历史兼容别名/委托入口（`ios26Tokens` → 底座 `ios26ThemeTokens`），仅转调底座预设，不定义自定义 tokens |
 
 ---
 

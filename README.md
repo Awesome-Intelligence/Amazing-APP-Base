@@ -243,8 +243,9 @@ cp -r apps/demo apps/myapp
 
 ## 主题
 
-token 驱动：`ThemeTokens`（颜色 + 扩展色 + 排版 + 圆角 + 标签色板）3 套预设
-（Swiss / EInk / iOS 26）+ 自定义品牌 tokens，**一套组件**靠 `KitTheme.of(context)` 取当前 tokens。
+token 驱动：`ThemeTokens`（颜色 + 扩展色 + 排版 + 圆角 + 标签色板）3 套底座预设
+（Swiss / EInk / iOS 26），**一套组件**靠 `KitTheme.of(context)` 取当前 tokens。
+**下游 App 只用底座主题**：在入口 `ThemeOptions` 里声明选用的底座风格与开关，不得自定义 tokens/色板（主题门禁强制，见 `docs/THEME_OPTIONS.md`）。
 `KitAppShell` 一步给齐：预设风格 + 跟随系统深浅 + 简体/繁体/英/日四种语言切换。
 
 ### 主题选项（`ThemeOptions`）
@@ -370,7 +371,7 @@ BrandFooter(
 
 | | 本仓库 |
 |---|---|
-| UI | Flutter Widget，一套组件 + 3 套预设主题 tokens（支持自定义品牌） |
+| UI | Flutter Widget，一套组件 + 3 套底座预设主题 tokens（下游只用底座主题，`ThemeOptions` 声明开关） |
 | agent 底座 | `dart_agent_core`（本机运行）+ 可选 TS 网关（同时暴露 MCP Server） |
 | 多包管理 | **pub workspace**（根 `pubspec.yaml` 一次解析全部包） |
 | 平台 | Android / iOS / Desktop / **Web** |

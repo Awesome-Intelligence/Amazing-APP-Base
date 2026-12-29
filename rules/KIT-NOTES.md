@@ -52,7 +52,7 @@ Dart 没有 source set，用**分入口导出**做编译期隔离：
 
 - 只有一套组件，从 `KitTheme.of(context)` 取当前 tokens（颜色 / 扩展色 / 排版 / 圆角 / **间距** / 标签色板）
 - 加一种风格 = 加一套 tokens（`theme_tokens.dart` 里一个工厂）+ 在 `themed*` / 组件里按 `themeStyle` 分发，**不另起一套组件树**
-- 3 套预设：Swiss / EInk / **iOS26**（Liquid Glass）；自定义品牌用 `themeTokens(colorScheme: …)`（其 `themeStyle` 为 `null`，不套预设特判）
+- 3 套预设：Swiss / EInk / **iOS26**（Liquid Glass）；底座内部保留 `themeTokens(colorScheme: …)` 作为自定义品牌 tokens 的构造入口（`themeStyle` 为 `null`，不套预设特判），但**下游 app 不得使用**：主题门禁（`layer_guard` 规则 4）禁止在 `apps/*/lib` 自造 tokens/色板，下游只能在入口声明 `ThemeOptions` 选底座风格与开关（强调色等），见 `docs/THEME_OPTIONS.md`
 - 默认值：`AppSettings` 默认 `swiss`（旧持久化值 `mono`/`notion`/`macOS` 自动回退 `swiss`）；`AppTheme` / `KitApp` 的 `style` 默认 `null`，走不套预设特判的中性 M3 tokens
 
 **间距也是 token**（`KitSpacing`）：组件里**不写死** `EdgeInsets.all(16)` / `SizedBox(height: 12)`，

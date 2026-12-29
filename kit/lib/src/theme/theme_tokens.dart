@@ -15,21 +15,12 @@ import 'typography_tokens.dart';
 /// 一套完整主题的「四轴 + 三个开关」。
 ///
 /// 底座预置的 [swissThemeTokens] / [eInkThemeTokens] / [ios26ThemeTokens]
-/// 只是几套**预设**；App 要做自己的品牌，就在自己的模块里造一个 [ThemeTokens]，
-/// **不用改 kit**：
-///
-/// ```dart
-/// // apps/<name>/theme/brand_theme.dart
-/// ThemeTokens brandLight() => themeTokens(
-///   colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF00696D)),
-///   isDark: false,
-/// );
-///
-/// KitApp(tokens: ...) // 或 AppTheme + kitThemeData
-/// ```
+/// 是**底座主题**；下游 App 不得自造 [ThemeTokens] 或品牌色板（主题门禁
+/// `scripts/checks/layer_guard.py` 规则 4 会拦截），只能在入口用 `ThemeOptions`
+/// 声明选用的底座风格与开关（强调色等）。需要新的主题维度请回上游底座加。
 ///
 /// 四个轴：颜色 / 扩展语义色 / 排版 / 形状。三个开关：明暗、主题风格、圆角。
-/// [tagColors] 留空时按 [themeStyle] 取底座色板（品牌色板自己传）。
+/// [tagColors] 留空时按 [themeStyle] 取底座色板。
 class ThemeTokens {
   ThemeTokens({
     required ColorScheme colorScheme,

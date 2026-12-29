@@ -1,0 +1,6 @@
+# 主题门禁白名单 —— 例外必须逐文件登记并写明理由（默认空，不得整目录豁免）。
+# 格式：仓库相对路径<TAB>规则id（逗号分隔，或 * 表示该文件全部主题规则）<TAB>理由
+# 规则 id：theme-custom-tokens / theme-bypass / theme-style
+# 每条新增都要在 docs/LAYER-GUARD.md 豁免表留档；下游 fork 不要复制底座 demo 的条目。
+apps/demo/lib/theme/ios26_app_shell.dart	theme-bypass	demo 是底座活文档：同一外壳里切换 Swiss/E-Ink/iOS26 全部底座预设并铺流光壁纸/纸纹；只调用底座预设 tokensFor/ios26ThemeTokens 与 kitThemeData 并套 ThemeOptions，不定义任何自定义 tokens
+apps/demo/lib/theme/ios26_theme.dart	theme-bypass	demo 保留的历史兼容别名/委托入口（ios26Tokens → 底座 ios26ThemeTokens），仅转调底座预设，不定义自定义 tokens

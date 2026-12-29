@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """分工门禁 —— 底座与应用层的源码边界检查。
 
-三条规则：
+四条规则：
   1. 应用层（`apps/*`）不得直接导入底座内部实现文件，只能用公开入口：
      - kit：`kit.dart` / `kit_io.dart` / `kit_ui.dart` / `kit_billing.dart`
      - kit_agent：`kit_agent.dart`
@@ -11,6 +11,12 @@
      具体 app 名或业务词。只扫代码与字符串字面量，注释不算（注释里的出处、
      反例说明不是产品词汇）；豁免必须写明理由，见下方 EXEMPTIONS。
   3. 底座不得反向依赖 `apps/*`：包名 import、相对路径逃逸、pubspec path 依赖都算。
+  4. 应用层（`apps/*/lib`）不得自定义主题：主题风格与开关只能通过
+     `ThemeOptions` 声明，禁止构造/改写主题 tokens、自造 ColorScheme/ThemeData、
+     禁止主题风格为空或自造风格、禁止绕过底座主题入口直接拼 ThemeData。
+     只拦「定义主题」，不拦 `Theme.of(context)` / `KitTheme.of(context)` 读取与
+     用 tokens 公开字段做布局。例外按文件逐条登记在
+     `scripts/checks/theme-guard-whitelist.tsv` 并写明理由（默认无白名单）。
 
 为什么放在 scripts/checks/：`ci.sh verify` 会自动执行这里的每个 `.sh`，
 不用改 ci.sh 或 `.github/workflows/`；`kit/test/architecture/layer_guard_test.dart`
@@ -88,6 +94,154 @@ EXEMPTIONS: list[dict[str, str | re.Pattern[str]]] = [
 
 DIRECTIVE_RE = re.compile(r"(?m)^[ \t]*(?:import|export|part(?:\s+of)?)\s+([^;]*);")
 STRING_RE = re.compile(r"'([^'\\]*(?:\\.[^'\\]*)*)'|\"([^\"\\]*(?:\\.[^\"\\]*)*)\"")
+
+# ── 主题门禁（规则 4）──────────────────────────────────────────────
+# 下游只能用底座主题：入口声明 `ThemeOptions(themeStyles: {...})` 选风格/开关，
+# 经 KitApp / KitAppShell / AppTheme 等底座入口落地。这里只拦「定义主题」，
+# 不拦读取（Theme.of / KitTheme.of / tokens.xxx 字段布局）。
+# 规则 id 同时是白名单里的规则名，改 id 要同步 docs/LAYER-GUARD.md。
+THEME_RULE_PATTERNS: list[tuple[str, str, re.Pattern[str]]] = [
+    (
+        "theme-custom-tokens",
+        "自定义主题 tokens（ThemeTokens 构造）",
+        re.compile(r"(?<![A-Za-z0-9_])ThemeTokens\s*\("),
+    ),
+    (
+        "theme-custom-tokens",
+        "自定义主题 tokens（themeTokens 工厂）",
+        re.compile(r"(?<![A-Za-z0-9_])themeTokens\s*\("),
+    ),
+    (
+        "theme-custom-tokens",
+        "自定义 ColorScheme 色板",
+        re.compile(
+            r"(?<![A-Za-z0-9_])ColorScheme\s*(?:\.\s*(?:fromSeed|fromImageProvider|fromSwatch|fromHct|fromARGB|light|dark)\s*)?\("
+        ),
+    ),
+    (
+        "theme-custom-tokens",
+        "自定义 ExtendedColors 语义色",
+        re.compile(r"(?<![A-Za-z0-9_])ExtendedColors\s*\("),
+    ),
+    (
+        "theme-custom-tokens",
+        "自定义 ColorSchemeExtras",
+        re.compile(r"(?<![A-Za-z0-9_])ColorSchemeExtras\s*\("),
+    ),
+    (
+        "theme-custom-tokens",
+        "自定义 KitShapes 圆角桶",
+        re.compile(r"(?<![A-Za-z0-9_])KitShapes\s*\("),
+    ),
+    (
+        "theme-custom-tokens",
+        "继承/实现 ThemeTokens 自造主题类",
+        re.compile(r"\b(?:extends|implements|with)\s+ThemeTokens\b"),
+    ),
+    (
+        "theme-bypass",
+        "绕过底座主题入口直接构造 ThemeData",
+        re.compile(r"(?<![A-Za-z0-9_])ThemeData\s*(?:\.\s*(?:from|light|dark|localize)\s*)?\("),
+    ),
+    (
+        "theme-bypass",
+        "绕过 ThemeOptions 直接拼主题（kitThemeData）",
+        re.compile(r"(?<![A-Za-z0-9_])kitThemeData\s*\("),
+    ),
+    (
+        "theme-bypass",
+        "绕过 ThemeOptions 直接取 tokens（tokensFor / 预设 tokens 函数）",
+        re.compile(
+            r"(?<![A-Za-z0-9_])(?:tokensFor|swissThemeTokens|eInkThemeTokens|ios26ThemeTokens)\s*\("
+        ),
+    ),
+    (
+        "theme-bypass",
+        "在应用层用 Theme.of(context).copyWith 覆盖主题",
+        re.compile(r"Theme\s*\.\s*of\s*\([^)\n]*\)\s*\.\s*copyWith\s*\("),
+    ),
+    (
+        "theme-style",
+        "主题风格为空（themeStyle: null）",
+        re.compile(r"\bthemeStyle\s*:\s*null\b"),
+    ),
+    (
+        "theme-style",
+        "自造主题风格声明",
+        re.compile(r"\b(?:enum|class|mixin)\s+\w*ThemeStyle\w*\b"),
+    ),
+    (
+        "theme-style",
+        "主题风格集合为空（themeStyles 至少保留一种底座风格）",
+        re.compile(r"\bthemeStyles\s*:\s*(?:const\s+)?(?:<\s*ThemeStyle\s*>\s*)?\{\s*\}"),
+    ),
+]
+
+THEME_WHITELIST_FILE = "scripts/checks/theme-guard-whitelist.tsv"
+
+
+def load_theme_whitelist(
+    root: Path, problems: list[str]
+) -> dict[str, tuple[set[str], str]]:
+    """读 `路径<TAB>规则id(逗号分隔或 *)<TAB>理由` 的白名单；缺理由算违规。"""
+    path = root / THEME_WHITELIST_FILE
+    entries: dict[str, tuple[set[str], str]] = {}
+    if not path.is_file():
+        return entries
+    known_rules = {rule for rule, _, _ in THEME_RULE_PATTERNS}
+    for line_no, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = raw.rstrip("\n").split("\t")
+        if len(parts) < 3 or not parts[0].strip() or not parts[1].strip() or not parts[2].strip():
+            problems.append(
+                f"{THEME_WHITELIST_FILE}:{line_no} 白名单格式应为：路径<TAB>规则id<TAB>理由（理由必填）"
+            )
+            continue
+        rel = parts[0].strip()
+        rules_raw = parts[1].strip()
+        reason = parts[2].strip()
+        rules = set(known_rules) if rules_raw == "*" else {
+            r.strip() for r in rules_raw.split(",") if r.strip()
+        }
+        unknown = sorted(rules - known_rules)
+        if unknown:
+            problems.append(
+                f"{THEME_WHITELIST_FILE}:{line_no} 未知规则 id：{', '.join(unknown)}"
+            )
+            continue
+        entries[rel] = (rules, reason)
+    return entries
+
+
+def check_app_themes(root: Path, problems: list[str]) -> tuple[int, int]:
+    """规则 4：apps/*/lib 不得自定义主题。返回 (扫描文件数, 白名单命中文件数)。"""
+    apps = root / "apps"
+    scanned = 0
+    used = 0
+    if not apps.is_dir():
+        return scanned, used
+    whitelist = load_theme_whitelist(root, problems)
+    for app_dir in sorted(p for p in apps.iterdir() if p.is_dir()):
+        for dart in dart_files_under(app_dir / "lib"):
+            scanned += 1
+            rel = dart.relative_to(root).as_posix()
+            allowed_rules, _reason = whitelist.get(rel, (set(), ""))
+            if allowed_rules:
+                used += 1
+            code = strip_dart_comments(dart.read_text(encoding="utf-8"))
+            for line_no, line in enumerate(code.splitlines(), 1):
+                for rule, label, pattern in THEME_RULE_PATTERNS:
+                    if rule in allowed_rules:
+                        continue
+                    if not pattern.search(line):
+                        continue
+                    problems.append(
+                        f"{rel}:{line_no} [{rule}] {label}：{line.strip()[:80]}"
+                        f"（下游只能通过 ThemeOptions 选用底座主题；见 docs/THEME_OPTIONS.md）"
+                    )
+    return scanned, used
 
 
 def strip_dart_comments(text: str) -> str:
@@ -326,6 +480,7 @@ def main(argv: list[str] | None = None) -> int:
     app_files = check_app_imports(root, problems)
     base_files, used = check_base_words(root, problems)
     reverse_files = check_base_reverse_deps(root, problems)
+    theme_files, theme_whitelisted = check_app_themes(root, problems)
 
     if problems:
         print(f"  分工门禁失败（{len(problems)} 处）：")
@@ -337,8 +492,10 @@ def main(argv: list[str] | None = None) -> int:
     print(
         f"  · 分工门禁通过：应用层 {app_files} 个文件只用公开入口；"
         f"底座 {base_files} 个源码文件无业务词；"
-        f"底座 {reverse_files} 个文件与 pubspec 无反向依赖"
-        + (f"（豁免 {len(used)} 处，见 docs/LAYER-GUARD.md）" if used else "")
+        f"底座 {reverse_files} 个文件与 pubspec 无反向依赖；"
+        f"应用层 {theme_files} 个 lib 文件无自定义主题"
+        + (f"（白名单 {theme_whitelisted} 个文件，见 {THEME_WHITELIST_FILE}）" if theme_whitelisted else "")
+        + (f"（词表豁免 {len(used)} 处，见 docs/LAYER-GUARD.md）" if used else "")
     )
     return 0
 

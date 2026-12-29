@@ -6,6 +6,10 @@
 ## [未发布]
 
 ### 新增（向后兼容）
+- **主题门禁（`layer_guard` 规则 4）：下游只能用底座主题，不准自定义主题**（2026-12-29，用户硬规则）：
+  - `scripts/checks/layer_guard.py` 新增 `check_app_themes`，扫 `apps/*/lib`：拦截 `theme-custom-tokens`（`ThemeTokens(` / `themeTokens(` / 自造 `ColorScheme`·`ExtendedColors`·`ColorSchemeExtras`·`KitShapes` / 继承 `ThemeTokens`）、`theme-bypass`（直接 `ThemeData(` / `kitThemeData(` / `tokensFor(` / `*ThemeTokens(` / `Theme.of(context).copyWith(`）、`theme-style`（`themeStyle: null`、空 `themeStyles: {}`、自造 `ThemeStyle`）。`Theme.of(context)` / `KitTheme.of(context)` 读取与 tokens 公开字段布局不算违规。
+  - 接入 `ci.sh verify`（`scripts/checks/layer_guard.sh` 自动发现）与常规测试（`kit/test/architecture/layer_guard_test.dart`）。
+  - 例外逐文件登记 `scripts/checks/theme-guard-whitelist.tsv`（路径/规则 id/理由，默认无白名单）；底座 demo 仅 `theme-bypass` 白名单 `apps/demo/lib/theme/ios26_app_shell.dart`、`ios26_theme.dart`（多主题演示，仅转调底座预设）。规则与例外流程同步 `CLAUDE.md`、`docs/THEME_OPTIONS.md`、`docs/LAYER-GUARD.md`、`rules/CLAUDE.template.md`、`rules/KIT-NOTES.md`、`README.md`。
 - **设置行右侧值 `AppSettingsRow.value` 与 `Header.glassBackdrop`**（2026-12-29，纯新增可选参数，不破坏现有调用）：
   - `AppSettingsRow.value`：新版 iOS 系统设置单行结构——标题 + 右侧同行灰色状态值 + chevron；`subtitle` 仍保留，仅在确有说明必要（如无障碍说明）时使用。demo 设置页各状态行（主题风格/深浅模式/界面语言/导出备份）已改用它，主设置页行高统一到单行 52pt。
   - `Header.glassBackdrop`：iOS 26 滚动后内联标题态的功能层导航玻璃底衬（状态栏 + 56pt 栏高轻度模糊 + 底雾渐隐，降低透明度/关玻璃时退回不透明底色）；SettingsScreen / ThemeOptionsPage / 示例页 / 目录页 / 模板页已接入，修复内联标题与滚动内容重叠。
