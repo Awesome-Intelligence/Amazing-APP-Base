@@ -6,6 +6,12 @@
 ## [未发布]
 
 ### 新增（向后兼容）
+- **iOS 26 双配色：正常彩色版 + 简约黑白版（2026-12-29）**：
+  - `ThemeOptions` 新增 `iosPalette: IosPalette.system | mono`（默认 `system`，现有 app 零感知；下游入口声明一行即可切换）。不新增 `ThemeStyle`、不复制组件：几何 / 圆角 / 玻璃 / 动效 / 排版全部共用，差异只在颜色 token 层。
+  - `kit/lib/src/theme/ios26_palette.dart` 新增 `IosPalette`、`Ios26Chrome`（设置砖/符号、开关、角标、状态色、壁纸色调等 iOS 专属镀铬色）与 mono 四态色板（ColorScheme / Extras / ExtendedColors / 标签色）；`ios26ThemeTokens` / `tokensFor` / `KitAppShell` / `KitApp` / `AppTheme` / `KitAppShell`(demo) 全链路透传 palette。
+  - mono 设计：黑砖白符号（深色反转白砖黑符号）、黑开关（深色白轨黑钮）、黑主按钮、灰阶标签/角标/壁纸；**最小语义**——危险/错误保留系统红，成功/警告转灰阶，靠图标 + 文案 + 读屏标签区分（HIG Color）。
+  - 组件零调色板分支：`AppSettingsIcon` / `ToggleRow` / `AppNotice` / `ActionToast` / `Ios26AlertButtonBar` / 菜单 / `AppBottomNavigation` 角标 / `LiquidGlassBackdrop` 壁纸 / 输入填充全部改读 `tokens.ios26Chrome` 或既有 token 槽；`kit/test/theme/ios26_palette_test.dart` 新增对比度、复用、默认兼容与守卫测试（扫组件禁止 `IosPalette`/`iosPalette`/`Ios26Colors`）。
+  - demo 主题选项页新增「简约黑白 iOS 配色」开关实时预览；`docs/THEME_OPTIONS.md` 补 `iosPalette` 开关与双配色差异表。
 - **DayGet V1 回流优化批（2026-12-29）**：
   - **kit-agent 对话历史**：`AgentSession.send(input, {history})` 新增可选 `history`（`AgentTurn.user/assistant`，纯文本轮次）；本地 `DartAgentRuntime` / `FakeAgentRuntime` 同一 session 自动累积已完成轮次，网关在无 `sessionId`（新会话 / 重启恢复）时随请求发送 `history`（backend `invokeSkill` 接受并格式化进 prompt）；旧调用 `send(input)` 不变。新增 `agent_history.dart`（`AgentTurn` / `chatHistoryTurns(ChatLog 消息)` / `normalizeAgentHistory`：过滤 System/Error、去掉开头孤立助手、合并相邻同角色）；demo 与 chat-demo 发消息前把 `ChatLog.completedMessages` 转历史传入，重启后也能续上下文。
   - **AI 接入胶水进 kit-agent**：demo 原先自带的同意持久化与可用性控制器抽为公开 `AiConsentStore` / `AiConsentController` / `AiAvailabilityController`（`kit-agent/lib/src/ai_controllers.dart`，纯 Dart、无 Flutter 依赖，存储用 `read`/`write` 回调注入，形状同 kit `StorageBackend`；`addListener`/`removeListener` 与 ChangeNotifier 同形）。demo 删除 `apps/demo/lib/ai/` 重复实现，改为直接用底座控制器（落盘键 `aiConsentGiven` / `aiDisabled` 不变）。

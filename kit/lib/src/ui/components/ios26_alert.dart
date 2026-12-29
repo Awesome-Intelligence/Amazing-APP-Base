@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../theme/ios26_colors.dart';
 import '../../theme/kit_theme.dart';
 
 /// iOS 26 弹窗底部按钮组（按 HIG `alert-ios` / `buttons-roles-alert` 官方样式）：
@@ -25,16 +24,9 @@ class Ios26AlertButtonBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
-    final hc = ios26HighContrastOf(context);
-    // 破坏性文字与中性胶囊均按四态解析（浅/深 × 默认/增强对比度），≥4.5:1。
-    final red = Ios26Colors.destructiveText(
-      isDark: tokens.isDark,
-      highContrast: hc,
-    );
-    final neutralCapsuleColor = Ios26Colors.neutralCapsule(
-      isDark: tokens.isDark,
-      highContrast: hc,
-    );
+    // 破坏性文字与中性胶囊由 token 层按四态解析（浅/深 × 默认/增强对比度），≥4.5:1。
+    final red = tokens.ios26Chrome.statusError;
+    final neutralCapsuleColor = tokens.ios26Chrome.neutralCapsule;
     final labelStyle = tokens.textTheme.bodyLarge?.copyWith(
       fontSize: 16,
       fontWeight: accessibleFontWeight(context, FontWeight.w500),

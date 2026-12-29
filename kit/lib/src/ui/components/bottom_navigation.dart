@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../settings/theme_enums.dart';
-import '../../theme/ios26_colors.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import '../../theme/motion.dart';
@@ -166,14 +165,8 @@ class AppBottomNavigation extends StatelessWidget {
     Widget content = glyph;
     if (item.badgeCount != null && item.badgeCount! > 0) {
       content = Badge(
-        backgroundColor: Ios26Colors.badgeRed(
-          isDark: tokens.isDark,
-          highContrast: ios26HighContrastOf(context),
-        ),
-        textColor: Ios26Colors.badgeForeground(
-          isDark: tokens.isDark,
-          highContrast: ios26HighContrastOf(context),
-        ),
+        backgroundColor: tokens.ios26Chrome.badgeBackground,
+        textColor: tokens.ios26Chrome.badgeForeground,
         label: Text(item.badgeCount! > 99 ? '99+' : '${item.badgeCount}'),
         child: content,
       );
@@ -447,7 +440,6 @@ class _TabButtonState extends State<_TabButton> {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final scheme = tokens.colorScheme;
-    final isDark = tokens.isDark;
     final item = widget.item;
     // 单色铬层：选中态用墨色 + 玻璃选中泡 + 实心符号区分，不再渲染系统蓝
     // （颜色只留给屏幕主操作）。
@@ -463,14 +455,8 @@ class _TabButtonState extends State<_TabButton> {
     );
     if (item.badgeCount != null && item.badgeCount! > 0) {
       glyph = Badge(
-        backgroundColor: Ios26Colors.badgeRed(
-          isDark: isDark,
-          highContrast: ios26HighContrastOf(context),
-        ),
-        textColor: Ios26Colors.badgeForeground(
-          isDark: isDark,
-          highContrast: ios26HighContrastOf(context),
-        ),
+        backgroundColor: tokens.ios26Chrome.badgeBackground,
+        textColor: tokens.ios26Chrome.badgeForeground,
         label: Text(item.badgeCount! > 99 ? '99+' : '${item.badgeCount}'),
         child: glyph,
       );

@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
 import '../../settings/theme_enums.dart';
-import '../../theme/ios26_colors.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 
@@ -547,9 +546,7 @@ class KitCheckbox extends StatelessWidget {
             ? WidgetStatePropertyAll(
                 isChecked
                     ? (checkedColor ?? scheme.primary)
-                    : (tokens.isDark
-                          ? Ios26Colors.fillDark
-                          : const Color(0xFFE5E5EA)),
+                    : tokens.ios26Chrome.uncheckedFill,
               )
             : null,
       ),

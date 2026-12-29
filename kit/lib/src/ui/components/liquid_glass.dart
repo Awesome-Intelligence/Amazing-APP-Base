@@ -670,26 +670,15 @@ class _Ios26Wallpaper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = KitTheme.of(context).isDark;
+    // 壁纸色调由 token 组装处按色板解析（system 微冷流光 / mono 灰阶）。
+    final colors = KitTheme.of(context).ios26Chrome.wallpaperColors;
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           stops: const [0.0, 0.20, 0.72, 1.0],
-          colors: isDark
-              ? const [
-                  Color(0xFF0A101D),
-                  Color(0xFF05070D),
-                  Color(0xFF03050A),
-                  Color(0xFF0A1220),
-                ]
-              : const [
-                  Color(0xFFF3F5FC),
-                  Color(0xFFF2F2F7),
-                  Color(0xFFF2F2F7),
-                  Color(0xFFEEF3FB),
-                ],
+          colors: colors,
         ),
       ),
     );

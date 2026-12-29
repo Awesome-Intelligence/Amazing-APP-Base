@@ -165,6 +165,22 @@ class _ThemeOptionsPageState extends State<ThemeOptionsPage> {
               ),
           ],
         ),
+        ui.SettingsSectionHeader(title: strings.themeOptionsIosPaletteSection),
+        ui.SettingsCard(
+          children: [
+            ui.ToggleRow(
+              icon: Icons.contrast,
+              title: strings.themeOptionsIosPaletteTitle,
+              subtitle: strings.themeOptionsIosPaletteDesc,
+              isChecked: options.iosPalette == ui.IosPalette.mono,
+              onCheckedChange: (v) => set(
+                options.copyWith(
+                  iosPalette: v ? ui.IosPalette.mono : ui.IosPalette.system,
+                ),
+              ),
+            ),
+          ],
+        ),
         ui.SettingsSectionHeader(title: strings.themeOptionsMaterialsSection),
         ui.SettingsCard(
           children: [

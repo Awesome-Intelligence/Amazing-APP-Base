@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../settings/theme_enums.dart';
-import '../../theme/ios26_colors.dart';
 import '../../theme/kit_theme.dart';
 import '../../theme/motion.dart';
 import 'liquid_glass.dart';
@@ -44,10 +43,7 @@ Widget kitDialogShell(BuildContext context, Widget child) {
               blurSigma: 40,
               // HIG Dark Mode：弹窗/表单使用「提升色」（比基础背景更亮）以表达层级；
               // 增强对比度换更高区分度的表面并收敛透明度。
-              tint: Ios26Colors.elevatedSurface(
-                isDark: tokens.isDark,
-                highContrast: ios26HighContrastOf(context),
-              ),
+              tint: tokens.ios26Chrome.elevatedSurface,
               tintOpacity: ios26HighContrastOf(context)
                   ? 0.96
                   : (tokens.isDark ? 0.84 : 0.86),

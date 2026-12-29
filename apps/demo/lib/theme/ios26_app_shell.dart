@@ -57,6 +57,7 @@ class Ios26AppShell extends StatelessWidget {
       isDark,
       highContrast: highContrast,
       boldText: boldText,
+      iosPalette: themeOptions.iosPalette,
     ),
   );
 
@@ -128,14 +129,22 @@ class Ios26AppShell extends StatelessWidget {
       highContrastTheme: style == ThemeStyle.ios26
           ? kitThemeData(
               themeOptions.applyToTokens(
-                ios26ThemeTokens(false, highContrast: true),
+                ios26ThemeTokens(
+                  false,
+                  highContrast: true,
+                  iosPalette: themeOptions.iosPalette,
+                ),
               ),
             ).copyWith(scaffoldBackgroundColor: Colors.transparent)
           : null,
       highContrastDarkTheme: style == ThemeStyle.ios26
           ? kitThemeData(
               themeOptions.applyToTokens(
-                ios26ThemeTokens(true, highContrast: true),
+                ios26ThemeTokens(
+                  true,
+                  highContrast: true,
+                  iosPalette: themeOptions.iosPalette,
+                ),
               ),
             ).copyWith(scaffoldBackgroundColor: Colors.transparent)
           : null,

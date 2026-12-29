@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../settings/theme_enums.dart';
-import '../../theme/ios26_colors.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import '../../theme/motion.dart';
@@ -138,20 +137,13 @@ class _Ios26SwitchVisualState extends State<_Ios26SwitchVisual> {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
-    final hc = ios26HighContrastOf(context);
+    final chrome = tokens.ios26Chrome;
     final trackColor = widget.isChecked
-        ? (hc
-              ? Ios26Colors.successAccent(
-                  isDark: tokens.isDark,
-                  highContrast: true,
-                )
-              : (tokens.isDark
-                    ? Ios26Colors.greenDark
-                    : Ios26Colors.greenLight))
-        : Ios26Colors.switchTrackOffColor(
-            isDark: tokens.isDark,
-            highContrast: hc,
-          );
+        ? chrome.switchTrackOn
+        : chrome.switchTrackOff;
+    final thumbColor = widget.isChecked
+        ? chrome.switchThumbOn
+        : chrome.switchThumbOff;
     final duration = ios26MotionDuration(
       context,
       Ios26Motion.standard,
@@ -191,12 +183,12 @@ class _Ios26SwitchVisualState extends State<_Ios26SwitchVisual> {
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: [
-                        Colors.white.withValues(alpha: 0.96),
-                        Colors.white.withValues(alpha: 0.72),
+                        thumbColor.withValues(alpha: 0.96),
+                        thumbColor.withValues(alpha: 0.72),
                       ],
                     ),
                     border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.65),
+                      color: thumbColor.withValues(alpha: 0.65),
                       width: 0.75,
                     ),
                     boxShadow: [
@@ -209,7 +201,7 @@ class _Ios26SwitchVisualState extends State<_Ios26SwitchVisual> {
                   )
                 : BoxDecoration(
                     borderRadius: BorderRadius.circular(12.5),
-                    color: Colors.white,
+                    color: thumbColor,
                     // 参考图关闭态投影极轻：一层很淡的接触投影。
                     boxShadow: [
                       BoxShadow(

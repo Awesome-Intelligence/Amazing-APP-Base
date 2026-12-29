@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
 import '../../settings/theme_enums.dart';
-import '../../theme/ios26_colors.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 
@@ -62,7 +61,7 @@ class SelectDropdown<T> extends StatelessWidget {
       );
       final field = Container(
         decoration: BoxDecoration(
-          color: tokens.isDark ? Ios26Colors.fillDark : Ios26Colors.fillLight,
+          color: tokens.extras.surfaceVariant,
           borderRadius: iosRadius,
         ),
         child: ConstrainedBox(

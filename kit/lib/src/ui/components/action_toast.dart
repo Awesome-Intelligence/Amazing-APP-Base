@@ -7,7 +7,6 @@ import '../../action/undo_registry.dart';
 import '../../i18n/kit_strings.dart';
 import '../../i18n/kit_strings_extra.dart';
 import '../../settings/theme_enums.dart';
-import '../../theme/ios26_colors.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import '../../theme/motion.dart';
@@ -193,20 +192,11 @@ class ActionToast extends StatelessWidget {
     final tokens = KitTheme.of(context);
     final strings = KitStringsScope.of(context);
     if (tokens.themeStyle == ThemeStyle.ios26) {
-      final hc = ios26HighContrastOf(context);
+      final chrome = tokens.ios26Chrome;
       final accent = switch (payload.severity) {
-        NoticeSeverity.success => Ios26Colors.successAccent(
-          isDark: tokens.isDark,
-          highContrast: hc,
-        ),
-        NoticeSeverity.error => Ios26Colors.destructiveText(
-          isDark: tokens.isDark,
-          highContrast: hc,
-        ),
-        NoticeSeverity.warning => Ios26Colors.warningAccent(
-          isDark: tokens.isDark,
-          highContrast: hc,
-        ),
+        NoticeSeverity.success => chrome.statusSuccess,
+        NoticeSeverity.error => chrome.statusError,
+        NoticeSeverity.warning => chrome.statusWarning,
         NoticeSeverity.info => themedAccentTextColor(context),
       };
       return Semantics(

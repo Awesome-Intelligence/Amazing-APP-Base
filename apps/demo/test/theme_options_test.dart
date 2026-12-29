@@ -3,7 +3,7 @@ import 'package:demo/settings/theme_options_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kit/kit.dart' show AppLanguage, AppSettings, ThemeStyle;
 import 'package:kit/kit_ui.dart'
-    show AppSettingsRow, BrandFooter, KitTheme, ThemeOptions;
+    show AppSettingsRow, BrandFooter, IosPalette, KitTheme, ThemeOptions;
 import 'package:material_ui/material_ui.dart';
 
 import 'support.dart';
@@ -84,6 +84,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(store.themeOptions.brandFooter, isFalse);
     expect(find.byType(BrandFooter), findsNothing);
+  });
+
+  testWidgets('主题选项页可切换简约黑白 iOS 配色并即时生效', (tester) async {
+    tester.view.physicalSize = const Size(402, 874);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final store = await pumpDemoApp(
+      tester,
+      settings: iosSettings,
+      initialLocation: '/settings/theme-options',
+    );
+    expect(store.themeOptions.iosPalette, IosPalette.system);
+
+    await scrollTo(tester, find.text('简约黑白 iOS 配色'));
+    await tester.tap(find.text('简约黑白 iOS 配色'));
+    await tester.pumpAndSettle();
+    expect(store.themeOptions.iosPalette, IosPalette.mono);
+    final pageContext = tester.element(find.byType(ThemeOptionsPage));
+    expect(KitTheme.of(pageContext).colorScheme.primary, const Color(0xFF000000));
   });
 
   testWidgets('入口声明 brandFooter: false 时设置页不显示 BrandFooter', (tester) async {

@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart' show ColorScheme, Colors;
 
 import '../settings/theme_enums.dart' show ThemeStyle;
-import 'ios26_colors.dart' show Ios26Colors;
 import 'kit_shapes.dart';
 import 'theme_options.dart';
 import 'theme_tokens.dart';
@@ -240,14 +239,7 @@ Color themedAccentTextColor(BuildContext context, {bool smallText = true}) {
     return tokens.colorScheme.primary;
   }
   if (tokens.themeStyle != ThemeStyle.ios26) return tokens.colorScheme.primary;
-  if (ios26HighContrastOf(context)) {
-    return Ios26Colors.selectedBlue(
-      isDark: tokens.isDark,
-      highContrast: true,
-    );
-  }
-  if (!tokens.isDark && smallText) return Ios26Colors.blueTextLight;
-  return tokens.colorScheme.primary;
+  return tokens.ios26Chrome.accentTextColor(smallText: smallText);
 }
 
 /// 描边宽度（保留入口，当前各风格统一用调用方给定的宽度）。

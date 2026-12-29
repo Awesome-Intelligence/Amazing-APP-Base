@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart'
 import 'package:material_ui/material_ui.dart' show Color, Colors;
 
 import '../settings/theme_enums.dart' show AppearanceMode, ThemeStyle;
+import 'ios26_palette.dart' show IosPalette;
 import 'kit_shapes.dart';
 import 'theme_tokens.dart';
 
@@ -45,6 +46,7 @@ class ThemeOptions {
     this.fontScaling = true,
     this.animations = true,
     this.sfSymbols = true,
+    this.iosPalette = IosPalette.system,
   });
 
   /// 允许出现的主题风格；默认三套预置风格全开。
@@ -127,6 +129,13 @@ class ThemeOptions {
   /// 变体规则（Swiss sharp / E-Ink outlined）不受影响，Android 不退步。
   final bool sfSymbols;
 
+  /// iOS 26 风格使用的配色方案：`system`（默认，系统彩色）或 `mono`（简约黑白）。
+  ///
+  /// 一个风格两套色板：几何 / 圆角 / 玻璃 / 动效 / 排版完全共用，只有颜色 token
+  /// （强调色、图标砖、开关、主按钮、选中态、标签/徽章、进度条、壁纸色调）不同；
+  /// 其它风格忽略此开关。默认 system，现有 app 零感知。
+  final IosPalette iosPalette;
+
   static const Object _unset = Object();
 
   ThemeOptions copyWith({
@@ -142,6 +151,7 @@ class ThemeOptions {
     bool? fontScaling,
     bool? animations,
     bool? sfSymbols,
+    IosPalette? iosPalette,
   }) => ThemeOptions(
     themeStyles: themeStyles ?? this.themeStyles,
     glassEffects: glassEffects ?? this.glassEffects,
@@ -159,6 +169,7 @@ class ThemeOptions {
     fontScaling: fontScaling ?? this.fontScaling,
     animations: animations ?? this.animations,
     sfSymbols: sfSymbols ?? this.sfSymbols,
+    iosPalette: iosPalette ?? this.iosPalette,
   );
 
   /// 把请求的风格收窄到 [themeStyles] 允许的范围；被关掉就回退第一个启用的。
@@ -187,13 +198,27 @@ class ThemeOptions {
   ///
   /// 两个开关都没触发时原样返回同一实例，保证默认配置零开销且视觉不变。
   ThemeTokens applyToTokens(ThemeTokens tokens) {
-    final accent = effectiveAccentColor(isDark: tokens.isDark);
+    // 色板只在 token 组装处解析：传进来的 iOS 26 tokens 若色板与开关不一致
+    // （调用方忘了把 iosPalette 传给 tokensFor），在这里按开关重解析，
+    // 保证 ThemeOptions 是唯一真相源。
+    final base =
+        tokens.themeStyle == ThemeStyle.ios26 &&
+            tokens.ios26Chrome.palette != iosPalette
+        ? tokensFor(
+            ThemeStyle.ios26,
+            tokens.isDark,
+            highContrast: tokens.highContrast,
+            boldText: tokens.boldText,
+            iosPalette: iosPalette,
+          )
+        : tokens;
+    final accent = effectiveAccentColor(isDark: base.isDark);
     final square = !roundedCorners;
-    if (accent == null && !square) return tokens;
+    if (accent == null && !square) return base;
 
     final scheme = accent == null
-        ? tokens.colorScheme
-        : tokens.colorScheme.copyWith(
+        ? base.colorScheme
+        : base.colorScheme.copyWith(
             primary: accent,
             onPrimary: accent.computeLuminance() > 0.179
                 ? Colors.black
@@ -201,17 +226,18 @@ class ThemeOptions {
           );
     return ThemeTokens(
       colorScheme: scheme,
-      extras: tokens.extras,
-      extendedColors: tokens.extendedColors,
-      textTheme: tokens.textTheme,
-      shapes: square ? KitShapes.square : tokens.shapes,
-      isDark: tokens.isDark,
-      themeStyle: tokens.themeStyle,
-      cornerStyle: square ? CornerStyle.square : tokens.cornerStyle,
-      spacing: tokens.spacing,
-      tagColors: tokens.tagColors,
-      highContrast: tokens.highContrast,
-      boldText: tokens.boldText,
+      extras: base.extras,
+      extendedColors: base.extendedColors,
+      textTheme: base.textTheme,
+      shapes: square ? KitShapes.square : base.shapes,
+      isDark: base.isDark,
+      themeStyle: base.themeStyle,
+      cornerStyle: square ? CornerStyle.square : base.cornerStyle,
+      spacing: base.spacing,
+      tagColors: base.tagColors,
+      highContrast: base.highContrast,
+      boldText: base.boldText,
+      ios26Chrome: base.ios26Chrome,
     );
   }
 
@@ -244,7 +270,8 @@ class ThemeOptions {
       other.roundedCorners == roundedCorners &&
       other.fontScaling == fontScaling &&
       other.animations == animations &&
-      other.sfSymbols == sfSymbols;
+      other.sfSymbols == sfSymbols &&
+      other.iosPalette == iosPalette;
 
   @override
   int get hashCode => Object.hash(
@@ -260,6 +287,7 @@ class ThemeOptions {
     fontScaling,
     animations,
     sfSymbols,
+    iosPalette,
   );
 }
 

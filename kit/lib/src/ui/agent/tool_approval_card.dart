@@ -4,7 +4,6 @@ import '../components/buttons.dart';
 import '../components/feedback.dart';
 import '../../i18n/kit_strings.dart';
 import '../../settings/theme_enums.dart';
-import '../../theme/ios26_colors.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 
@@ -52,9 +51,7 @@ class ToolApprovalCard extends StatelessWidget {
     if (tokens.themeStyle == ThemeStyle.ios26) {
       // iOS 26 HIG：内容层不用大面积橙色 warningContainer 底，改用标准白卡 +
       // 语义色图标点缀 + 浅灰参数块；操作区主次分明且 Wrap 防窄屏溢出。
-      final warn = tokens.isDark
-          ? Ios26Colors.orangeDark
-          : const Color(0xFFB25000);
+      final warn = tokens.ios26Chrome.statusWarning;
       final onSurface = tokens.colorScheme.onSurface;
       return Container(
         width: double.infinity,

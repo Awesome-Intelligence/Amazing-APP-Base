@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
 import '../../settings/theme_enums.dart';
-import '../../theme/ios26_colors.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import '../../theme/motion.dart';
@@ -90,21 +89,12 @@ class AppNotice extends StatelessWidget {
     final scheme = tokens.colorScheme;
     if (tokens.themeStyle == ThemeStyle.ios26) {
       // iOS 26 轻提示：白色/磨砂胶囊 + 彩色 SF 符号图标 + 深色正文，不再用大面积深红深绿底。
-      final hc = ios26HighContrastOf(context);
+      final chrome = tokens.ios26Chrome;
+      // 状态色由 token 组装处按色板解析：system 彩符，mono 灰阶（错误保留红）。
       final accent = switch (severity) {
-        // 浅底图标对比至少 3:1（#34C759 在白底仅 ~2:1），走四态 Accessible 色。
-        NoticeSeverity.success => Ios26Colors.successAccent(
-          isDark: tokens.isDark,
-          highContrast: hc,
-        ),
-        NoticeSeverity.error => Ios26Colors.destructiveText(
-          isDark: tokens.isDark,
-          highContrast: hc,
-        ),
-        NoticeSeverity.warning => Ios26Colors.warningAccent(
-          isDark: tokens.isDark,
-          highContrast: hc,
-        ),
+        NoticeSeverity.success => chrome.statusSuccess,
+        NoticeSeverity.error => chrome.statusError,
+        NoticeSeverity.warning => chrome.statusWarning,
         NoticeSeverity.info => themedAccentTextColor(context, smallText: true),
       };
       if (floating) {

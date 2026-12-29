@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
 import '../../settings/theme_enums.dart';
-import '../../theme/ios26_colors.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import 'buttons.dart';
@@ -271,9 +270,7 @@ class _SelectDialogState extends State<SelectDialog> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Material(
-                color: tokens.isDark
-                    ? Ios26Colors.fillDark
-                    : tokens.extras.surfaceVariant,
+                color: tokens.extras.surfaceVariant,
                 borderRadius: tokens.shapes.small,
                 clipBehavior: Clip.antiAlias,
                 child: ConstrainedBox(

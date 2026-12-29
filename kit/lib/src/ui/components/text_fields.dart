@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../i18n/kit_strings.dart';
 import '../../i18n/kit_strings_extra.dart';
 import '../../settings/theme_enums.dart' show ThemeStyle;
-import '../../theme/ios26_colors.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import '../../theme/palettes.dart' show Swiss;
@@ -38,10 +37,10 @@ InputDecoration themedInputDecoration(
   final corner = textFieldCorner(context);
 
   if (tokens.themeStyle == ThemeStyle.ios26) {
-    // iOS 26 填充式输入框：三级灰填充 `rgba(118,118,128,0.12)`（与 Ios26Colors.fillLight 同源），
+    // iOS 26 填充式输入框：三级灰填充 `rgba(118,118,128,0.12)`（`tokens.extras.surfaceVariant`），
     // 常态无边框，圆角与 themedControlRadius 统一为 12（同心分组容器内缩圆角）；
     // label 放在框外上方小灰字（iOS 表单标题样式），不浮在框内压字。
-    final fill = tokens.isDark ? Ios26Colors.fillDark : Ios26Colors.fillLight;
+    final fill = tokens.extras.surfaceVariant;
     final iosCorner = corner;
     return InputDecoration(
       labelText: null,

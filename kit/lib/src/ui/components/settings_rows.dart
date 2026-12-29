@@ -9,7 +9,8 @@ import '../../theme/kit_theme.dart';
 ///
 /// 第一版是彩色砖 + 白符号（老版），第二批改成中性灰砖 + 白符号又减色过头；
 /// 用户参考图（新版系统设置）是**近黑砖 + 语义彩色符号**（橙色飞行模式、
-/// 蓝色 Wi‑Fi、绿色电池、灰色通用齿轮）。砖统一走 [Ios26Colors.settingsTileColor]，
+/// 蓝色 Wi‑Fi、绿色电池、灰色通用齿轮）。砖底与符号色由 token 组装处按色板
+/// 解析（`tokens.ios26Chrome`：system 近黑砖彩符 / mono 黑白反转），
 /// 符号按图标语义给系统色（克制：蓝/绿/橙/灰为主，其余中性灰）；
 /// 调用方显式传 [AppSettingsIcon.contentColor] 时仍按该色做语义强调（如破坏性红）。
 
@@ -137,7 +138,7 @@ Color _legibleOnTile(Color color, Color tile) {
 }
 
 /// 设置行图标：其余主题为裸 24 图标；iOS 26 为 27×27 近黑圆角方块 + 语义彩色 SF 图标
-/// （27pt 对齐 iOS 27 系统设置页实测图标砖尺寸；砖底见 [Ios26Colors.settingsTileColor]）。
+/// （27pt 对齐 iOS 27 系统设置页实测图标砖尺寸；砖底见 `tokens.ios26Chrome`）。
 class AppSettingsIcon extends StatelessWidget {
   const AppSettingsIcon({
     super.key,
@@ -152,17 +153,14 @@ class AppSettingsIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     if (tokens.themeStyle == ThemeStyle.ios26) {
-      final hc = ios26HighContrastOf(context);
-      final tileColor = Ios26Colors.settingsTileColor(isDark: tokens.isDark);
+      final chrome = tokens.ios26Chrome;
+      final tileColor = chrome.settingsTile;
       final explicit = contentColor;
       final useExplicit = explicit != tokens.colorScheme.onSurfaceVariant;
       final hue = settingsIconHue(icon);
       final symbolColor = useExplicit
           ? _legibleOnTile(explicit, tileColor)
-          : Ios26Colors.settingsSymbolColor(
-              hue ?? Ios26SystemHue.gray,
-              highContrast: hc,
-            );
+          : chrome.settingsSymbol(hue ?? Ios26SystemHue.gray);
       return Container(
         width: 27,
         height: 27,
@@ -317,9 +315,7 @@ class AppSettingsRow extends StatelessWidget {
                   themedIcon(context, Icons.chevron_right),
                   size: ios26 ? 16 : 24,
                   color: ios26
-                      ? (tokens.isDark
-                            ? Ios26Colors.gray2Dark
-                            : Ios26Colors.gray2Light)
+                      ? tokens.ios26Chrome.settingsChevron
                       : tokens.colorScheme.onSurfaceVariant,
                 ),
               ],

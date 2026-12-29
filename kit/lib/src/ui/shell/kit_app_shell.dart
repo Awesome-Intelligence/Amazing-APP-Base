@@ -109,9 +109,11 @@ class KitAppShell extends StatelessWidget {
     final router = routerConfig;
     final isIos26 = style == ThemeStyle.ios26;
     final lightTokens = options.applyToTokens(
-      tokens ?? tokensFor(style, false),
+      tokens ?? tokensFor(style, false, iosPalette: options.iosPalette),
     );
-    final darkTokens = options.applyToTokens(tokens ?? tokensFor(style, true));
+    final darkTokens = options.applyToTokens(
+      tokens ?? tokensFor(style, true, iosPalette: options.iosPalette),
+    );
 
     // 主题和文案的注入 —— 两条路径（MaterialApp / MaterialApp.router）共用。
     Widget inject(BuildContext context, Widget? child) {
@@ -128,6 +130,7 @@ class KitAppShell extends StatelessWidget {
               isDark,
               highContrast: highContrast,
               boldText: boldText,
+              iosPalette: options.iosPalette,
             ),
       );
       // system 语言要按「系统实际给的 locale」落，不能用 settings.language 猜。
@@ -166,14 +169,22 @@ class KitAppShell extends StatelessWidget {
     final hcLight = isIos26
         ? kitThemeData(
             options.applyToTokens(
-              ios26ThemeTokens(false, highContrast: true),
+              ios26ThemeTokens(
+                false,
+                highContrast: true,
+                iosPalette: options.iosPalette,
+              ),
             ),
           )
         : null;
     final hcDark = isIos26
         ? kitThemeData(
             options.applyToTokens(
-              ios26ThemeTokens(true, highContrast: true),
+              ios26ThemeTokens(
+                true,
+                highContrast: true,
+                iosPalette: options.iosPalette,
+              ),
             ),
           )
         : null;

@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../settings/theme_enums.dart' show ThemeStyle;
 import '../ui/components/liquid_glass.dart';
-import 'ios26_colors.dart';
 import 'kit_theme.dart' show KitTheme, LiquidGlassTintLevel;
 import 'theme_options.dart';
 import 'theme_tokens.dart';
@@ -71,6 +70,7 @@ class _Ios26SliderThumbShape extends SliderComponentShape {
 ThemeData kitThemeData(ThemeTokens tokens) {
   final scheme = tokens.colorScheme;
   final ios26 = tokens.themeStyle == ThemeStyle.ios26;
+  final chrome = tokens.ios26Chrome;
   final base = ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
@@ -137,19 +137,14 @@ ThemeData kitThemeData(ThemeTokens tokens) {
         ? SwitchThemeData(
             trackColor: WidgetStateProperty.resolveWith(
               (states) => states.contains(WidgetState.selected)
-                  ? (tokens.highContrast
-                        ? Ios26Colors.successAccent(
-                            isDark: tokens.isDark,
-                            highContrast: true,
-                          )
-                        : (tokens.isDark
-                              ? Ios26Colors.greenDark
-                              : Ios26Colors.greenLight))
-                  : (tokens.isDark
-                        ? Ios26Colors.fillDark
-                        : Ios26Colors.fillLight),
+                  ? chrome.switchTrackOn
+                  : chrome.switchTrackOff,
             ),
-            thumbColor: const WidgetStatePropertyAll(Colors.white),
+            thumbColor: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.selected)
+                  ? chrome.switchThumbOn
+                  : chrome.switchThumbOff,
+            ),
             trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
             trackOutlineWidth: const WidgetStatePropertyAll(0),
           )
@@ -157,9 +152,7 @@ ThemeData kitThemeData(ThemeTokens tokens) {
     sliderTheme: ios26
         ? base.sliderTheme.copyWith(
             activeTrackColor: scheme.primary,
-            inactiveTrackColor: tokens.isDark
-                ? Ios26Colors.fillDark
-                : Ios26Colors.fillLight,
+            inactiveTrackColor: tokens.extras.surfaceVariant,
             thumbColor: Colors.white,
             overlayColor: Colors.transparent,
             trackHeight: 10,
@@ -171,20 +164,13 @@ ThemeData kitThemeData(ThemeTokens tokens) {
         ? CheckboxThemeData(
             shape: const CircleBorder(),
             // 未选中复选框描边属非文本控件，需 ≥3:1（原 gray2Light 在白底仅 2.21:1）。
-            side: BorderSide(
-              color: Ios26Colors.adaptive(
-                Ios26SystemHue.gray2,
-                isDark: tokens.isDark,
-                highContrast: tokens.highContrast,
-              ),
-              width: 2,
-            ),
+            side: BorderSide(color: chrome.checkboxSide, width: 2),
             fillColor: WidgetStateProperty.resolveWith(
               (states) => states.contains(WidgetState.selected)
                   ? scheme.primary
                   : Colors.transparent,
             ),
-            checkColor: const WidgetStatePropertyAll(Colors.white),
+            checkColor: WidgetStatePropertyAll(scheme.onPrimary),
           )
         : base.checkboxTheme,
     menuButtonTheme: ios26
@@ -333,16 +319,12 @@ ThemeData kitThemeData(ThemeTokens tokens) {
         ? SnackBarThemeData(
             behavior: SnackBarBehavior.floating,
             // 深色模式使用「提升色」表面（HIG Dark Mode：base ↔ elevated）。
-            backgroundColor:
-                (tokens.isDark
-                        ? Ios26Colors.tertiaryGroupedBackgroundDark
-                        : Ios26Colors.gray6Dark)
-                    .withValues(alpha: 0.90),
+            backgroundColor: chrome.snackBarBackground.withValues(alpha: 0.90),
             contentTextStyle: tokens.textTheme.bodyMedium?.copyWith(
               color: Colors.white,
             ),
             // 深底上的动作文字用高亮蓝，≥6:1（系统蓝 #0A84FF 在 #2C2C2E 仅 3.82:1）。
-            actionTextColor: Ios26Colors.blueHighContrastDark,
+            actionTextColor: chrome.snackBarAction,
             shape: const StadiumBorder(),
             elevation: 8,
             insetPadding: const EdgeInsets.symmetric(
@@ -461,6 +443,7 @@ class AppTheme extends StatelessWidget {
                 dark,
                 highContrast: mq?.highContrast ?? false,
                 boldText: mq?.boldText ?? false,
+                iosPalette: options.iosPalette,
               )
             : themeTokens(
                 colorScheme: dark
@@ -520,6 +503,7 @@ class Ios26KitThemeScope extends StatelessWidget {
             tokens.isDark,
             highContrast: hc,
             boldText: bold,
+            iosPalette: themeOptions.iosPalette,
           )
         : tokens;
     final resolved = themeOptions.applyToTokens(base);
@@ -633,14 +617,22 @@ class KitApp extends StatelessWidget {
           final hcLight = isIos26
               ? kitThemeData(
                   options.applyToTokens(
-                    ios26ThemeTokens(false, highContrast: true),
+                    ios26ThemeTokens(
+                      false,
+                      highContrast: true,
+                      iosPalette: options.iosPalette,
+                    ),
                   ),
                 )
               : null;
           final hcDark = isIos26
               ? kitThemeData(
                   options.applyToTokens(
-                    ios26ThemeTokens(true, highContrast: true),
+                    ios26ThemeTokens(
+                      true,
+                      highContrast: true,
+                      iosPalette: options.iosPalette,
+                    ),
                   ),
                 )
               : null;

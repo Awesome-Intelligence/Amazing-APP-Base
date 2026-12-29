@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
 import '../../settings/theme_enums.dart';
-import '../../theme/ios26_colors.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import 'liquid_glass.dart';
@@ -174,10 +173,7 @@ class _MenuRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final ios26 = tokens.themeStyle == ThemeStyle.ios26;
-    final accentRed = Ios26Colors.destructiveText(
-      isDark: tokens.isDark,
-      highContrast: ios26HighContrastOf(context),
-    );
+    final accentRed = tokens.ios26Chrome.statusError;
     final fg = item.destructive
         ? accentRed
         : (ios26 && !item.enabled

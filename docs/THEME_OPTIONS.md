@@ -47,6 +47,7 @@ const myThemeOptions = ThemeOptions(
   darkMode: false,          // 只做浅色
   accentColor: Color(0xFF00695C),      // 浅色强调色（也是未配深色时的默认）
   // accentColorDark: Color(0xFF80CBC4), // 可选：深色强调色（HIG：自定义色给浅/深两套）
+  // iosPalette: IosPalette.mono,        // 可选：iOS 26 改简约黑白灰阶（默认 system 彩色）
 );
 
 // 带 AppSettings 的标准外壳
@@ -83,6 +84,29 @@ AppTheme(style: ThemeStyle.swiss, themeOptions: myThemeOptions, child: ...);
 | `fontScaling` | `bool`，默认 `true` | 应用外壳把 `MediaQuery.textScaler` 固定为 `TextScaler.noScaling`（随文字缩放的图标一起停住）。 | 双端一致（Dynamic Type / Android fontScale 都停） |
 | `animations` | `bool`，默认 `true` | `motionDisabled` 恒为真：时长归零、位移/缩放关闭，与用户设置 `AppSettings.reducedMotion` 是「或」关系。 | 双端一致 |
 | `sfSymbols` | `bool`，默认 `true` | iOS 26 下 `themedIcon` 返回调用方传入的 Material 图标原形；Swiss sharp / E-Ink outlined 规则不受影响。 | 仅影响 iOS 26 风格；Android 既有图标行为不变、不退步 |
+| `iosPalette` | `IosPalette`，默认 `system` | iOS 26 使用的配色方案：`system` 为系统彩色（系统蓝强调、近黑砖彩符、绿开关、红角标）；`mono` 为简约黑白灰阶（黑砖白符号、黑开关、黑主按钮、灰阶标签/壁纸），深色模式反转。只换颜色 token，几何/圆角/玻璃/动效/排版完全共用；其它风格忽略此开关。 | 双端一致（Android 选 iOS 26 风格同样生效） |
+
+## iOS 26 双配色：一个风格，两套色板
+
+`iosPalette: system | mono` 是最大复用约定：不新增 `ThemeStyle`、不复制组件，
+`ThemeTokens` 的几何 / 圆角 / 排版 / 间距 / 动效 / 玻璃全部共用，**差异只出现在颜色 token 层**。
+
+| 颜色槽 | `system`（默认） | `mono`（简约黑白） |
+|---|---|---|
+| 强调 / 主按钮 / 选中态 / 链接 | 系统蓝 `#007AFF`（深 `#0A84FF`，高对比另有加深/提亮） | 浅 `#000000` / 深 `#FFFFFF`（onPrimary 反转） |
+| 设置图标砖（底 + 符号） | 近黑砖 `#1C1C1E`（深 `#000000`）+ 语义彩色符号 | 浅色黑砖白符号 / 深色反转白砖黑符号 |
+| 开关开启态 | 系统绿（高对比用 successAccent） | 浅色黑轨 + 白钮 / 深色白轨 + 黑钮（关闭态仍系统灰轨道） |
+| 标签标签色板 | 六色语义标签（rose / sage / …） | 同一中性墨色（浅 `#1C1C1E` / 深 `#F2F2F7`，高对比纯黑/白） |
+| 未读角标 | 系统红 | 黑白反转（浅黑底白字 / 深白底黑字） |
+| 进度条 | 复用主操作色 / 中性墨色 | 同左，随 `primary` 自动变黑白 |
+| 流光壁纸色调 | 微冷灰蓝渐变 | 纯中性灰阶渐变 |
+| 语义状态色（提示条/alert/菜单/审批卡） | 成功绿 / 警告橙 / 危险红 | **最小语义**：危险/错误保留红（破坏性、不可逆操作要有颜色警示）；成功/警告转灰阶（浅/深不同灰阶），状态由图标 + 文案 + 读屏标签区分（HIG Color：不要只靠颜色传递信息） |
+
+实现约束：调色板选择与分支只写在 `kit/lib/src/theme/ios26_palette.dart` 的 token
+组装处；`tokens.ios26Chrome` 携带设置砖/开关/角标/状态/壁纸等 iOS 专属镀铬色，
+组件只读 token 字段，不判断色板。守卫测试 `kit/test/theme/ios26_palette_test.dart`
+扫 `kit/lib/src/ui`（除主题入口 `shell/`）禁止出现 `IosPalette` / `iosPalette` /
+`Ios26Colors`，确保组件零分支。
 
 ### 与现有无障碍参数的关系
 

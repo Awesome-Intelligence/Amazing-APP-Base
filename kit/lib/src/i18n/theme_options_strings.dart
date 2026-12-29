@@ -75,6 +75,27 @@ extension ThemeOptionsStrings on KitStrings {
     ),
   };
 
+  String get themeOptionsIosPaletteSection => _pick(
+    zh: 'iOS 26 配色',
+    hant: 'iOS 26 配色',
+    en: 'iOS 26 palette',
+    ja: 'iOS 26 配色',
+  );
+
+  String get themeOptionsIosPaletteTitle => _pick(
+    zh: '简约黑白 iOS 配色',
+    hant: '簡約黑白 iOS 配色',
+    en: 'Monochrome iOS palette',
+    ja: 'モノクロ iOS 配色',
+  );
+
+  String get themeOptionsIosPaletteDesc => _pick(
+    zh: '仅 iOS 26 生效：开启后图标砖、开关、主按钮、标签与壁纸改黑白灰阶，危险红保留',
+    hant: '僅 iOS 26 生效：開啟後圖示磚、開關、主按鈕、標籤與壁紙改黑白灰階，危險紅保留',
+    en: 'iOS 26 only: black-and-white tiles, switches, primary buttons, tags and wallpaper; danger red kept',
+    ja: 'iOS 26 のみ：オンでアイコンタイル・スイッチ・主ボタン・タグ・背景をモノクロ化（危険の赤は維持）',
+  );
+
   String get themeOptionsMaterialsSection => _pick(
     zh: '材质与图标',
     hant: '材質與圖示',
