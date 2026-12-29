@@ -89,6 +89,7 @@ class _ShowcasePageState extends State<ShowcasePage> {
     final header = Header(
       title: ios26 ? (_scrolled ? '我的账本' : '') : '我的账本',
       maxChars: 12,
+      glassBackdrop: ios26 && _scrolled,
       leading1: onOpenSidebar == null
           ? null
           : IconButton(
@@ -315,7 +316,13 @@ class _ShowcasePageState extends State<ShowcasePage> {
         ),
       ),
       tags: [entry.category],
-      tagColors: const {'餐饮': 'neutral', '交通': 'neutral', '购物': 'neutral', '居家': 'neutral', '收入': 'neutral'},
+      tagColors: const {
+        '餐饮': 'neutral',
+        '交通': 'neutral',
+        '购物': 'neutral',
+        '居家': 'neutral',
+        '收入': 'neutral',
+      },
       onTap: () => showAppNotice(
         context,
         message: '${entry.title} · ${entry.note}',

@@ -243,9 +243,7 @@ void main() {
       );
     });
 
-    testWidgets('主按钮用不透明蓝胶囊、次按钮用中性 systemFill 胶囊（内容层不用玻璃）', (
-      tester,
-    ) async {
+    testWidgets('主按钮用不透明蓝胶囊、次按钮用中性 systemFill 胶囊（内容层不用玻璃）', (tester) async {
       final tokens = tokensFor(ThemeStyle.ios26, false);
       await pumpInTheme(
         tester,
@@ -592,7 +590,7 @@ void main() {
       expect(posAfter.left, isNot(equals(posBefore.left)));
     });
 
-    testWidgets('开关走 iOS 绿轨道尺寸 51×31，切换生效', (tester) async {
+    testWidgets('开关走新版 iOS 比例 63×28 与绿轨道，切换生效', (tester) async {
       var checked = true;
       await tester.pumpWidget(
         StatefulBuilder(
@@ -624,6 +622,11 @@ void main() {
         (boxBefore.decoration as BoxDecoration).color,
         const Color(0xFF34C759),
       );
+      expect(
+        tester.getSize(trackFinder),
+        const Size(63, 28),
+        reason: '新版 iOS 开关轨道实测 63×28pt',
+      );
 
       await tester.tap(find.text('减动效'));
       await tester.pumpAndSettle();
@@ -632,6 +635,10 @@ void main() {
       expect(
         (boxAfter.decoration as BoxDecoration).color,
         isNot(const Color(0xFF34C759)),
+      );
+      expect(
+        (boxAfter.decoration as BoxDecoration).color,
+        Ios26Colors.switchTrackOffLight,
       );
     });
 

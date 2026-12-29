@@ -97,11 +97,12 @@ trailing 相邻多个 `IconButton` 自动合并进同一颗玻璃胶囊分组（
 内容滚动穿过顶栏下方时，页面在栏下缘挂 `ScrollEdgeEffect`（羽化渐进模糊/渐隐），不要铺整条实色/磨砂长条。
 大标题页（`KitListScreen` / `SettingsScreen` / demo `ShowcasePage` / `CatalogPage` / `GalleryPage`）首屏显示 34pt
 `displayLarge` 大标题（Header title 传空），向下滚动超过阈值后收起大标题、在 Header 内联显示 17pt 标题并显示 `ScrollEdgeEffect`。
-设置分组卡 `SettingsCard` 白底圆角 26（`tokens.shapes.medium`），自动在行与行间插入 0.5pt 分隔线（左缩进 57 右端贯通，
+设置分组卡 `SettingsCard` 白底圆角 26（`tokens.shapes.medium`，单行卡近似 16），自动在行与行间插入 0.5pt 分隔线（左缩进 57 右端缩进 20，
 外部传入 `extraSections` 同样生效，已显式传 `Divider` 的不重复插）；分组标题 13pt w400 `onSurfaceVariant` 灰字
 （内边距 `fromLTRB(28, 22, 28, 8)`，与 26 外圆角 + 16 水平边距保持同心内缩进）；表单分组 `FormSection` 同用 26 圆角白卡 +
 13pt `onSurfaceVariant` 灰标题；`KitFormScreen` 在 iOS 26 下左侧用 `×` 关闭符号（`tooltip: strings.close`）、右侧用 prominent「保存」；
-设置行/开关行图标用 29×29 彩色圆角方块（圆角 `29*0.225` 同心比例）+ 白 SF 图标（`AppSettingsIcon`）+ 小号灰 chevron。
+设置行/开关行图标用 27×27 近黑圆角砖（浅 `#1C1C1E` / 深 `#000000`，圆角 `27*0.24`）+ 语义彩色 SF 符号（`AppSettingsIcon`，`settingsIconHue` 映射，未收录走系统灰）+ 小号灰 chevron；
+`AppSettingsRow` 单行结构为标题 + 右侧同行灰色 `value` + chevron（副标题只留给必要的无障碍/行为说明）；滚动后内联标题用 `Header(glassBackdrop: true)` 铺功能层导航玻璃底衬。
 底栏胶囊高 64、底边距 = 底部安全区 + 8pt（顶边距屏幕底 `safeBottom + 72pt`）；选中泡是白玻璃泡（深色白 0.14），选中蓝图标蓝字（深色选中用高亮蓝 `#55A6FF`，原色 `#0A84FF` 在深灰泡上太暗），未选中图标文字用 `onSurface` 单色；底栏图标 22pt 固定 25pt 图标盒 + 1pt 间距 + 11pt 标签，避免字形盒底紧贴中文标签。
 确认/删除/单选/输入弹窗走 `kitDialogShell` 的 32 圆角高亮玻璃卡（宽 `min(屏宽-80, 284)`，**不套 `Dialog` 自带的 Material 壳**），全局 `dialogTheme.barrierColor` 在 ios26 下设为黑 0.14（浅雾遮罩，不用 black54 压灰布），
 **标题 17pt w600 左对齐（标题旁不放垃圾桶等大图标）、正文 14pt 灰字左对齐**（HIG iOS 26 `alert-ios` 图），按钮用 `Ios26AlertButtonBar`
@@ -372,5 +373,5 @@ sheet 的排版照 iOS 提醒事项首次打开那张**逐像素对过**：左�
 - **顶栏内容铺底与滚动边缘（2026-12-26 更新）**：iOS 26 下 `KitListScreen`、`SettingsScreen`、`GalleryPage` 等用 `Stack`（列表铺满在下、`Header` 浮在上），`Header` **不再铺半透渐变或整条磨砂底衬**；大标题随滚动收起切内联标题，并在栏下缘挂 `ScrollEdgeEffect`（`ScrollEdgeEffect` 自带羽化模糊与雾色，减少透明度/高对比时纯渐变）——按 HIG 用渐进 scroll edge effect，不画底部硬发丝线。
 - **壁纸与圆角**：`_Ios26Wallpaper` 用平滑竖向微渐变（中央 `#F2F2F7`，顶 `#F3F5FC` / 底 `#EEF3FB`），不用径向光斑（会在页面中央叠出蓝紫色团）。`KitShapes.ios26.medium` 为 **26**（对齐原生设置分组卡）、`large` 28、`extraLarge` 32；弹窗外框在 `dialog_shell.dart`（`kit_ui.dart` 直接导出）用 32、`blurSigma: 40`、`tintOpacity` 浅 0.86 / 深 0.84。
 - **按钮与选择控件（2026-12-26 更新）**：`PrimaryButton` / `FilledIconButton` 蓝玻璃 prominent；`SecondaryButton` 用中性玻璃（黑字 w500），但**小号内容层** `SmallSecondaryButton` 不用玻璃、改 systemFill 灰胶囊 + 黑字（热区 ≥44）；`KitFilterChip` / `TagText`（可点）在 iOS 26 **不走 `LiquidGlass`**（避免横向滚动列表里一排玻璃叠玻璃/玻璃压内容），改用 `_Ios26FilledPill` 自绘平坦胶囊（未选 systemFill 灰、选中 primary 蓝底白字，视觉高 32、外热区 ≥44）或软色小标签 + 44pt 热区。`KitCheckbox` 按 HIG 用圆角方框、`BorderSide.none`。`ColorDot` 选中用「4pt 白间隙 + 1.5pt 外细环」而非紧贴色圆的黑粗边。
-- **标签、徽章、图标块（2026-12-26 更新）**：iOS 26 下 `TagText` 去 `#` 前缀改软色底圆角小标签（底色 alpha 0.13）；`AppListItem` 数字徽章用 `primary` 浅底 + 强调字色（高对比文字蓝）；`AppIconTile` 在 iOS 26 去玻璃圆球，改 `Material` + `InkWell`（圆角 `shapes.small`）内 48×48 主色 12%（深 22%）alpha 圆角色块 + `themedAccentTextColor` 图标；`AppSettingsIcon` 圆角用 `29*0.225` 同心比例；分组卡标题 13 regular `onSurfaceVariant`、左右缩进 28。
+- **标签、徽章、图标块（2026-12-26 更新）**：iOS 26 下 `TagText` 去 `#` 前缀改软色底圆角小标签（底色 alpha 0.13）；`AppListItem` 数字徽章用 `primary` 浅底 + 强调字色（高对比文字蓝）；`AppIconTile` 在 iOS 26 去玻璃圆球，改 `Material` + `InkWell`（圆角 `shapes.small`）内 48×48 主色 12%（深 22%）alpha 圆角色块 + `themedAccentTextColor` 图标；`AppSettingsIcon` 为 27×27 近黑砖 + 语义彩色符号（`settingsTileColor` / `settingsSymbolColor`）；分组卡标题 13 regular `onSurfaceVariant`、左右缩进 28。
 

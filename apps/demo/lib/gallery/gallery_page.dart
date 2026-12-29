@@ -95,6 +95,7 @@ class _GalleryPageState extends State<GalleryPage> {
     final header = Header(
       title: ios26 ? (_scrolled ? '组件目录' : '') : '组件目录',
       maxChars: 12,
+      glassBackdrop: ios26 && _scrolled,
       menu: IconButton(
         icon: Icon(themedIcon(context, Icons.settings_outlined)),
         tooltip: '设置',
@@ -300,7 +301,7 @@ class _GalleryPageState extends State<GalleryPage> {
                 AppSettingsRow(
                   icon: Icons.palette_outlined,
                   title: '设置行（带箭头）',
-                  subtitle: '点开去设置页',
+                  value: '示例值',
                   onClick: widget.onOpenSettings,
                 ),
                 if (ios26)

@@ -67,9 +67,39 @@ abstract final class Ios26Colors {
   static const Color fillLight = Color(0x1F767680);
   static const Color fillDark = Color(0x3D767680);
 
-  /// 开关关闭态轨道（Apple UISwitch 标准：浅色 `rgba(120,120,128,0.16)`、深色 `0.32`）。
-  static const Color switchTrackOffLight = Color(0x29787880);
-  static const Color switchTrackOffDark = Color(0x52787880);
+  /// 开关关闭态轨道（对齐新版 iOS 系统设置实拍关闭态：浅色 `#C7C7CC` 系统灰 3，
+  /// 深色 `#48484A` 系统灰 3 深色版）。
+  static const Color switchTrackOffLight = Color(0xFFC7C7CC);
+  static const Color switchTrackOffDark = Color(0xFF48484A);
+
+  /// 开关关闭态轨道四态解析（增强对比度下加深/提亮一档保持边界清晰）。
+  static Color switchTrackOffColor({
+    required bool isDark,
+    bool highContrast = false,
+  }) {
+    if (highContrast) {
+      return isDark ? gray2HighContrastDark : grayLight;
+    }
+    return isDark ? switchTrackOffDark : switchTrackOffLight;
+  }
+
+  /// 设置图标砖底色（新版 iOS 系统设置：近黑深色砖 + 彩色符号）。
+  ///
+  /// 实测用户参考图浅色砖底约 `#1C1C1E`；深色模式下系统设置页黑砖为 `#000000`
+  /// （贴系统深色卡 `#1C1C1E`，靠圆角黑块与彩色符号区分）。
+  static const Color settingsTileLight = Color(0xFF1C1C1E);
+  static const Color settingsTileDark = Color(0xFF000000);
+
+  /// 图标砖底色（近黑，浅/深两态）。
+  static Color settingsTileColor({required bool isDark}) =>
+      isDark ? settingsTileDark : settingsTileLight;
+
+  /// 近黑砖上的语义符号色：始终取系统色的深色（高亮）档，保证在近黑砖上 ≥3:1；
+  /// 增强对比度换官方高对比变体。
+  static Color settingsSymbolColor(
+    Ios26SystemHue hue, {
+    bool highContrast = false,
+  }) => adaptive(hue, isDark: true, highContrast: highContrast);
 
   /// 发丝分隔线（`rgba(60,60,67,0.12)` 的近似实色 / 深色的 `systemGray3` 调淡）。
   static const Color separatorLight = Color(0xFFE5E5EA);
@@ -211,10 +241,7 @@ abstract final class Ios26Colors {
   }
 
   /// 选中态/强调蓝（文字与小图标均需达标）。
-  static Color selectedBlue({
-    required bool isDark,
-    bool highContrast = false,
-  }) {
+  static Color selectedBlue({required bool isDark, bool highContrast = false}) {
     if (highContrast) {
       return isDark ? blueHighContrastDark : Color(0xFF0040DD);
     }
@@ -223,7 +250,8 @@ abstract final class Ios26Colors {
 
   /// 角标红底（浅色保持系统红 `#FF3B30`，深色与增强对比度切换对应变体）。
   static Color badgeRed({required bool isDark, bool highContrast = false}) {
-    if (highContrast) return isDark ? redHighContrastDark : redHighContrastLight;
+    if (highContrast)
+      return isDark ? redHighContrastDark : redHighContrastLight;
     return isDark ? redDark : redLight;
   }
 

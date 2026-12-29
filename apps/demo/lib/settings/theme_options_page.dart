@@ -9,7 +9,7 @@ import '../demo_store.dart';
 /// 开关只改 [DemoStore.themeOptions]（运行时预览，不落盘）：整个应用外壳的
 /// `Ios26AppShell` 会拿到新配置重建，本页与所有页面立刻按新配置重绘。
 /// 真正的 app 应在入口声明一份 `const ThemeOptions(...)`，不需要这页。
-class ThemeOptionsPage extends StatelessWidget {
+class ThemeOptionsPage extends StatefulWidget {
   const ThemeOptionsPage({
     super.key,
     required this.store,
@@ -23,11 +23,25 @@ class ThemeOptionsPage extends StatelessWidget {
   static const Color demoAccent = Color(0xFF00695C);
 
   @override
+  State<ThemeOptionsPage> createState() => _ThemeOptionsPageState();
+}
+
+class _ThemeOptionsPageState extends State<ThemeOptionsPage> {
+  bool _scrolled = false;
+
+  bool _onScroll(ScrollNotification notification) {
+    if (notification.metrics.axis == Axis.vertical) {
+      final next = notification.metrics.pixels > 16;
+      if (next != _scrolled) setState(() => _scrolled = next);
+    }
+    return false;
+  }
+
+  @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: store,
-      builder: (context, _) =>
-          _buildPage(context, store.themeOptions),
+      listenable: widget.store,
+      builder: (context, _) => _buildPage(context, widget.store.themeOptions),
     );
   }
 
@@ -36,7 +50,7 @@ class ThemeOptionsPage extends StatelessWidget {
     final strings = ui.KitStringsScope.of(context);
     final ios26 = tokens.themeStyle == ThemeStyle.ios26;
 
-    void set(ui.ThemeOptions next) => store.updateThemeOptions(next);
+    void set(ui.ThemeOptions next) => widget.store.updateThemeOptions(next);
 
     void toggleStyle(ThemeStyle style, bool enabled) {
       final next = {...options.themeStyles};
@@ -57,12 +71,15 @@ class ThemeOptionsPage extends StatelessWidget {
     }
 
     final header = ui.Header(
-      title: ios26 ? '' : strings.themeOptionsSection,
+      title: ios26
+          ? (_scrolled ? strings.themeOptionsSection : '')
+          : strings.themeOptionsSection,
       leading1: IconButton(
-        onPressed: onBackClick,
+        onPressed: widget.onBackClick,
         icon: Icon(ui.themedIcon(context, Icons.arrow_back)),
         tooltip: strings.back,
       ),
+      glassBackdrop: ios26 && _scrolled,
     );
 
     final listView = ListView(
@@ -86,10 +103,7 @@ class ThemeOptionsPage extends StatelessWidget {
         ui.SettingsCard(
           children: [
             Padding(
-              padding: ui.themedInsets(
-                context,
-                const EdgeInsets.all(16),
-              ),
+              padding: ui.themedInsets(context, const EdgeInsets.all(16)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -159,24 +173,21 @@ class ThemeOptionsPage extends StatelessWidget {
               title: strings.themeOptionsGlassEffectsTitle,
               subtitle: strings.themeOptionsGlassEffectsDesc,
               isChecked: options.glassEffects,
-              onCheckedChange: (v) =>
-                  set(options.copyWith(glassEffects: v)),
+              onCheckedChange: (v) => set(options.copyWith(glassEffects: v)),
             ),
             ui.ToggleRow(
               icon: Icons.wallpaper_outlined,
               title: strings.themeOptionsGlassBackdropTitle,
               subtitle: strings.themeOptionsGlassBackdropDesc,
               isChecked: options.glassBackdrop,
-              onCheckedChange: (v) =>
-                  set(options.copyWith(glassBackdrop: v)),
+              onCheckedChange: (v) => set(options.copyWith(glassBackdrop: v)),
             ),
             ui.ToggleRow(
               icon: Icons.grain,
               title: strings.themeOptionsPaperTextureTitle,
               subtitle: strings.themeOptionsPaperTextureDesc,
               isChecked: options.paperTexture,
-              onCheckedChange: (v) =>
-                  set(options.copyWith(paperTexture: v)),
+              onCheckedChange: (v) => set(options.copyWith(paperTexture: v)),
             ),
             ui.ToggleRow(
               icon: Icons.emoji_symbols,
@@ -203,7 +214,9 @@ class ThemeOptionsPage extends StatelessWidget {
               subtitle: strings.themeOptionsAccentColorDesc,
               isChecked: options.accentColor != null,
               onCheckedChange: (v) => set(
-                options.copyWith(accentColor: v ? demoAccent : null),
+                options.copyWith(
+                  accentColor: v ? ThemeOptionsPage.demoAccent : null,
+                ),
               ),
             ),
             ui.ToggleRow(
@@ -211,8 +224,7 @@ class ThemeOptionsPage extends StatelessWidget {
               title: strings.themeOptionsRoundedCornersTitle,
               subtitle: strings.themeOptionsRoundedCornersDesc,
               isChecked: options.roundedCorners,
-              onCheckedChange: (v) =>
-                  set(options.copyWith(roundedCorners: v)),
+              onCheckedChange: (v) => set(options.copyWith(roundedCorners: v)),
             ),
             ui.ToggleRow(
               icon: Icons.format_size,
@@ -238,8 +250,7 @@ class ThemeOptionsPage extends StatelessWidget {
               title: strings.themeOptionsBrandFooterTitle,
               subtitle: strings.themeOptionsBrandFooterDesc,
               isChecked: options.brandFooter,
-              onCheckedChange: (v) =>
-                  set(options.copyWith(brandFooter: v)),
+              onCheckedChange: (v) => set(options.copyWith(brandFooter: v)),
             ),
           ],
         ),
@@ -252,7 +263,18 @@ class ThemeOptionsPage extends StatelessWidget {
       body: ios26
           ? Stack(
               children: [
-                Positioned.fill(child: listView),
+                Positioned.fill(
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: _onScroll,
+                    child: listView,
+                  ),
+                ),
+                Positioned(
+                  top: MediaQuery.paddingOf(context).top + 52,
+                  left: 0,
+                  right: 0,
+                  child: ui.ScrollEdgeEffect(visible: _scrolled, height: 26),
+                ),
                 Align(alignment: Alignment.topCenter, child: header),
               ],
             )

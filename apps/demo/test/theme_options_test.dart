@@ -1,10 +1,9 @@
 import 'package:demo/main.dart';
 import 'package:demo/settings/theme_options_page.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kit/kit.dart'
-    show AppLanguage, AppSettings, ThemeStyle;
+import 'package:kit/kit.dart' show AppLanguage, AppSettings, ThemeStyle;
 import 'package:kit/kit_ui.dart'
-    show BrandFooter, KitTheme, ThemeOptions;
+    show AppSettingsRow, BrandFooter, KitTheme, ThemeOptions;
 import 'package:material_ui/material_ui.dart';
 
 import 'support.dart';
@@ -30,9 +29,10 @@ void main() {
 
   testWidgets('设置页有主题选项入口，点击进入主题选项页', (tester) async {
     await pumpDemoApp(tester, initialLocation: '/settings');
-    await scrollTo(tester, find.text('逐项开关主题特性，实时预览'));
+    final entry = find.widgetWithText(AppSettingsRow, '主题选项');
+    await scrollTo(tester, entry);
 
-    await tester.tap(find.text('逐项开关主题特性，实时预览'));
+    await tester.tap(entry);
     await tester.pumpAndSettle();
 
     expect(find.byType(ThemeOptionsPage), findsOneWidget);
@@ -86,9 +86,7 @@ void main() {
     expect(find.byType(BrandFooter), findsNothing);
   });
 
-  testWidgets('入口声明 brandFooter: false 时设置页不显示 BrandFooter', (
-    tester,
-  ) async {
+  testWidgets('入口声明 brandFooter: false 时设置页不显示 BrandFooter', (tester) async {
     await pumpDemoApp(
       tester,
       initialLocation: '/settings',

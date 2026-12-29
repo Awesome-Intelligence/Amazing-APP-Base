@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoActivityIndicator;
 import 'package:material_ui/material_ui.dart';
@@ -34,6 +35,7 @@ class Header extends StatelessWidget {
     this.prominentLabel,
     this.onProminentTap,
     this.prominentLoading = false,
+    this.glassBackdrop = false,
   });
 
   final String title;
@@ -63,6 +65,11 @@ class Header extends StatelessWidget {
   final String? prominentLabel;
   final VoidCallback? onProminentTap;
   final bool prominentLoading;
+
+  /// iOS 26 滚动后内联标题态的导航玻璃底衬（功能层）：页面滚到页头下方时
+  /// 由页面传 `_scrolled` 打开，铺满状态栏 + 56pt 栏高的轻度模糊 + 底色雾，
+  /// 内容从玻璃下方透出且内联标题不再与滚动内容重叠；底缘渐隐衔接 ScrollEdgeEffect。
+  final bool glassBackdrop;
 
   @override
   Widget build(BuildContext context) {
@@ -195,7 +202,7 @@ class Header extends StatelessWidget {
     final trailingChildren = _buildIos26Trailing(context, fg);
     // HIG「Toolbars / Layout」：不在栏下方铺整条实色或半透明磨砂背景条，
     // 而是让玻璃钮/胶囊直接浮在内容上（滚动边缘效果由页面在栏下缘挂 ScrollEdgeEffect）。
-    return SafeArea(
+    final bar = SafeArea(
       bottom: false,
       child: SizedBox(
         height: 56,
@@ -256,6 +263,13 @@ class Header extends StatelessWidget {
           ],
         ),
       ),
+    );
+    if (!glassBackdrop) return bar;
+    return Stack(
+      children: [
+        const Positioned.fill(child: _Ios26NavGlassBackdrop()),
+        bar,
+      ],
     );
   }
 
@@ -324,10 +338,7 @@ class Header extends StatelessWidget {
                   w.text,
                   style: tokens.textTheme.bodyMedium?.copyWith(
                     fontSize: 16,
-                    fontWeight: accessibleFontWeight(
-                      context,
-                      FontWeight.w500,
-                    ),
+                    fontWeight: accessibleFontWeight(context, FontWeight.w500),
                     color: enabled ? fg : tokens.colorScheme.onSurfaceVariant,
                   ),
                 ),
@@ -359,11 +370,7 @@ class Header extends StatelessWidget {
               ),
             ),
             child: IconTheme(
-              data: IconThemeData(
-                color: fg,
-                size: 20,
-                applyTextScaling: true,
-              ),
+              data: IconThemeData(color: fg, size: 20, applyTextScaling: true),
               child: Center(child: w),
             ),
           ),
@@ -528,6 +535,71 @@ class Header extends StatelessWidget {
   }
 }
 
+/// iOS 26 滚动内联标题态的导航玻璃底衬（功能层，仅覆盖状态栏 + 56pt 栏高）。
+///
+/// 对齐用户参考图：滚动后顶部是一条轻度模糊的玻璃带，内容从其下方透出，
+/// 底缘渐隐（后接页面的 ScrollEdgeEffect）。降低透明度 / 关闭玻璃 / 增强对比度
+/// 时退回不透明底色，保证内联标题与按钮可读。
+class _Ios26NavGlassBackdrop extends StatelessWidget {
+  const _Ios26NavGlassBackdrop();
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KitTheme.of(context);
+    final reduceTrans =
+        reduceTransparencyOf(context) ||
+        !KitTheme.optionsOf(context).glassEffects;
+    final bg = tokens.extras.background;
+    if (reduceTrans) return ColoredBox(color: bg);
+    final fog = bg.withValues(alpha: tokens.isDark ? 0.78 : 0.76);
+    return IgnorePointer(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (rect) =>
+                LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: const [
+                    Colors.white,
+                    Colors.white,
+                    Colors.transparent,
+                  ],
+                  stops: const [0, 0.84, 1],
+                ).createShader(
+                  Rect.fromLTWH(
+                    0,
+                    0,
+                    rect.width == 0 ? 1 : rect.width,
+                    rect.height,
+                  ),
+                ),
+            child: BackdropFilter(
+              filter: ImageFilter.compose(
+                outer: ColorFilter.saturation(tokens.isDark ? 1.8 : 2.2),
+                inner: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              ),
+              child: const SizedBox.expand(),
+            ),
+          ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [fog, fog, bg.withValues(alpha: 0)],
+                stops: const [0, 0.84, 1],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// 页头排版：标题居中，但左右两组按钮各占各的位置，标题被挤开而不是被盖住。
 ///
 /// 之前用 Stack 叠放，标题只预留固定的左右留白（96）—— 右侧按钮一多
@@ -631,10 +703,7 @@ class _Ios26ProminentBarAction extends StatelessWidget {
                   label,
                   style: tokens.textTheme.labelLarge?.copyWith(
                     fontSize: 16,
-                    fontWeight: accessibleFontWeight(
-                      context,
-                      FontWeight.w600,
-                    ),
+                    fontWeight: accessibleFontWeight(context, FontWeight.w600),
                     color: disabled
                         ? tokens.colorScheme.onSurfaceVariant
                         : tokens.colorScheme.onPrimary,

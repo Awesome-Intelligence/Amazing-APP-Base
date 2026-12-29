@@ -81,6 +81,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         icon: Icon(themedIcon(context, Icons.arrow_back)),
         tooltip: strings.back,
       ),
+      glassBackdrop: ios26 && _scrolled,
     );
     final listView = NotificationListener<ScrollNotification>(
       onNotification: _onScroll,
@@ -107,25 +108,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
               AppSettingsRow(
                 icon: Icons.palette_outlined,
                 title: strings.themeStyle,
-                subtitle: strings.themeStyleName(resolvedStyle),
+                value: strings.themeStyleName(resolvedStyle),
                 onClick: () => _pickStyle(context),
               ),
-            if (options.darkMode)
-              AppSettingsRow(
-                icon: Icons.dark_mode_outlined,
-                title: strings.appearanceMode,
-                subtitle: strings.appearanceModeName(
-                  options.effectiveAppearanceMode(settings.appearanceMode),
+              if (options.darkMode)
+                AppSettingsRow(
+                  icon: Icons.dark_mode_outlined,
+                  title: strings.appearanceMode,
+                  value: strings.appearanceModeName(
+                    options.effectiveAppearanceMode(settings.appearanceMode),
+                  ),
+                  onClick: () => _pickAppearance(context),
                 ),
-                onClick: () => _pickAppearance(context),
-              ),
               ToggleRow(
                 icon: Icons.animation_outlined,
                 title: strings.reduceMotion,
                 subtitle: strings.reduceMotionDesc,
                 isChecked: settings.reducedMotion,
-                onCheckedChange: (v) =>
-                    widget.onSettingsChange(settings.copyWith(reducedMotion: v)),
+                onCheckedChange: (v) => widget.onSettingsChange(
+                  settings.copyWith(reducedMotion: v),
+                ),
               ),
             ],
           ),
@@ -135,7 +137,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               AppSettingsRow(
                 icon: Icons.language_outlined,
                 title: strings.languageSetting,
-                subtitle: strings.languageName(settings.language),
+                value: strings.languageName(settings.language),
                 onClick: () => _pickLanguage(context),
               ),
             ],

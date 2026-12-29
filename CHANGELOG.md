@@ -6,6 +6,10 @@
 ## [未发布]
 
 ### 新增（向后兼容）
+- **设置行右侧值 `AppSettingsRow.value` 与 `Header.glassBackdrop`**（2026-12-29，纯新增可选参数，不破坏现有调用）：
+  - `AppSettingsRow.value`：新版 iOS 系统设置单行结构——标题 + 右侧同行灰色状态值 + chevron；`subtitle` 仍保留，仅在确有说明必要（如无障碍说明）时使用。demo 设置页各状态行（主题风格/深浅模式/界面语言/导出备份）已改用它，主设置页行高统一到单行 52pt。
+  - `Header.glassBackdrop`：iOS 26 滚动后内联标题态的功能层导航玻璃底衬（状态栏 + 56pt 栏高轻度模糊 + 底雾渐隐，降低透明度/关玻璃时退回不透明底色）；SettingsScreen / ThemeOptionsPage / 示例页 / 目录页 / 模板页已接入，修复内联标题与滚动内容重叠。
+  - iOS 26 控件视觉第三批（对齐用户参考图）：`AppSettingsIcon` 由中性灰砖改回**近黑砖 + 语义彩色符号**（浅 `#1C1C1E` / 深 `#000000`，`settingsIconHue` 语义映射，符号对砖底 ≥3:1）；`ToggleRow` 开关按实测改为 63×28 胶囊轨道（关闭态系统灰 3 `#C7C7CC`/`#48484A`、开启系统绿）+ 36×25 白色胶囊旋钮（内缩 1.5pt、投影极轻）。
 - **Demo 地图示例改用 `flutter_map`（OpenStreetMap 瓦片，免 Key / 免原生 SDK）**（2026-12-27，替代原腾讯地图方案）：
   - `apps/demo/lib/map/`：`flutter_map` 渲染底图（OSM 普通图 / Esri 卫星图）与点位覆盖物，保留联网同意门槛、相机控制（放大 / 缩小 / 回到中心 / 选点聚焦）与目录页 `/map` 入口；Android / iOS / Web / 桌面通用；配套 `apps/demo/test/map/map_page_test.dart` 与 Android 网络权限。
   - iOS 工程迁到纯 Swift Package Manager：移除 `flutter_tencent_map` 与 `Tencent-MapSDK` 后所有插件都走 SwiftPM，`pod deintegrate` 清掉 CocoaPods 集成，删除 `Podfile` / `Podfile.lock`，`Runner.xcworkspace` 只保留 `Runner.xcodeproj`；`docs/ENVIRONMENT.md` 同步去掉 CocoaPods 前置要求与相关故障条目。

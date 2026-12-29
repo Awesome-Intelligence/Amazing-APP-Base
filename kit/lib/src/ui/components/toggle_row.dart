@@ -112,8 +112,9 @@ class ToggleRow extends StatelessWidget {
   }
 }
 
-/// iOS 原生比例开关：51×31 胶囊轨道（关闭态 `rgba(120,120,128,0.16/0.32)`、开启态系统绿）
-/// + 27×27 白圆钮带投影，整行点击由外层 `InkWell` 负责。
+/// 新版 iOS 比例开关（按用户参考图实测）：63×28 胶囊轨道
+/// （关闭态系统灰 3、开启态系统绿）+ 36×25 白色胶囊旋钮（四周 1.5pt 内缩、极轻投影）。
+/// 整行点击由外层 `InkWell` 负责。
 ///
 /// 规范（2026-12-29 复核）：静止态是标准开关外观（不常驻玻璃）；仅在按住交互的
 /// 瞬间旋钮呈玻璃质感（半透白渐变 + 高光描边 + 轻微放大），松手即回落。
@@ -147,9 +148,10 @@ class _Ios26SwitchVisualState extends State<_Ios26SwitchVisual> {
               : (tokens.isDark
                     ? Ios26Colors.greenDark
                     : Ios26Colors.greenLight))
-        : (tokens.isDark
-              ? Ios26Colors.switchTrackOffDark
-              : Ios26Colors.switchTrackOffLight);
+        : Ios26Colors.switchTrackOffColor(
+            isDark: tokens.isDark,
+            highContrast: hc,
+          );
     final duration = ios26MotionDuration(
       context,
       Ios26Motion.standard,
@@ -159,11 +161,12 @@ class _Ios26SwitchVisualState extends State<_Ios26SwitchVisual> {
     final track = AnimatedContainer(
       duration: duration,
       curve: curve,
-      width: 51,
-      height: 31,
+      width: 63,
+      height: 28,
+      padding: const EdgeInsets.all(1.5),
       decoration: BoxDecoration(
         color: trackColor,
-        borderRadius: BorderRadius.circular(15.5),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: AnimatedAlign(
         duration: duration,
@@ -176,14 +179,13 @@ class _Ios26SwitchVisualState extends State<_Ios26SwitchVisual> {
         child: AnimatedScale(
           duration: const Duration(milliseconds: 120),
           curve: Curves.easeOut,
-          scale: _pressed ? 1.06 : 1.0,
+          scale: _pressed ? 1.04 : 1.0,
           child: Container(
-            margin: const EdgeInsets.all(2),
-            width: 27,
-            height: 27,
+            width: 36,
+            height: 25,
             decoration: _pressed
                 ? BoxDecoration(
-                    shape: BoxShape.circle,
+                    borderRadius: BorderRadius.circular(12.5),
                     // 交互瞬间的玻璃旋钮：半透白渐变 + 高光描边 + 柔投影。
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
@@ -199,24 +201,20 @@ class _Ios26SwitchVisualState extends State<_Ios26SwitchVisual> {
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.18),
-                        blurRadius: 5,
-                        offset: const Offset(0, 2),
+                        color: Colors.black.withValues(alpha: 0.12),
+                        blurRadius: 4,
+                        offset: const Offset(0, 1),
                       ),
                     ],
                   )
                 : BoxDecoration(
-                    shape: BoxShape.circle,
+                    borderRadius: BorderRadius.circular(12.5),
                     color: Colors.white,
+                    // 参考图关闭态投影极轻：一层很淡的接触投影。
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.20),
-                        blurRadius: 4,
-                        offset: const Offset(0, 2),
-                      ),
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.06),
-                        blurRadius: 1,
+                        color: Colors.black.withValues(alpha: 0.10),
+                        blurRadius: 3,
                         offset: const Offset(0, 1),
                       ),
                     ],

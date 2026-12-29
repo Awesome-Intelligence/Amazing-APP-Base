@@ -110,7 +110,36 @@ void main() {
   });
 
   group('iOS 26/27 组件目录 HIG 第三轮', () {
-    testWidgets('AppSettingsIcon 深色模式用单色灰砖且符号对比 ≥3:1', (tester) async {
+    testWidgets('AppSettingsIcon 近黑砖 + 语义彩色符号且符号对比 ≥3:1', (tester) async {
+      for (final dark in [false, true]) {
+        final tokens = tokensFor(ThemeStyle.ios26, dark);
+        await pumpIos(
+          tester,
+          AppSettingsIcon(
+            icon: Icons.wifi,
+            contentColor: tokens.colorScheme.onSurfaceVariant,
+          ),
+          dark: dark,
+        );
+        final icon = tester.widget<Icon>(find.byType(Icon));
+        final container = tester.widget<Container>(
+          find.ancestor(
+            of: find.byType(Icon),
+            matching: find.byType(Container),
+          ),
+        );
+        final bg = (container.decoration! as BoxDecoration).color!;
+        // 新版 iOS 系统设置：近黑砖 + 语义彩色符号（Wi‑Fi 蓝）。
+        expect(
+          bg,
+          dark ? Ios26Colors.settingsTileDark : Ios26Colors.settingsTileLight,
+        );
+        expect(icon.color, Ios26Colors.blueDark);
+        expect(contrast(icon.color!, bg), greaterThanOrEqualTo(3.0));
+        expect(container.constraints?.maxWidth, 27);
+      }
+
+      // 未收录语义的图标走中性灰符号，仍保持 ≥3:1。
       await pumpIos(
         tester,
         AppSettingsIcon(
@@ -122,15 +151,12 @@ void main() {
         ),
         dark: true,
       );
-      final icon = tester.widget<Icon>(find.byType(Icon));
-      final container = tester.widget<Container>(
-        find.ancestor(of: find.byType(Icon), matching: find.byType(Container)),
+      final grayIcon = tester.widget<Icon>(find.byType(Icon));
+      expect(grayIcon.color, Ios26Colors.grayLight);
+      expect(
+        contrast(grayIcon.color!, Ios26Colors.settingsTileDark),
+        greaterThanOrEqualTo(3.0),
       );
-      final bg = (container.decoration! as BoxDecoration).color!;
-      // 单色铬层：不再按图标色相上蓝，统一系统灰（四态解析）。
-      expect(bg, Ios26Colors.grayLight);
-      expect(contrast(icon.color!, bg), greaterThanOrEqualTo(3.0));
-      expect(container.constraints?.maxWidth, 27);
     });
 
     testWidgets('AppSettingsRow 与 AppIconTile 具备 44pt 热区与按压高亮', (tester) async {

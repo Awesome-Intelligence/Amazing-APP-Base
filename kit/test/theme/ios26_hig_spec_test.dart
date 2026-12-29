@@ -590,9 +590,15 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.widget<Header>(find.byType(Header)).title, '');
+      expect(tester.widget<Header>(find.byType(Header)).glassBackdrop, isFalse);
       await tester.drag(find.byType(ListView).first, const Offset(0, -220));
       await tester.pumpAndSettle();
-      expect(tester.widget<Header>(find.byType(Header)).title, zh.settings);
+      final header = tester.widget<Header>(find.byType(Header));
+      expect(header.title, zh.settings);
+      expect(header.glassBackdrop, isTrue, reason: '滚动后内联标题带导航玻璃底衬');
+      final inlineTitle = tester.widget<Text>(find.text(zh.settings).last);
+      expect(inlineTitle.style?.fontWeight, FontWeight.w600);
+      expect(inlineTitle.style?.fontSize, 17);
     });
 
     testWidgets('ToolApprovalCard：内容层标准白卡 + 主次分明 Wrap 操作区', (tester) async {

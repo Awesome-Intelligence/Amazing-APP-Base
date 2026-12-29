@@ -9,17 +9,16 @@ import 'package:material_ui/material_ui.dart';
 double contrast(Color a, Color b) {
   final la = a.computeLuminance();
   final lb = b.computeLuminance();
-  return (la > lb ? la + 0.05 : lb + 0.05) /
-      (la > lb ? lb + 0.05 : la + 0.05);
+  return (la > lb ? la + 0.05 : lb + 0.05) / (la > lb ? lb + 0.05 : la + 0.05);
 }
 
 /// 把前景色按 alpha 叠到背景色上（用于近似同色系淡胶囊底）。
 Color over(Color fg, Color bg, double alpha) => Color.fromARGB(
-      255,
-      (fg.r * 255 * alpha + bg.r * 255 * (1 - alpha)).round(),
-      (fg.g * 255 * alpha + bg.g * 255 * (1 - alpha)).round(),
-      (fg.b * 255 * alpha + bg.b * 255 * (1 - alpha)).round(),
-    );
+  255,
+  (fg.r * 255 * alpha + bg.r * 255 * (1 - alpha)).round(),
+  (fg.g * 255 * alpha + bg.g * 255 * (1 - alpha)).round(),
+  (fg.b * 255 * alpha + bg.b * 255 * (1 - alpha)).round(),
+);
 
 void main() {
   Future<void> pumpIos(
@@ -136,8 +135,14 @@ void main() {
       );
       expect(Ios26Colors.linkLight, Ios26Colors.blueLight);
       expect(Ios26Colors.linkDark, Ios26Colors.blueDark);
-      expect(Ios26Colors.linkHighContrastLight, Ios26Colors.blueHighContrastLight);
-      expect(Ios26Colors.linkHighContrastDark, Ios26Colors.blueHighContrastDark);
+      expect(
+        Ios26Colors.linkHighContrastLight,
+        Ios26Colors.blueHighContrastLight,
+      );
+      expect(
+        Ios26Colors.linkHighContrastDark,
+        Ios26Colors.blueHighContrastDark,
+      );
     });
   });
 
@@ -181,10 +186,7 @@ void main() {
             reason: '破坏性文字 dark=$dark hc=$hc 在中性胶囊上应 ≥4.5:1',
           );
 
-          final badgeBg = Ios26Colors.badgeRed(
-            isDark: dark,
-            highContrast: hc,
-          );
+          final badgeBg = Ios26Colors.badgeRed(isDark: dark, highContrast: hc);
           final badgeFg = Ios26Colors.badgeForeground(
             isDark: dark,
             highContrast: hc,
@@ -280,7 +282,7 @@ void main() {
       expect(reduceTrans, isTrue);
     });
 
-    testWidgets('AppSettingsIcon 彩色徽章在白卡/深卡上 ≥3:1', (tester) async {
+    testWidgets('AppSettingsIcon 近黑砖上语义符号对比 ≥3:1，浅色砖与白卡 ≥3:1', (tester) async {
       final icons = [
         Icons.palette_outlined,
         Icons.dark_mode_outlined,
@@ -303,11 +305,7 @@ void main() {
         final card = dark ? Ios26Colors.cardDark : Ios26Colors.cardLight;
         for (final icon in icons) {
           for (final hc in [false, true]) {
-            final tokens = tokensFor(
-              ThemeStyle.ios26,
-              dark,
-              highContrast: hc,
-            );
+            final tokens = tokensFor(ThemeStyle.ios26, dark, highContrast: hc);
             await tester.pumpWidget(
               MaterialApp(
                 theme: kitThemeData(tokens),
@@ -325,14 +323,32 @@ void main() {
                 ),
               ),
             );
-            final box = tester.widget<Container>(find.byType(Container).first)
-                .decoration! as BoxDecoration;
+            final box =
+                tester
+                        .widget<Container>(find.byType(Container).first)
+                        .decoration!
+                    as BoxDecoration;
+            final bg = box.color!;
+            final glyph = tester.widget<Icon>(find.byType(Icon));
             expect(
-              contrast(box.color!, card),
-              greaterThanOrEqualTo(3.0),
-              reason:
-                  '设置图标 $icon dark=$dark hc=$hc 徽章与卡片底应 ≥3:1',
+              bg,
+              dark
+                  ? Ios26Colors.settingsTileDark
+                  : Ios26Colors.settingsTileLight,
+              reason: '设置图标砖应为近黑底色',
             );
+            expect(
+              contrast(glyph.color!, bg),
+              greaterThanOrEqualTo(3.0),
+              reason: '设置图标 $icon dark=$dark hc=$hc 符号与砖底应 ≥3:1',
+            );
+            if (!dark) {
+              expect(
+                contrast(bg, card),
+                greaterThanOrEqualTo(3.0),
+                reason: '浅色近黑砖与白卡应 ≥3:1',
+              );
+            }
           }
         }
       }
@@ -356,7 +372,10 @@ void main() {
         isDark: false,
         highContrast: true,
       );
-      expect(fg, Ios26Colors.destructiveText(isDark: false, highContrast: true));
+      expect(
+        fg,
+        Ios26Colors.destructiveText(isDark: false, highContrast: true),
+      );
       expect(contrast(fg, capsule), greaterThanOrEqualTo(4.5));
     });
 
@@ -373,7 +392,10 @@ void main() {
         ),
       );
       final track = (container.decoration! as BoxDecoration).color!;
-      expect(track, Ios26Colors.successAccent(isDark: false, highContrast: true));
+      expect(
+        track,
+        Ios26Colors.successAccent(isDark: false, highContrast: true),
+      );
       expect(contrast(Colors.white, track), greaterThanOrEqualTo(4.5));
     });
   });

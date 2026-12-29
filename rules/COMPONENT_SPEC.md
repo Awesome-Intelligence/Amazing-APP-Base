@@ -555,7 +555,8 @@
 
 - **玻璃分层**：玻璃只出现在功能/浮层（顶栏按钮、悬浮底栏、工具栏搜索、`inToolbar: true`、浮动轻提示、弹窗外壳）；内容层（卡片、列表行、Chip、标签、内联搜索 `inToolbar: false`）用 `surface` 白卡或系统灰填充，严禁玻璃叠玻璃。
 - **标签栏只做导航**：`AppBottomNavigation.items` 只放目的地；新建等动作放右侧独立玻璃圆钮 `trailingActionIcon` 或工具栏。底栏 `bottomPadding = viewPadding.bottom + 8`（无安全区 12），不侵入 Home Indicator 区域。角标红底白字椭圆（>99 显示 `99+`），选中实心 SF 符号。
-- **开关与选择**：`ToggleRow` 在 iOS 26 暴露 `toggled` 语义（不设 `button: true`）并自带 `onTap`，整行热区 ≥44pt；开关轨道 51×31 系统绿。
+- **开关与选择**：`ToggleRow` 在 iOS 26 暴露 `toggled` 语义（不设 `button: true`）并自带 `onTap`，整行热区 ≥44pt；开关按新版 iOS 系统设置实测 63×28 胶囊轨道（关闭态系统灰 3、开启态系统绿）+ 36×25 白色胶囊旋钮（内缩 1.5pt、极轻投影）。
+- **设置行与图标砖**：`AppSettingsRow` 默认单行（标题 + 右侧同行灰色 `value` + 小号灰 chevron，行高 52pt）；副标题仅在确有说明必要时保留。`AppSettingsIcon` 为 27×27 近黑圆角砖（浅 `#1C1C1E` / 深 `#000000`）+ 语义彩色 SF 符号（蓝/绿/橙/灰为主，见 `settingsIconHue`），符号对砖底 ≥3:1；滚动后内联标题态 `Header(glassBackdrop: true)` 铺功能层导航玻璃底衬。
 - **输入框**：`SimpleTextField` 单行非密码且有文字时尾部提供 44×44 清除按钮；`ComposerField` 无文字显示麦克风、有文字显示蓝色 `arrow.up` 发送圆钮，多行时按钮贴底对齐。
 - **页面控制**：横向翻页场景传 `PageIndicator(axis: Axis.horizontal)`，当前页高亮胶囊、未选中圆点保持可见对比；竖排仅用于纵向全屏详情页侧边指示器。
 - **无障碍回退**：所有模糊/玻璃/毛玻璃组件在 `reduceTransparencyOf(context)` 为 true 时不挂 `BackdropFilter`；位移与时长动画统一走 `motionDuration` / `motionAllowsTransform` / `motionDisabled`（合并系统与应用内减动效）；`Skeleton` 与装饰性图标排除读屏语义。

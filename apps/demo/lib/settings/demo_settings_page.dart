@@ -265,13 +265,12 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
             ui.AppSettingsRow(
               icon: Icons.ios_share_outlined,
               title: '导出备份',
-              subtitle: canExport ? '分享或保存待办、通知、设置与会员数据' : '高级版及以上解锁',
+              value: canExport ? null : '高级版及以上解锁',
               onClick: _export,
             ),
             ui.AppSettingsRow(
               icon: Icons.file_open_outlined,
               title: '导入备份',
-              subtitle: '选择备份文件，确认后覆盖当前数据',
               onClick: _import,
             ),
           ],
@@ -282,25 +281,21 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
             ui.AppSettingsRow(
               icon: Icons.tour_outlined,
               title: '重新查看引导',
-              subtitle: '再看一次首次启动的功能介绍',
               onClick: _replayOnboarding,
             ),
             ui.AppSettingsRow(
               icon: Icons.alarm_outlined,
               title: '每日提醒',
-              subtitle: '设置每天提醒查看待办的时间',
               onClick: () => context.push('/settings/reminders'),
             ),
             ui.AppSettingsRow(
               icon: Icons.share_outlined,
               title: strings.shareAppTitle,
-              subtitle: strings.shareAppSubtitle,
               onClick: _shareApp,
             ),
             ui.AppSettingsRow(
               icon: Icons.star_outline,
               title: strings.rateAppTitle,
-              subtitle: strings.rateAppSubtitle,
               onClick: _openStoreReview,
             ),
           ],
@@ -311,7 +306,6 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
             ui.AppSettingsRow(
               icon: Icons.tune_outlined,
               title: strings.themeOptionsSection,
-              subtitle: strings.themeOptionsEntrySubtitle,
               onClick: () => context.push('/settings/theme-options'),
             ),
           ],
@@ -323,7 +317,6 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
               ui.AppSettingsRow(
                 icon: Icons.build_outlined,
                 title: 'Dev tools',
-                subtitle: '环境 / 开关 / 假商店 / 日志',
                 onClick: () => context.push('/dev-tools'),
               ),
             ],

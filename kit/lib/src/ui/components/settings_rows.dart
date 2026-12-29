@@ -5,22 +5,139 @@ import '../../theme/ios26_colors.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 
-/// 设置图标砖（iOS 26）：单色中性灰底 + 高对比 SF 图标。
+/// 设置图标砖（新版 iOS 系统设置）：近黑深色砖 + 彩色 SF 符号。
 ///
-/// 旧版按图标映射 8 种系统色相（紫/靛/橙/蓝/绿/红同屏），与「铬层单色为主、
-/// 颜色只给关键语义」的规范冲突；现统一走系统灰（四态解析，对比度 ≥3:1），
+/// 第一版是彩色砖 + 白符号（老版），第二批改成中性灰砖 + 白符号又减色过头；
+/// 用户参考图（新版系统设置）是**近黑砖 + 语义彩色符号**（橙色飞行模式、
+/// 蓝色 Wi‑Fi、绿色电池、灰色通用齿轮）。砖统一走 [Ios26Colors.settingsTileColor]，
+/// 符号按图标语义给系统色（克制：蓝/绿/橙/灰为主，其余中性灰）；
 /// 调用方显式传 [AppSettingsIcon.contentColor] 时仍按该色做语义强调（如破坏性红）。
 
-/// 符号与彩色底的对比色：优先 iOS 原生白符号，白符号对比不足 3:1（亮橙/亮绿等）时换黑，
-/// 满足 HIG「非文字图标 ≥3:1」且保留设置 App 的观感。
-Color _bestIconContrast(Color background) {
-  final luminance = background.computeLuminance();
-  final whiteContrast = 1.05 / (luminance + 0.05);
-  return whiteContrast >= 3.0 ? Colors.white : Colors.black;
+/// 图标 → 语义色相。只给有明确语义关联的常见图标上色，未收录的走中性灰，
+/// 避免整屏彩虹；新增图标按语义往对应分支加即可。
+Ios26SystemHue? settingsIconHue(IconData icon) {
+  // 橙：飞行模式 / 提醒 / 警示。
+  if (icon == Icons.airplanemode_active ||
+      icon == Icons.flight ||
+      icon == Icons.flight_takeoff ||
+      icon == Icons.alarm ||
+      icon == Icons.alarm_outlined ||
+      icon == Icons.alarm_add ||
+      icon == Icons.notifications_active ||
+      icon == Icons.warning_amber_outlined ||
+      icon == Icons.warning_outlined) {
+    return Ios26SystemHue.orange;
+  }
+  // 绿：蜂窝 / 热点 / 电池 / 成功。
+  if (icon == Icons.cell_tower ||
+      icon == Icons.network_cell ||
+      icon == Icons.signal_cellular_alt ||
+      icon == Icons.wifi_tethering ||
+      icon == Icons.battery_full ||
+      icon == Icons.battery_std ||
+      icon == Icons.battery_charging_full ||
+      icon == Icons.check_circle_outline ||
+      icon == Icons.check_circle) {
+    return Ios26SystemHue.green;
+  }
+  // 黄：评分 / 灯泡 / 符号。
+  if (icon == Icons.star ||
+      icon == Icons.star_outline ||
+      icon == Icons.star_border ||
+      icon == Icons.lightbulb_outline ||
+      icon == Icons.light_mode_outlined ||
+      icon == Icons.emoji_symbols ||
+      icon == Icons.sunny) {
+    return Ios26SystemHue.yellow;
+  }
+  // 紫：AI / 主题风格类。
+  if (icon == Icons.auto_awesome ||
+      icon == Icons.auto_awesome_outlined ||
+      icon == Icons.brush ||
+      icon == Icons.brush_outlined) {
+    return Ios26SystemHue.purple;
+  }
+  // 靛：深浅模式 / 壁纸。
+  if (icon == Icons.dark_mode ||
+      icon == Icons.dark_mode_outlined ||
+      icon == Icons.brightness_6 ||
+      icon == Icons.brightness_6_outlined ||
+      icon == Icons.wallpaper ||
+      icon == Icons.wallpaper_outlined) {
+    return Ios26SystemHue.indigo;
+  }
+  // 红：收藏 / 删除 / 错误。
+  if (icon == Icons.favorite ||
+      icon == Icons.favorite_border ||
+      icon == Icons.delete ||
+      icon == Icons.delete_outline ||
+      icon == Icons.error ||
+      icon == Icons.error_outline) {
+    return Ios26SystemHue.red;
+  }
+  // 蓝：网络 / 语言 / 辅助功能 / 分享 / 数据 / 通用入口。
+  if (icon == Icons.wifi ||
+      icon == Icons.wifi_outlined ||
+      icon == Icons.bluetooth ||
+      icon == Icons.bluetooth_outlined ||
+      icon == Icons.vpn_key ||
+      icon == Icons.vpn_key_outlined ||
+      icon == Icons.lock ||
+      icon == Icons.lock_outline ||
+      icon == Icons.accessibility ||
+      icon == Icons.accessibility_new ||
+      icon == Icons.language ||
+      icon == Icons.language_outlined ||
+      icon == Icons.ios_share ||
+      icon == Icons.ios_share_outlined ||
+      icon == Icons.share ||
+      icon == Icons.share_outlined ||
+      icon == Icons.file_open ||
+      icon == Icons.file_open_outlined ||
+      icon == Icons.info ||
+      icon == Icons.info_outline ||
+      icon == Icons.palette ||
+      icon == Icons.palette_outlined ||
+      icon == Icons.tour ||
+      icon == Icons.tour_outlined ||
+      icon == Icons.tune ||
+      icon == Icons.tune_outlined ||
+      icon == Icons.blur_on ||
+      icon == Icons.blur_on_outlined ||
+      icon == Icons.layers ||
+      icon == Icons.layers_outlined ||
+      icon == Icons.format_size ||
+      icon == Icons.badge ||
+      icon == Icons.badge_outlined ||
+      icon == Icons.notifications_none ||
+      icon == Icons.notifications_outlined ||
+      icon == Icons.animation ||
+      icon == Icons.animation_outlined) {
+    return Ios26SystemHue.blue;
+  }
+  return null;
 }
 
-/// 设置行图标：其余主题为裸 24 图标；iOS 26 为 27×27 中性灰圆角方块 + 高对比 SF 图标
-/// （27pt 对齐 iOS 27 系统设置页实测图标砖尺寸）。
+/// 把显式语义色调整到近黑砖上 ≥3:1（HIG 非文字图标下限）。
+Color _legibleOnTile(Color color, Color tile) {
+  final tileLum = tile.computeLuminance();
+  double contrast(Color c) {
+    final l = c.computeLuminance();
+    final hi = l > tileLum ? l : tileLum;
+    final lo = l > tileLum ? tileLum : l;
+    return (hi + 0.05) / (lo + 0.05);
+  }
+
+  if (contrast(color) >= 3.0) return color;
+  for (var t = 0.1; t <= 1.0; t += 0.1) {
+    final candidate = Color.lerp(color, Colors.white, t)!;
+    if (contrast(candidate) >= 3.0) return candidate;
+  }
+  return Colors.white;
+}
+
+/// 设置行图标：其余主题为裸 24 图标；iOS 26 为 27×27 近黑圆角方块 + 语义彩色 SF 图标
+/// （27pt 对齐 iOS 27 系统设置页实测图标砖尺寸；砖底见 [Ios26Colors.settingsTileColor]）。
 class AppSettingsIcon extends StatelessWidget {
   const AppSettingsIcon({
     super.key,
@@ -35,20 +152,22 @@ class AppSettingsIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     if (tokens.themeStyle == ThemeStyle.ios26) {
+      final hc = ios26HighContrastOf(context);
+      final tileColor = Ios26Colors.settingsTileColor(isDark: tokens.isDark);
       final explicit = contentColor;
       final useExplicit = explicit != tokens.colorScheme.onSurfaceVariant;
-      final badgeColor = useExplicit
-          ? explicit
-          : Ios26Colors.adaptive(
-              Ios26SystemHue.gray,
-              isDark: tokens.isDark,
-              highContrast: ios26HighContrastOf(context),
+      final hue = settingsIconHue(icon);
+      final symbolColor = useExplicit
+          ? _legibleOnTile(explicit, tileColor)
+          : Ios26Colors.settingsSymbolColor(
+              hue ?? Ios26SystemHue.gray,
+              highContrast: hc,
             );
       return Container(
         width: 27,
         height: 27,
         decoration: BoxDecoration(
-          color: badgeColor,
+          color: tileColor,
           borderRadius: BorderRadius.circular(27 * 0.24),
         ),
         alignment: Alignment.center,
@@ -56,7 +175,7 @@ class AppSettingsIcon extends StatelessWidget {
         child: Icon(
           themedIcon(context, icon),
           size: 16,
-          color: _bestIconContrast(badgeColor),
+          color: symbolColor,
           applyTextScaling: false,
         ),
       );
@@ -78,6 +197,7 @@ class AppSettingsRow extends StatelessWidget {
     required this.icon,
     required this.onClick,
     this.subtitle,
+    this.value,
     this.titleColor,
     this.iconContentColor,
     this.showChevron = true,
@@ -90,7 +210,13 @@ class AppSettingsRow extends StatelessWidget {
   final String title;
   final IconData icon;
   final VoidCallback onClick;
+
+  /// 说明性副标题（仅确有说明必要时保留，如无障碍说明）；默认单行。
   final String? subtitle;
+
+  /// 右侧同行灰色状态值（如「iOS 26」「未连接」）—— 新版 iOS 设置行是
+  /// 单行标题 + 右侧灰色值 + chevron；值不再堆在标题下面把行撑高。
+  final String? value;
   final Color? titleColor;
   final Color? iconContentColor;
   final bool showChevron;
@@ -162,8 +288,31 @@ class AppSettingsRow extends StatelessWidget {
                   ],
                 ),
               ),
+              if (value != null) ...[
+                SizedBox(width: themedSpace(context, 8)),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 150),
+                  child: Text(
+                    value!,
+                    style: tokens.textTheme.bodyLarge?.copyWith(
+                      fontWeight: ios26
+                          ? accessibleFontWeight(context, FontWeight.w400)
+                          : null,
+                      color: tokens.colorScheme.onSurfaceVariant,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                  ),
+                ),
+              ],
               if (showChevron) ...[
-                SizedBox(width: themedSpace(context, ios26 ? 10 : 16)),
+                SizedBox(
+                  width: themedSpace(
+                    context,
+                    ios26 ? (value != null ? 4 : 10) : 16,
+                  ),
+                ),
                 Icon(
                   themedIcon(context, Icons.chevron_right),
                   size: ios26 ? 16 : 24,

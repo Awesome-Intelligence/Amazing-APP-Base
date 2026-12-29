@@ -49,6 +49,7 @@ class _CatalogPageState extends State<CatalogPage> {
     final header = Header(
       title: ios26 ? (_scrolled ? '组件与模板' : '') : '组件与模板',
       maxChars: 12,
+      glassBackdrop: ios26 && _scrolled,
       menu: IconButton(
         icon: Icon(themedIcon(context, Icons.settings_outlined)),
         tooltip: '设置',

@@ -95,6 +95,28 @@ void main() {
       await tester.pumpAndSettle();
       expect(taps, 1);
     });
+
+    testWidgets('value 显示在右侧同行灰字（单行行结构）', (tester) async {
+      await tester.pumpWidget(
+        KitApp(
+          home: Scaffold(
+            body: AppSettingsRow(
+              title: '主题风格',
+              value: 'iOS 26',
+              icon: Icons.palette_outlined,
+              onClick: () {},
+            ),
+          ),
+        ),
+      );
+
+      final titleRect = tester.getRect(find.text('主题风格'));
+      final valueRect = tester.getRect(find.text('iOS 26'));
+      expect(valueRect.left, greaterThan(titleRect.right));
+      expect((valueRect.center.dy - titleRect.center.dy).abs(), lessThan(2));
+      final valueText = tester.widget<Text>(find.text('iOS 26'));
+      expect(valueText.maxLines, 1);
+    });
   });
 
   group('SettingsScreen', () {
