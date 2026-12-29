@@ -28,3 +28,6 @@
 	path = skills/ip-as-logo-skill
 	url = https://github.com/s1dashu/ip-as-logo-skill.git
 	branch = main
+[submodule "skills/apple-design-skill"]
+	path = skills/apple-design-skill
+	url = https://github.com/tzzs/apple-design-skill.git

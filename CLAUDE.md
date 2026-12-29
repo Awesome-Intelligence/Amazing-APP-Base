@@ -36,6 +36,7 @@ apps/*  →  kit  →  kit-agent / kit-membership
 | 第一次来、不知道从哪下手 | `docs/GETTING-STARTED.md` |
 | 需要历史包袱 | `docs/adr/` |
 | 准备上架商店 / 接真支付 | `docs/STORE-LAUNCH-CHECKLIST.md`（Google Play / App Store 踩坑清单） |
+| iOS 主题 / 控件 / 界面设计与评审 | `skills/apple-design-skill/SKILL.md` 入口，按它路由读 `references/` 对应文件（Liquid Glass 材质、组件、排版、无障碍）；数值拿不准时按其 `references/hig-sitemap.md` 查 Apple 官方 HIG 原文，不凭记忆编 |
 
 ---
 

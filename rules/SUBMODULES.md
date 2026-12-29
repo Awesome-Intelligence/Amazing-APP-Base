@@ -18,6 +18,7 @@
 | `skills/modern-web-guidance/` | [GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance)（Apache-2.0） | submodule |
 | `skills/ponytail/` | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail)（MIT） | submodule |
 | `skills/ip-as-logo-skill/` | [s1dashu/ip-as-logo-skill](https://github.com/s1dashu/ip-as-logo-skill)（MIT） | submodule |
+| `skills/apple-design-skill/` | [tzzs/apple-design-skill](https://github.com/tzzs/apple-design-skill)（MIT） | submodule |
 
 ---
 
