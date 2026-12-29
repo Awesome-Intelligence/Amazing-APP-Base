@@ -34,6 +34,21 @@ export interface InvokeResult {
   sessionId: string;
 }
 
+/** 客户端随新会话带来的一段对话历史（纯文本轮次）。 */
+export interface ConversationTurn {
+  role: "user" | "assistant";
+  text: string;
+}
+
+/** 把客户端历史格式化成 prompt 前缀；空历史返回空串。 */
+export function formatHistory(turns: ConversationTurn[] | undefined): string {
+  if (!turns || turns.length === 0) return "";
+  const lines = turns.map(
+    (t) => `${t.role === "assistant" ? "助手" : "用户"}：${t.text}`
+  );
+  return `## 之前的对话\n${lines.join("\n")}\n\n`;
+}
+
 /** tool_result 的 content 可能是字符串，也可能是内容块数组（取其中的 text）。 */
 function flattenToolContent(content: unknown): string {
   if (typeof content === "string") return content;
@@ -52,7 +67,8 @@ export async function invokeSkill(
   input: unknown,
   sessionId: string | undefined,
   onEvent: (e: GatewayEvent) => void,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  history?: ConversationTurn[]
 ): Promise<InvokeResult> {
   // 每个 skill 有自己的输出契约，拼进 system prompt；输出 JSON 由服务端 parseOutput 兜底校验
   const systemPrompt =
@@ -80,7 +96,7 @@ export async function invokeSkill(
 
   try {
     const stream = query({
-      prompt: `输入参数：\n${JSON.stringify(input, null, 2)}`,
+      prompt: `${formatHistory(history)}输入参数：\n${JSON.stringify(input, null, 2)}`,
       options: {
         systemPrompt,
         // skill.tools 是白名单，语义上要"只有这些工具能用"：

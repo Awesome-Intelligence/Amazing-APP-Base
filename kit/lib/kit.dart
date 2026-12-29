@@ -11,6 +11,8 @@
 /// - 数据格式契约工具：`normalizeDataText` / `isPrivateField` / `mergePreservingUnknownFields`
 /// - 备份：版本化 JSON 信封 `BackupEnvelope` + `BackupService` / `BackupCodec`（恢复前自动备份）
 /// - 旧库迁移：`LegacyDataMigration` / `MigrationMarker`（一次性导出、留标记、旧库不删）
+/// - 文档导入契约：`DocumentFile` / `DocumentParseResult` / `DocumentImportException` /
+///   `DocumentPicker` / `DocumentParser`（只有接口，实现归下游）
 /// - 字段取值：`Fields` extension
 /// - 内存实现：`MemoryEntityStore` / `MemoryStorageBackend`
 /// - 设置：`AppSettings` / `SettingsStore` / `AppLanguage` / `ThemeStyle` / `AppearanceMode`
@@ -42,6 +44,9 @@ export 'src/storage/storage_backend.dart';
 export 'src/storage/backup_service.dart';
 export 'src/storage/data_format.dart';
 export 'src/storage/legacy_migration.dart';
+
+// 文件选择 / 文档导入契约（只有接口与错误类型，不引具体解析依赖）。
+export 'src/import/document_import.dart';
 
 export 'src/settings/app_language.dart';
 export 'src/settings/theme_enums.dart';

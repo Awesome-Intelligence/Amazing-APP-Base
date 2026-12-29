@@ -1,5 +1,3 @@
-import 'package:demo/ai/ai_availability.dart';
-import 'package:demo/ai/ai_consent.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kit/kit.dart'
     show AppLanguage, AppSettings, MemoryStorageBackend;
@@ -10,6 +8,13 @@ import 'package:material_ui/material_ui.dart';
 import 'support.dart';
 
 /// 统一 AI 可用性口径的 demo 接线：所有 AI 入口始终展示，不可用时点发送给明确原因。
+
+/// 内存后端接底座同意控制器（测试常用）。
+AiConsentController _memoryConsent() {
+  final backend = MemoryStorageBackend();
+  return AiConsentController(read: backend.read, write: backend.write);
+}
+
 void main() {
   Future<void> send(WidgetTester tester, String text) async {
     await tester.enterText(
@@ -25,7 +30,7 @@ void main() {
   }
 
   testWidgets('用户关闭 AI：入口仍显示，点击提示原因；不扣额度不调模型', (tester) async {
-    final consent = AiConsentController(MemoryStorageBackend());
+    final consent = _memoryConsent();
     addTearDown(consent.dispose);
     final runtime = FakeAgentRuntime();
 
@@ -58,7 +63,7 @@ void main() {
   });
 
   testWidgets('设置页能切换 AI 总开关，状态互相通知', (tester) async {
-    final consent = AiConsentController(MemoryStorageBackend());
+    final consent = _memoryConsent();
     addTearDown(consent.dispose);
     final store = await pumpDemoApp(
       tester,
@@ -90,7 +95,7 @@ void main() {
   });
 
   testWidgets('多信号同时命中取最高优先级：地区不允许压过用户关闭等', (tester) async {
-    final consent = AiConsentController(MemoryStorageBackend());
+    final consent = _memoryConsent();
     addTearDown(consent.dispose);
     final store = await pumpDemoApp(
       tester,
@@ -132,7 +137,7 @@ void main() {
   testWidgets('全信号通过：正常进入发送流程并扣额度', (tester) async {
     final backend = MemoryStorageBackend();
     await backend.write('{"aiConsentGiven": true}');
-    final consent = AiConsentController(backend);
+    final consent = AiConsentController(read: backend.read, write: backend.write);
     addTearDown(consent.dispose);
     await consent.load();
     final runtime = FakeAgentRuntime();
@@ -150,8 +155,8 @@ void main() {
   });
 
   test('demo 可用性控制器随信号变化发出通知', () {
-    final consent = AiConsentController(MemoryStorageBackend());
-    final availability = DemoAiAvailability(consent: consent, configured: true);
+    final consent = _memoryConsent();
+    final availability = AiAvailabilityController(consent: consent, configured: true);
     var notified = 0;
     availability.addListener(() => notified++);
 

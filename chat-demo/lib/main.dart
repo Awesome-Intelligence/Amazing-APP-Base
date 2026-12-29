@@ -50,10 +50,11 @@ class _ChatDemoAppState extends State<ChatDemoApp> {
     final text = inputC.text.trim();
     if (text.isEmpty) return;
     inputC.clear();
+    final history = chatHistoryTurns(log.completedMessages);
     log.user(text);
     setState(() => _busy = true);
     try {
-      await for (final ev in session.send(text)) {
+      await for (final ev in session.send(text, history: history)) {
         log.onEvent(ev);
       }
     } finally {

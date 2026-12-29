@@ -178,7 +178,20 @@ app.post("/v1/skills/:id/invoke", (req, res) => {
     return;
   }
 
-  const { input, sessionId } = req.body ?? {};
+  const { input, sessionId, history: rawHistory } = req.body ?? {};
+  // 只收干净的 user/assistant 文本轮次；没带 sessionId 才用（新会话 / 重启恢复）。
+  const history = Array.isArray(rawHistory)
+    ? rawHistory
+        .filter(
+          (t): t is { role: "user" | "assistant"; text: string } =>
+            typeof t === "object" &&
+            t !== null &&
+            ((t as { role?: unknown }).role === "user" ||
+              (t as { role?: unknown }).role === "assistant") &&
+            typeof (t as { text?: unknown }).text === "string"
+        )
+        .map((t) => ({ role: t.role, text: t.text }))
+    : [];
   // notify=true → 这一轮跑完把结果推给客户端（应用在后台也能收到）。
   const wantNotify = (req.body as { notify?: unknown } | undefined)?.notify === true;
   const bad = inputError(skill, input);
@@ -204,6 +217,9 @@ app.post("/v1/skills/:id/invoke", (req, res) => {
       log.warn("session.unknown", { userId, skillId: skill.id });
     }
   }
+
+  // 续接已有会话时服务端已有上下文，不再重复灌注历史。
+  const clientHistory = resumeId === undefined ? history : [];
 
   // SSE 头
   res.writeHead(200, {
@@ -236,7 +252,7 @@ app.post("/v1/skills/:id/invoke", (req, res) => {
   // 客户端断开 → 中止 agent loop（挂 res，不挂 req，原因见 sse.ts）
   const abort = abortOnDisconnect(res);
 
-  invokeSkill(skill, input, resumeId, send, abort.signal)
+  invokeSkill(skill, input, resumeId, send, abort.signal, clientHistory)
     .catch((e: unknown) => {
       outcome = "error";
       if (!abort.signal.aborted) send({ type: "error", message: (e as Error).message });

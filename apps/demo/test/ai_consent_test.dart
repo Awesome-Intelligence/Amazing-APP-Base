@@ -1,4 +1,3 @@
-import 'package:demo/ai/ai_consent.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kit/kit.dart' show MemoryStorageBackend;
 import 'package:kit/kit_ui.dart';
@@ -24,7 +23,7 @@ void main() {
 
   testWidgets('首次使用：弹同意弹窗，同意后调模型、扣额度、选择落盘', (tester) async {
     final backend = MemoryStorageBackend();
-    final consent = AiConsentController(backend);
+    final consent = AiConsentController(read: backend.read, write: backend.write);
     addTearDown(consent.dispose);
     final runtime = FakeAgentRuntime();
 
@@ -51,7 +50,7 @@ void main() {
     expect(backend.lastWritten, contains('"aiConsentGiven":true'));
 
     // 重新创建控制器读同一份磁盘 = 重启后记住选择。
-    final restarted = AiConsentController(backend);
+    final restarted = AiConsentController(read: backend.read, write: backend.write);
     addTearDown(restarted.dispose);
     await restarted.load();
     expect(restarted.hasConsented, isTrue);
@@ -59,7 +58,7 @@ void main() {
 
   testWidgets('拒绝：不调模型、不扣额度，其余功能照常', (tester) async {
     final backend = MemoryStorageBackend();
-    final consent = AiConsentController(backend);
+    final consent = AiConsentController(read: backend.read, write: backend.write);
     addTearDown(consent.dispose);
     final runtime = FakeAgentRuntime();
 
@@ -105,7 +104,7 @@ void main() {
   testWidgets('已同意（落盘记住）：不弹窗直接可用', (tester) async {
     final backend = MemoryStorageBackend();
     await backend.write('{"aiConsentGiven": true}');
-    final consent = AiConsentController(backend);
+    final consent = AiConsentController(read: backend.read, write: backend.write);
     addTearDown(consent.dispose);
     final runtime = FakeAgentRuntime();
 
@@ -125,7 +124,7 @@ void main() {
   testWidgets('同意记录文件损坏：当作没同意，重新弹窗', (tester) async {
     final backend = MemoryStorageBackend();
     await backend.write('{坏数据');
-    final consent = AiConsentController(backend);
+    final consent = AiConsentController(read: backend.read, write: backend.write);
     addTearDown(consent.dispose);
     final runtime = FakeAgentRuntime();
 

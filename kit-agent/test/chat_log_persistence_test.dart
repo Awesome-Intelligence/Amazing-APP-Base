@@ -61,10 +61,10 @@ void main() {
             ..error = '用户拒绝',
         );
       final messages = <ChatMessage>[
-        const UserChatMessage('帮我删最后一个'),
+        UserChatMessage('帮我删最后一个'),
         assistant,
-        const SystemChatMessage('已添加：周五交周报'),
-        const ErrorChatMessage('网络断了'),
+        SystemChatMessage('已添加：周五交周报'),
+        ErrorChatMessage('网络断了'),
       ];
 
       final raw = ChatLogCodec.encode(messages);
@@ -133,6 +133,181 @@ void main() {
       expect(mixed, hasLength(2));
       expect((mixed[0] as UserChatMessage).text, '好的一条');
       expect((mixed[1] as AssistantChatMessage).steps, hasLength(1));
+    });
+  });
+
+  group('ChatLog 稳定 id 与块/标注字段', () {
+    test('消息自动带唯一稳定 id，ChatLog 新建的每条都有', () {
+      final log = ChatLog();
+      log.user('问');
+      log.onEvent(const AgentEventText('答'));
+      log.onEvent(const AgentEventResult('答'));
+      log.system('系统');
+      final ids = log.messages.map((m) => m.id).toList();
+      expect(ids.every((id) => id.isNotEmpty), isTrue);
+      expect(ids.toSet(), hasLength(ids.length));
+    });
+
+    test('块 / 标注 / 答案 / 扩展字段完整往返', () {
+      final assistant = AssistantChatMessage.withId('回答正文', id: 'm-fixed-1')
+        ..blocks.add(
+          ChatBlock(
+            id: 'b-1',
+            type: 'heading',
+            text: '标题',
+            inlineStyles: const [
+              ChatInlineStyleRange(start: 0, end: 2, style: 'bold'),
+            ],
+            extraFields: const {'futureBlockField': 42},
+          ),
+        )
+        ..blocks.add(ChatBlock(id: 'b-2', text: '段落内容'))
+        ..annotations.add(
+          ChatAnnotation(
+            id: 'a-1',
+            blockId: 'b-2',
+            start: 0,
+            end: 2,
+            quote: '段落',
+            prefix: '',
+            suffix: '内容',
+            question: '这是什么？',
+            answerId: 'ans-1',
+            state: ChatAnnotationState.orphan,
+            extraFields: const {'futureAnnotationField': 'keep'},
+          ),
+        )
+        ..answers.add(
+          ChatAnnotationAnswer(
+            id: 'ans-1',
+            text: '这是段落',
+            extraFields: const {'futureAnswerField': true},
+          ),
+        )
+        ..extraFields['futureMessageField'] = {'nested': [1, 2]};
+
+      final raw = ChatLogCodec.encode([
+        UserChatMessage('问题', id: 'm-fixed-0'),
+        assistant,
+      ]);
+      final decoded = ChatLogCodec.decode(raw);
+
+      expect(decoded, hasLength(2));
+      final user = decoded[0] as UserChatMessage;
+      expect(user.id, 'm-fixed-0');
+      final a = decoded[1] as AssistantChatMessage;
+      expect(a.id, 'm-fixed-1');
+      expect(a.blocks, hasLength(2));
+      expect(a.blocks[0].id, 'b-1');
+      expect(a.blocks[0].type, 'heading');
+      expect(a.blocks[0].text, '标题');
+      expect(a.blocks[0].inlineStyles.single.style, 'bold');
+      expect(a.blocks[0].extraFields['futureBlockField'], 42);
+      expect(a.blocks[1].id, 'b-2');
+
+      final ann = a.annotations.single;
+      expect(ann.id, 'a-1');
+      expect(ann.messageId, 'm-fixed-1', reason: '缺省按父消息 id 补齐');
+      expect(ann.blockId, 'b-2');
+      expect(ann.start, 0);
+      expect(ann.end, 2);
+      expect(ann.quote, '段落');
+      expect(ann.suffix, '内容');
+      expect(ann.question, '这是什么？');
+      expect(ann.answerId, 'ans-1');
+      expect(ann.state, ChatAnnotationState.orphan);
+      expect(ann.extraFields['futureAnnotationField'], 'keep');
+
+      expect(a.answers.single.id, 'ans-1');
+      expect(a.answers.single.text, '这是段落');
+      expect(a.answers.single.extraFields['futureAnswerField'], true);
+      expect(a.extraFields['futureMessageField'], {'nested': [1, 2]});
+
+      // 再编码 → 再解码，id 与字段仍然一致。
+      final again = ChatLogCodec.decode(ChatLogCodec.encode(decoded));
+      expect(again.map((m) => m.id), decoded.map((m) => m.id));
+      expect((again[1] as AssistantChatMessage).blocks.first.id, 'b-1');
+      expect((again[1] as AssistantChatMessage).annotations.single.id, 'a-1');
+    });
+
+    test('旧格式（无 id / blocks / annotations）能读：补生成 id、给默认空列表', () {
+      const oldFormat = '''
+        {
+          "version": 1,
+          "messages": [
+            {"role": "user", "text": "旧问题"},
+            {"role": "assistant", "text": "旧回答", "steps": [
+              {"toolName": "echo", "args": {}, "status": "done"}
+            ]}
+          ]
+        }
+      ''';
+      final decoded = ChatLogCodec.decode(oldFormat);
+      expect(decoded, hasLength(2));
+      expect(decoded[0].id, isNotEmpty);
+      expect(decoded[1].id, isNotEmpty);
+      expect(decoded[0].id, isNot(decoded[1].id));
+      for (final message in decoded) {
+        expect(message.blocks, isEmpty);
+        expect(message.annotations, isEmpty);
+        expect(message.answers, isEmpty);
+        expect(message.extraFields, isEmpty);
+      }
+      expect((decoded[1] as AssistantChatMessage).text, '旧回答');
+      expect((decoded[1] as AssistantChatMessage).steps, hasLength(1));
+
+      // 旧文件读进来再写回去：id 稳定，下一次读不变。
+      final reencoded = ChatLogCodec.encode(decoded);
+      final reread = ChatLogCodec.decode(reencoded);
+      expect(reread.map((m) => m.id), decoded.map((m) => m.id));
+      expect((reread[1] as AssistantChatMessage).text, '旧回答');
+    });
+
+    test('重复或空 id 自动补生成，不产生冲突', () {
+      const raw = '''
+        {
+          "version": 1,
+          "messages": [
+            {"role": "user", "text": "a", "id": "dup"},
+            {"role": "user", "text": "b", "id": "dup"},
+            {"role": "user", "text": "c", "id": ""},
+            {"role": "user", "text": "d"}
+          ]
+        }
+      ''';
+      final decoded = ChatLogCodec.decode(raw);
+      expect(decoded, hasLength(4));
+      expect(decoded[0].id, 'dup');
+      final ids = decoded.map((m) => m.id).toList();
+      expect(ids.toSet(), hasLength(4));
+    });
+
+    test('坏块 / 坏标注跳过，好数据保留', () {
+      const raw = '''
+        {
+          "version": 1,
+          "messages": [
+            {"role": "assistant", "text": "正文", "id": "m1",
+             "blocks": [
+               {"id": "ok", "type": "paragraph", "text": "好块"},
+               {"type": "paragraph"},
+               42
+             ],
+             "annotations": [
+               {"id": "a1", "blockId": "ok", "start": 0, "end": 1, "quote": "好"},
+               {"id": "bad", "start": 0},
+               {"id": "a2", "blockId": "ok"},
+               7
+             ]
+            }
+          ]
+        }
+      ''';
+      final decoded = ChatLogCodec.decode(raw);
+      final a = decoded.single as AssistantChatMessage;
+      expect(a.blocks.single.id, 'ok');
+      expect(a.annotations.single.id, 'a1');
+      expect(a.annotations.single.messageId, 'm1');
     });
   });
 

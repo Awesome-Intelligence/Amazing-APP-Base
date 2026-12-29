@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../agent_event.dart';
+import '../agent_history.dart';
 import '../agent_runtime.dart';
 import '../skill_definition.dart';
 import '../tool_approval.dart';
@@ -37,6 +38,7 @@ class _GatewayAgentSession implements AgentSession {
   final String gatewayToken;
   final ToolApprover? approver;
   String? _sessionId;
+  List<AgentTurn> _history = const [];
 
   _GatewayAgentSession({
     required this.skill,
@@ -46,15 +48,21 @@ class _GatewayAgentSession implements AgentSession {
   });
 
   @override
-  Stream<AgentEvent> send(String input) async* {
+  Stream<AgentEvent> send(String input, {List<AgentTurn>? history}) async* {
+    final prior = normalizeAgentHistory(history ?? _history);
     final uri = Uri.parse('$baseUrl/v1/skills/${skill.id}/invoke');
     final request = http.Request('POST', uri)
       ..headers['Authorization'] = 'Bearer $gatewayToken'
       ..headers['Content-Type'] = 'application/json'
-      ..body = jsonEncode({
-        'input': input,
-        if (_sessionId != null) 'sessionId': _sessionId,
-      });
+      ..body = jsonEncode(
+        gatewayInvokeBody(
+          input: input,
+          sessionId: _sessionId,
+          // 网关已有 sessionId 时服务端自己记得上下文；只有新会话 / 重启后
+          // （还没拿到 sessionId）才把显式历史带过去，避免重复灌注。
+          history: _sessionId == null ? prior : const [],
+        ),
+      );
 
     final response = await http.Client().send(request);
     if (response.statusCode != 200) {
@@ -62,13 +70,22 @@ class _GatewayAgentSession implements AgentSession {
       return;
     }
 
+    String? completedReply;
     // 手拆 SSE（data: 行）。
     await for (final r in parseGatewaySse(
       response.stream.transform(utf8.decoder).transform(const LineSplitter()),
     )) {
       if (r.sessionId != null) _sessionId = r.sessionId;
       final ev = r.event;
+      if (ev is AgentEventResult) completedReply = ev.text;
       if (ev != null) yield ev;
+    }
+    if (completedReply != null) {
+      _history = [
+        ...prior,
+        AgentTurn.user(input),
+        AgentTurn.assistant(completedReply),
+      ];
     }
   }
 
@@ -77,6 +94,19 @@ class _GatewayAgentSession implements AgentSession {
     _sessionId = null;
   }
 }
+
+/// 组装网关 invoke 请求体（纯函数，方便单测）。
+Map<String, Object?> gatewayInvokeBody({
+  required String input,
+  String? sessionId,
+  List<AgentTurn> history = const [],
+}) =>
+    {
+      'input': input,
+      if (sessionId != null) 'sessionId': sessionId,
+      if (history.isNotEmpty)
+        'history': [for (final turn in history) turn.toJson()],
+    };
 
 /// 网关事件 → (AgentEvent?, sessionId?)。
 ///

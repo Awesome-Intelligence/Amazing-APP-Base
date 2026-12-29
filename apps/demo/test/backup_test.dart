@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:demo/ai/ai_consent.dart';
 import 'package:demo/backup/demo_backup_service.dart';
 import 'package:demo/demo_membership.dart';
 import 'package:demo/demo_store.dart';
@@ -12,6 +11,7 @@ import 'package:demo/todo/todo_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kit/kit.dart';
 import 'package:kit/kit_ui.dart';
+import 'package:kit_agent/kit_agent.dart' show AiConsentController;
 import 'package:kit_membership/membership.dart' as mship;
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -55,7 +55,7 @@ DemoStore _storeOf(AppStorage storage) => DemoStore(
     productCatalog: demoProductCatalog,
     platform: demoStorePlatform,
   ),
-  aiConsent: AiConsentController(storage.aiConsent),
+  aiConsent: AiConsentController(read: storage.aiConsent.read, write: storage.aiConsent.write),
 );
 
 Future<void> _pumpSettings(

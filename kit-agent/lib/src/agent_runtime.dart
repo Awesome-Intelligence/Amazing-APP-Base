@@ -1,4 +1,5 @@
 import 'agent_event.dart';
+import 'agent_history.dart';
 import 'model_provider.dart';
 import 'skill_definition.dart';
 import 'tool_approval.dart';
@@ -23,7 +24,11 @@ abstract class AgentRuntime {
 /// 一次会话：发送用户输入，得到 [AgentEvent] 流。
 abstract class AgentSession {
   /// 发送一句话，返回事件流（文本增量 / 工具调用 / 结果 / 错误）。
-  Stream<AgentEvent> send(String input);
+  ///
+  /// [history]：本轮之前的对话历史（旧 → 新，不含 [input]）。不传时由会话
+  /// 自行累积此前完成的轮次（同一 session 内的多轮追问自动带上上下文）；
+  /// 传入时以传入的为准 —— 用于 app 重启后从持久化恢复历史，或显式裁剪上下文。
+  Stream<AgentEvent> send(String input, {List<AgentTurn>? history});
 
   /// 释放资源。
   void dispose();

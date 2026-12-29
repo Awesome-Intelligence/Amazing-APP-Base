@@ -1,4 +1,3 @@
-import 'package:demo/ai/ai_consent.dart';
 import 'package:demo/demo_store.dart';
 import 'package:demo/main.dart';
 import 'package:demo/platform/accessibility_monitor.dart';
@@ -19,7 +18,7 @@ import 'package:kit/kit.dart'
         ReminderSchedule,
         StorageBackend;
 import 'package:kit/kit_ui.dart' show ThemeOptions;
-import 'package:kit_agent/kit_agent.dart' show AgentRuntime;
+import 'package:kit_agent/kit_agent.dart' show AgentRuntime, AiConsentController;
 import 'package:kit_membership/membership.dart' show BillingProvider;
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;

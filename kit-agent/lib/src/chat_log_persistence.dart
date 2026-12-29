@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'chat_content.dart';
 import 'chat_log.dart';
 
 /// 聊天历史格式版本。版本对不上就整份丢弃（不猜、不迁移半截数据）。
@@ -44,8 +45,9 @@ abstract final class ChatLogCodec {
       if (rawMessages is! List) return const [];
 
       final decoded = <ChatMessage>[];
+      final seenIds = <String>{};
       for (final item in rawMessages) {
-        final message = _decodeMessage(item);
+        final message = _decodeMessage(item, seenIds);
         if (message != null) decoded.add(message);
       }
       return _tail(decoded, maxMessages);
@@ -54,20 +56,37 @@ abstract final class ChatLogCodec {
     }
   }
 
-  static Map<String, Object?> _encodeMessage(ChatMessage message) =>
-      switch (message) {
-        UserChatMessage(:final text) => {'role': 'user', 'text': text},
-        AssistantChatMessage(:final text, :final steps) => {
-            'role': 'assistant',
-            'text': text,
-            'steps': [for (final step in steps) _encodeStep(step)],
-          },
-        SystemChatMessage(:final text) => {'role': 'system', 'text': text},
-        ErrorChatMessage(:final message) => {
-            'role': 'error',
-            'message': message,
-          },
-      };
+  static Map<String, Object?> _encodeMessage(ChatMessage message) {
+    final known = switch (message) {
+      UserChatMessage(:final text) => {'role': 'user', 'text': text},
+      AssistantChatMessage(:final text, :final steps) => {
+          'role': 'assistant',
+          'text': text,
+          'steps': [for (final step in steps) _encodeStep(step)],
+        },
+      SystemChatMessage(:final text) => {'role': 'system', 'text': text},
+      ErrorChatMessage(:final message) => {
+          'role': 'error',
+          'message': message,
+        },
+    };
+    return overlayExtraFields(message.extraFields, {
+      'id': message.id,
+      ...known,
+      if (message.blocks.isNotEmpty)
+        'blocks': [for (final block in message.blocks) block.toJson()],
+      if (message.annotations.isNotEmpty)
+        'annotations': [
+          for (final annotation in message.annotations)
+            overlayExtraFields(annotation.extraFields, {
+              ...annotation.toJson(),
+              'messageId': annotation.messageId ?? message.id,
+            }),
+        ],
+      if (message.answers.isNotEmpty)
+        'answers': [for (final answer in message.answers) answer.toJson()],
+    });
+  }
 
   static Map<String, Object?> _encodeStep(ChatStep step) => {
         'toolName': step.toolName,
@@ -89,33 +108,105 @@ abstract final class ChatLogCodec {
     return const {};
   }
 
-  static ChatMessage? _decodeMessage(Object? item) {
+  static ChatMessage? _decodeMessage(Object? item, Set<String> seenIds) {
     if (item is! Map) return null;
+    final rawId = item['id'];
+    final id = _resolveMessageId(rawId, seenIds);
+    final ChatMessage? message;
+    final Set<String> knownFields;
     switch (item['role']) {
       case 'user':
         final text = item['text'];
-        return text is String ? UserChatMessage(text) : null;
+        if (text is! String) return null;
+        message = UserChatMessage(text, id: id);
+        knownFields = const {'id', 'role', 'text', 'blocks', 'annotations', 'answers'};
       case 'assistant':
         final text = item['text'];
         if (text is! String) return null;
-        final message = AssistantChatMessage(text);
+        final assistant = AssistantChatMessage.withId(text, id: id);
         final steps = item['steps'];
         if (steps is List) {
           for (final rawStep in steps) {
             final step = _decodeStep(rawStep);
-            if (step != null) message.steps.add(step);
+            if (step != null) assistant.steps.add(step);
           }
         }
-        return message;
+        message = assistant;
+        knownFields = const {
+          'id',
+          'role',
+          'text',
+          'steps',
+          'blocks',
+          'annotations',
+          'answers',
+        };
       case 'system':
         final text = item['text'];
-        return text is String ? SystemChatMessage(text) : null;
+        if (text is! String) return null;
+        message = SystemChatMessage(text, id: id);
+        knownFields = const {'id', 'role', 'text', 'blocks', 'annotations', 'answers'};
       case 'error':
-        final message = item['message'];
-        return message is String ? ErrorChatMessage(message) : null;
+        final raw = item['message'];
+        if (raw is! String) return null;
+        message = ErrorChatMessage(raw, id: id);
+        knownFields = const {
+          'id',
+          'role',
+          'message',
+          'blocks',
+          'annotations',
+          'answers',
+        };
       default:
         return null;
     }
+    _decodeExtras(message, item, knownFields);
+    return message;
+  }
+
+  /// 旧格式缺 id / id 重复时补生成一个，并登记进 seenIds。
+  static String _resolveMessageId(Object? rawId, Set<String> seenIds) {
+    if (rawId is String && rawId.isNotEmpty && seenIds.add(rawId)) {
+      return rawId;
+    }
+    String generated;
+    do {
+      generated = generateChatId('m');
+    } while (!seenIds.add(generated));
+    return generated;
+  }
+
+  static void _decodeExtras(
+    ChatMessage message,
+    Map<Object?, Object?> item,
+    Set<String> knownFields,
+  ) {
+    final blocks = item['blocks'];
+    if (blocks is List) {
+      for (final raw in blocks) {
+        final block = ChatBlock.fromJson(raw);
+        if (block != null) message.blocks.add(block);
+      }
+    }
+    final annotations = item['annotations'];
+    if (annotations is List) {
+      for (final raw in annotations) {
+        final annotation = ChatAnnotation.fromJson(
+          raw,
+          fallbackMessageId: message.id,
+        );
+        if (annotation != null) message.annotations.add(annotation);
+      }
+    }
+    final answers = item['answers'];
+    if (answers is List) {
+      for (final raw in answers) {
+        final answer = ChatAnnotationAnswer.fromJson(raw);
+        if (answer != null) message.answers.add(answer);
+      }
+    }
+    message.extraFields.addAll(pickUnknownFields(item, knownFields));
   }
 
   static ChatStep? _decodeStep(Object? item) {

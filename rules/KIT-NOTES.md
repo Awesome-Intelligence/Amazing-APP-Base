@@ -161,13 +161,13 @@ SF Symbols 矢量字形（选中态用 `.fill` 实心、未选中用线性，如
 
 | 文件 | 内容 |
 |---|---|
-| `agent_runtime.dart` | 契约：`session(skill, {approver})` → `send(input)` 返回 `Stream<AgentEvent>` |
+| `agent_runtime.dart` | 契约：`session(skill, {approver})` → `send(input, {history})` 返回 `Stream<AgentEvent>`；`agent_history.dart` 提供 `AgentTurn` 与 `chatHistoryTurns`（本地 / 假 / 网关多轮上下文，旧调用不变） |
 | `skill_definition.dart` | skill = systemPrompt + 工具集 + 模型/maxTurns |
 | `skill_tool.dart` | 工具基类：名字 + 描述 + JSON Schema + `execute(args)` + `requiresApproval` |
 | `tool_approval.dart` | `Allow` / `AllowAlways`（本任务免确认）/ `Deny`（理由回给模型）+ `AllowAllApprover` |
 | `agent_event.dart` | `Text`（**流式增量块**）/ `ToolUse` / `ToolDone` / `ToolFailed` / `Result` / `Error` |
 | `chat_log.dart` | 事件 → 消息列表（UI 只认消息，不认事件） |
-| `chat_log_persistence.dart` | 聊天消息序列化（`ChatLogCodec`）+ 落盘恢复（`ChatLogPersistence`）：只存完成态、200 条上限、坏数据降级 |
+| `chat_log_persistence.dart` | 聊天消息序列化（`ChatLogCodec`）+ 落盘恢复（`ChatLogPersistence`）：只存完成态、200 条上限、坏数据降级；消息带稳定 id 与 blocks/annotations/answers/extraFields（旧格式兼容，缺字段补默认） |
 | `fake_agent_runtime.dart` | 假运行时：不联网、不花钱、不需要 key |
 | `engine/dart_agent_runtime.dart` | 本机实现（`dart_agent_core`） |
 | `engine/gateway_agent_runtime.dart` | 后端实现（HTTP + SSE） |

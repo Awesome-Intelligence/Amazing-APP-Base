@@ -1,10 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:kit/kit.dart';
+import 'package:kit_agent/kit_agent.dart';
 import 'package:kit/kit_ui.dart' show ThemeOptions;
 import 'package:kit_membership/membership.dart' as mship;
 
-import 'ai/ai_availability.dart';
-import 'ai/ai_consent.dart';
 import 'demo_membership.dart';
 import 'todo/todo_store.dart';
 
@@ -39,9 +38,14 @@ class DemoStore extends ChangeNotifier {
               productCatalog: demoProductCatalog,
               platform: demoStorePlatform,
             ),
-        aiConsent =
-            aiConsent ?? AiConsentController(MemoryStorageBackend()) {
-    aiAvailability = DemoAiAvailability(consent: this.aiConsent);
+        aiConsent = aiConsent ?? _memoryAiConsent() {
+    aiAvailability = AiAvailabilityController(consent: this.aiConsent);
+  }
+
+  /// 没注入同意门（测试 / 纯内存）时用内存后端接底座控制器。
+  static AiConsentController _memoryAiConsent() {
+    final backend = MemoryStorageBackend();
+    return AiConsentController(read: backend.read, write: backend.write);
   }
 
   AppSettings _settings;
@@ -83,7 +87,7 @@ class DemoStore extends ChangeNotifier {
   final AiConsentController aiConsent;
 
   /// AI 可用性统一口径：所有 AI 入口只读它，不各自判断。
-  late final DemoAiAvailability aiAvailability;
+  late final AiAvailabilityController aiAvailability;
 
   List<AppNotification> _items = const [];
   int _unread = 0;

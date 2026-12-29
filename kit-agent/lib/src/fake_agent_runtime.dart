@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'agent_event.dart';
+import 'agent_history.dart';
 import 'agent_runtime.dart';
 import 'skill_definition.dart';
 import 'tool_approval.dart';
@@ -31,9 +32,13 @@ class FakeAgentRuntime implements AgentRuntime {
   static const String defaultReplyText = '（演示模式）这是一条本地假回复，没有调用模型。';
 
   final List<String> _inputs = <String>[];
+  final List<List<AgentTurn>> _histories = <List<AgentTurn>>[];
 
   /// 所有 send 过的输入（按顺序），测试里用来断言 UI 真的把话送进来了。
   List<String> get inputs => List.unmodifiable(_inputs);
+
+  /// 每次 send 实际生效的历史（已清洗，不含本轮输入），用来断言多轮上下文。
+  List<List<AgentTurn>> get sentHistories => List.unmodifiable(_histories);
 
   @override
   AgentSession session(SkillDefinition skill, {ToolApprover? approver}) =>
@@ -41,6 +46,7 @@ class FakeAgentRuntime implements AgentRuntime {
         replies: replies,
         chunkDelay: chunkDelay,
         onInput: _inputs.add,
+        onHistory: _histories.add,
       );
 }
 
@@ -85,18 +91,23 @@ class _FakeAgentSession implements AgentSession {
   final List<FakeReply> replies;
   final Duration chunkDelay;
   final void Function(String) onInput;
+  final void Function(List<AgentTurn>) onHistory;
 
   _FakeAgentSession({
     required this.replies,
     required this.chunkDelay,
     required this.onInput,
+    required this.onHistory,
   });
 
   int _turn = 0;
+  List<AgentTurn> _history = const [];
 
   @override
-  Stream<AgentEvent> send(String input) async* {
+  Stream<AgentEvent> send(String input, {List<AgentTurn>? history}) async* {
+    final prior = normalizeAgentHistory(history ?? _history);
     onInput(input);
+    onHistory(prior);
     final reply = replies[_turn.clamp(0, replies.length - 1)];
     _turn++;
 
@@ -104,11 +115,13 @@ class _FakeAgentSession implements AgentSession {
       case _FakeReplyText(:final text, :final chunkSize):
         yield* _emitChunks(text, chunkSize);
         yield AgentEventResult(text);
+        _history = [...prior, AgentTurn.user(input), AgentTurn.assistant(text)];
       case _FakeReplyToolCall(:final name, :final then):
         yield AgentEventToolUse(name, const {});
         yield AgentEventToolDone(name, fakeToolResult);
         yield* _emitChunks(then, defaultChunkSize);
         yield AgentEventResult(then);
+        _history = [...prior, AgentTurn.user(input), AgentTurn.assistant(then)];
       case _FakeReplyFailure(:final message):
         yield AgentEventError(message);
     }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'agent_event.dart';
 import 'ai_output_cleaner.dart';
+import 'chat_content.dart';
 
 /// 工具调用步骤的状态。
 enum ChatStepStatus { pending, running, done, failed }
@@ -17,29 +18,58 @@ class ChatStep {
 }
 
 /// 一条聊天消息（UI 只认消息，不认事件）。
+///
+/// 每条消息自带稳定的 [id]（落盘保留、重启不变，供标注等下游数据锚定）。
+/// [blocks] / [annotations] / [answers] 给下游做结构化回答、划词标注与批问回填；
+/// 旧落盘格式缺这些字段时解码会给默认值（空列表 + 补生成 id）。
+/// [extraFields] 存跨版本透传的未知字段（下游自定义字段不丢）。
 sealed class ChatMessage {
-  const ChatMessage();
+  ChatMessage({String? id}) : id = id ?? generateChatId('m');
+
+  /// 稳定消息 id（跨落盘 / 重启不变）。
+  final String id;
+
+  /// 结构化正文块（流式阶段通常为空；下游解析完一次性填充）。
+  final List<ChatBlock> blocks = <ChatBlock>[];
+
+  /// 挂在这条消息上的标注（含失配的 orphan）。
+  final List<ChatAnnotation> annotations = <ChatAnnotation>[];
+
+  /// 批问回填的答案记录（[ChatAnnotation.answerId] 指向这里）。
+  final List<ChatAnnotationAnswer> answers = <ChatAnnotationAnswer>[];
+
+  /// 未知字段（落盘透传，不丢）。
+  final Map<String, Object?> extraFields = <String, Object?>{};
 }
 
 final class UserChatMessage extends ChatMessage {
+  UserChatMessage(this.text, {super.id});
+
   final String text;
-  const UserChatMessage(this.text);
 }
 
 final class AssistantChatMessage extends ChatMessage {
   String text; // 累计文本
   final List<ChatStep> steps;
-  AssistantChatMessage([this.text = '']) : steps = [];
+
+  AssistantChatMessage([this.text = ''])
+      : steps = [],
+        super();
+
+  /// 带指定 id 的构造（解码旧的落盘记录 / 需要自己管 id 的调用方用）。
+  AssistantChatMessage.withId(this.text, {super.id}) : steps = [];
 }
 
 final class SystemChatMessage extends ChatMessage {
+  SystemChatMessage(this.text, {super.id});
+
   final String text;
-  const SystemChatMessage(this.text);
 }
 
 final class ErrorChatMessage extends ChatMessage {
+  ErrorChatMessage(this.message, {super.id});
+
   final String message;
-  const ErrorChatMessage(this.message);
 }
 
 /// 事件 → 消息的映射。app 只 `log.user(...)` / `log.onEvent(...)`，不自己写状态机。

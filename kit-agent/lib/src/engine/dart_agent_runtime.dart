@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:dart_agent_core/dart_agent_core.dart' as dac;
 import '../agent_event.dart';
+import '../agent_history.dart';
 import '../agent_runtime.dart';
 import '../model_provider.dart';
 import '../skill_definition.dart';
@@ -84,6 +85,9 @@ class _DartAgentSession implements AgentSession {
   final ToolApprover? approver;
   final ModelProvider provider;
 
+  /// 本会话已完成的轮次（供下一轮自动带上上下文）。
+  List<AgentTurn> _history = const [];
+
   _DartAgentSession({
     required this.skill,
     required this.client,
@@ -92,15 +96,25 @@ class _DartAgentSession implements AgentSession {
   });
 
   @override
-  Stream<AgentEvent> send(String input) async* {
+  Stream<AgentEvent> send(String input, {List<AgentTurn>? history}) async* {
     final tools = skill.tools.map(_toDacTool).toList();
     final hook = _ApprovalHook(approver, skill.tools);
+    final modelId = resolveModelId(provider, skill.model);
+    final prior = normalizeAgentHistory(history ?? _history);
+    final messages = <dac.LLMMessage>[
+      for (final turn in prior)
+        if (turn.role == AgentTurnRole.user)
+          dac.UserMessage.text(turn.text)
+        else
+          dac.ModelMessage(model: modelId, textOutput: turn.text),
+      dac.UserMessage.text(input),
+    ];
 
     final agent = dac.StatefulAgent(
       name: skill.id,
       systemPrompts: [skill.systemPrompt],
       client: client,
-      modelConfig: dac.ModelConfig(model: resolveModelId(provider, skill.model)),
+      modelConfig: dac.ModelConfig(model: modelId),
       state: dac.AgentState.empty(),
       tools: tools,
       hooks: [hook],
@@ -108,10 +122,20 @@ class _DartAgentSession implements AgentSession {
       withGeneralPrinciples: false,
     );
 
-    await for (final ev in agent.runStream([dac.UserMessage.text(input)])) {
+    String? completedReply;
+    await for (final ev in agent.runStream(messages)) {
       for (final mapped in _mapEvent(ev)) {
+        if (mapped is AgentEventResult) completedReply = mapped.text;
         yield mapped;
       }
+    }
+    // 只有成功出结果才把这一轮记进上下文；出错/中断不污染下一轮。
+    if (completedReply != null) {
+      _history = [
+        ...prior,
+        AgentTurn.user(input),
+        AgentTurn.assistant(completedReply),
+      ];
     }
   }
 

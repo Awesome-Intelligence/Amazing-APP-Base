@@ -13,12 +13,11 @@ import 'package:kit/kit.dart'
         StorageBackend,
         StorageBackedOnboardingStore;
 import 'package:kit/kit_ui.dart' show ThemeOptions;
-import 'package:kit_agent/kit_agent.dart' show AgentRuntime;
+import 'package:kit_agent/kit_agent.dart' show AgentRuntime, AiConsentController;
 import 'package:kit_membership/membership.dart'
     show BillingProvider, MembershipManager, MembershipStore, UsageTracker;
 import 'package:timezone/timezone.dart' as tz;
 
-import 'ai/ai_consent.dart';
 import 'app_router.dart';
 import 'deep_link_routes.dart';
 import 'demo_billing.dart';
@@ -232,7 +231,10 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
       productCatalog: demoProductCatalog,
       platform: demoStorePlatform,
     ),
-    aiConsent: AiConsentController(_storage.aiConsent),
+    aiConsent: AiConsentController(
+      read: _storage.aiConsent.read,
+      write: _storage.aiConsent.write,
+    ),
   );
 
   /// 上次落盘的值 —— 只有设置变了才写盘（收到一条通知不用写）。

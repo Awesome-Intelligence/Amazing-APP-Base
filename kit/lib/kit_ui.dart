@@ -105,6 +105,7 @@ export 'src/theme/typography_tokens.dart';
 // 文案
 export 'src/i18n/kit_strings.dart';
 export 'src/i18n/kit_strings_extra.dart';
+export 'src/i18n/kit_strings_ai.dart';
 export 'src/i18n/theme_options_strings.dart';
 export 'src/i18n/theme_style_labels.dart';
 
