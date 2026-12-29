@@ -30,6 +30,7 @@ apps/*  →  kit  →  kit-agent / kit-membership
 |---|---|
 | 改底座机制、拿不准边界 | `rules/KIT-NOTES.md` 的相关章节（grep 关键词定位） |
 | 加多语言文案 / 加一门语言 / 硬编码门禁 / RTL 核查 | `docs/I18N.md` |
+| 改应用外壳 / 侧边栏 / 搜索入口 / 旧两层入口迁移 / 门禁 R11 | `docs/UNIFIED-SHELL.md` |
 | 分工 / 回流 / 同步零冲突校验 / 源码门禁规则 | `docs/LAYER-GUARD.md` |
 | 判断能力该不该进底座 | `docs/PRODUCT-SHELL.md` 三条判据 |
 | 新 app 抄规范 / 写代码风格拿不准 | `rules/CLAUDE.template.md` 相关节 |

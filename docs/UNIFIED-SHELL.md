@@ -1,0 +1,218 @@
+# 统一应用外壳入口（`KitShell`）与 Trace 形态侧边栏
+
+> 一句话：**主题层（`KitAppShell`）和导航层（`KitAdaptiveShell`）不再是两个下游要自己拼的入口；只声明一个 `KitShell(settings, navigation: KitShellNavigation(...))`，底座内部组装两层。手机宽度默认就能推开侧边栏（推挤式），关掉必须显式写 `KitNarrowSidebarMode.none`。**
+
+---
+
+## 一、为什么合并
+
+之前下游要自己知道「还有第二层」：
+
+```dart
+KitAppShell(                         // 主题层
+  settings: current,
+  home: KitAdaptiveShell(            // 导航层：你得记得接
+    narrowSidebarMode: KitNarrowSidebarMode.push, // 还得记得开，默认是 none
+    destinations: [...],
+    body: ...,
+  ),
+);
+```
+
+漏掉第二层，结果就是「主题、设置页都正常，但看不到侧边栏」（DayGet 实际踩过）。两层拆开还带来三个问题：
+
+1. 能力默认关：`KitAdaptiveShell` 窄屏默认 `none`，手机只有底栏；
+2. 导航层视觉要各自对主题（颜色/玻璃），双配色下容易对不齐；
+3. 没有契约提示漏接。
+
+统一入口后：
+
+- **一行声明**：主题套系 + 要不要侧边栏/底栏 + 分组注入，底座内部组装；
+- **能力默认可见**：窄屏默认 `KitNarrowSidebarMode.push`（推挤式），关闭需显式声明；
+- **视觉消费 token**：导航层永远在 `KitTheme` 作用域内渲染（`system` / `mono` 双配色、玻璃、圆角、间距自动一致）；
+- **旧入口保留兼容**，另给门禁提示（见第五节）。
+
+---
+
+## 二、统一入口长什么样
+
+### 2.1 非路由 app（索引切分区，例如 DayGet）
+
+```dart
+KitShell(
+  settings: current,
+  themeOptions: myThemeOptions,          // 与之前完全一样：ThemeOptions
+  appStrings: MyStrings.forLanguage,     // 可选：app 自有文案
+  title: 'My App',
+  navigation: KitShellNavigation(
+    destinations: [
+      KitNavDestination(label: '首页', icon: Icons.home_outlined, group: '应用'),
+      KitNavDestination(label: '设置', icon: Icons.settings_outlined, group: '应用'),
+    ],
+    selectedIndex: index,
+    onDestinationSelected: (i) => setState(() => index = i),
+    sidebarHeader: KitSidebarProfile(title: 'My App', subtitle: '可选说明'),
+    bottomBar: KitSidebarBottomBar(
+      onSettings: _openSettings,
+      onNew: _create,
+      search: KitSidebarSearch(builder: (context, query) => _searchContent(query)),
+    ),
+    body: IndexedStack(index: index, children: pages),
+  ),
+);
+```
+
+### 2.2 路由 app（go_router `StatefulShellRoute`，例如 demo）
+
+入口仍只声明一次（`KitShell(routerConfig: router, navigation: ...)`）；路由分支里挂底座提供的 `KitShellRoute`，只负责把分支索引绑给已经声明好的导航：
+
+```dart
+// app 入口
+KitShell(
+  settings: current,
+  themeOptions: demoThemeOptions,
+  appStrings: DemoStrings.forLanguage,
+  routerConfig: router,
+  navigation: KitShellNavigation(
+    destinations: [...],                 // 分组 / 图标 / 角标
+    sidebarHeader: KitSidebarProfile(title: 'Amazing Demo'),
+    bottomBar: KitSidebarBottomBar(...),
+  ),
+)
+
+// StatefulShellRoute.indexedStack(builder: ...)
+HomeShell(navigationShell: navigationShell)
+// → KitShellRoute(
+//     selectedIndex: visibleBranches.indexOf(shell.currentIndex),
+//     onDestinationSelected: (i) => shell.goBranch(visibleBranches[i]),
+//     child: shell,
+//   )
+```
+
+### 2.3 侧边栏入口按钮
+
+页面里需要侧边栏入口时用 `KitSidebarButton`（对齐 Trace `SidebarLeadingButton`）：
+
+```dart
+Header(
+  title: '首页',
+  leading1: const KitSidebarButton(),      // 无外壳作用域时自动渲染为空
+)
+```
+
+它读 `KitShellScope.maybeOf(context)`（由外壳自动挂载）：窄屏推开/收起推挤式侧栏，宽屏切换常驻侧栏折叠/展开；不再需要下游自己拼「断点判断 + `KitSidebarController.toggle()`」。
+
+---
+
+## 三、Trace 形态侧边栏
+
+### 3.1 视觉结构
+
+- **分组导航**：section 标题（小号灰字，大写变换）+ 每组一张 inset-grouped 卡（圆角/卡片底/发丝分隔线走 token）；
+- **行**：29pt 圆角图标砖（中性底 + 符号）+ 标题 + 行尾计数（`badgeCount` 或 `trailingLabel`）；选中态 = 强调色底 tint（12%）+ 加粗 + 强调色文字/图标；
+- **顶部区**：`sidebarHeader` 槽位，推荐 `KitSidebarProfile`（48pt 头像/默认头像 + 名称 + 可选说明 + 可选 chevron）；
+- **底部栏**：`KitSidebarBottomBar`（设置圆钮 + 搜索胶囊 + 新建圆钮），固定在列表下方不随列表滚动，iOS 26 走 `LiquidGlass`，降低透明度/增强对比度自动回退实色；三槽位回调为 null 即隐藏；
+- **折叠态**：宽屏可折叠成 72pt 窄 Rail，只留图标与悬停提示（底部栏折叠态隐藏）。
+
+### 3.2 搜索展开态
+
+`KitSidebarSearch` 只提供壳与回调，**搜索内容由下游 `builder(context, query)` 注入**：
+
+- 点搜索胶囊 → 全屏搜索页 `KitSidebarSearchPage`：顶部大标题 + 内容区 + 底栏原地；
+- 底栏布局不变：设置圆钮留在左侧，搜索胶囊变成输入框（自动聚焦、非空时出现清除 ×），右侧圆钮变成 × 关闭；
+- 状态 `KitSidebarSearchController`（`isPresented` / `query`）可观察；`onChanged` / `onSubmitted` 回调由下游接；
+- 隐藏搜索槽位：`search: null`。
+
+### 3.3 开合与手势
+
+- 推挤式 `KitPushSidebar`：左缘 24pt 窄带右拖 **1:1 跟手**，松手按位移 + 速度预测落点（阈值 0.4）；侧栏或右侧露出区域左拖 1:1 跟手关闭（阈值 0.5）；点右侧露出区域关闭；收起后侧栏出可访问树（`Offstage` + `ExcludeFocus`）；动效走 `Ios26Motion.snappy`（0.35s / bounce 0.15 ≈ Trace `interactiveSpring(response: 0.34, dampingFraction: 0.86)`）；左缘手势排除页头区域（`safeAreaTop + 56`），不抢页头入口按钮；
+- 覆盖式 `KitNarrowSidebarMode.drawer`：`Scaffold.drawer`（`Drawer` 去圆角/投影、底色交给 `KitSidebar` 的 token 背景），点遮罩/条目收起；与推挤式共用同一份 `KitSidebar` 内容；
+- 系统返回键在推挤式打开时先收起侧栏（`PopScope`）。
+
+### 3.4 与 Trace iOS 版的差异表
+
+| 方面 | Trace iOS | 底座通用化 | 取舍理由 |
+|---|---|---|---|
+| 分组列表 | SwiftUI `List(.insetGrouped)` 系统绘制 | `KitSidebar` 用 token（`ios26Surfaces.cardBackground/pageBackground/separator`）手绘分组卡 + `HairlineSeparator` | 底座是 Flutter 多主题；分组卡/圆角/分隔线必须跟随 swiss/eInk/ios26 与 system/mono 两套色板，不能绑死系统 List |
+| 行图标 | 29pt 圆角方块（r=7）+ 实心符号，中性灰底、主文字色 | 同尺寸同圆角（`29` / `themedCorner(7)`），底 `surfaceContainerHigh`、符号 `onSurface`；选中行用强调色 | 保留形态与尺寸；颜色改走 token 以兼容双配色/增强对比度 |
+| 行尾 | 标签行显示计数，其它行显示 `chevron.right` | 目的地行显示 `badgeCount` / `trailingLabel` 计数，不画 chevron | 底座侧栏行是同级页签切换（不是 push 详情），画 chevron 会误导；`AppBottomNavigation` 也遵循同一语义 |
+| 选中态 | Trace 侧栏是 push 入口，无选中高亮 | 强调色 12% tint + 加粗 + 强调色文字/图标 + `Semantics(selected)` | 底座导航是页签模型，必须有明确选中态（需求 1） |
+| 资料行 | 头像 + 昵称 + 说明 + chevron（点击进资料） | `KitSidebarProfile`（可选头像/说明/onTap） | 业务文案与点击目标归下游 |
+| 标签可展开组 | 标签组可展开、底部「管理标签」 | 不内置；分组由 `KitNavDestination.group` 声明 | 标签体系是 Trace 业务概念，不进底座（PRODUCT-SHELL 三条判据） |
+| 底部栏 | 设置圆钮 + 搜索胶囊 + 新建菜单，48pt，`glassEffect(.regular.interactive())` | `KitSidebarBottomBar` 同布局 48pt，iOS 26 `LiquidGlass`（含降低透明度/增强对比度/透明度档位回退）；新建只留回调（可选图标/提示） | 菜单内容归下游；玻璃无障碍回退走底座既有 `LiquidGlass` 能力 |
+| 搜索 | 全屏 `GlobalSearchView` 覆盖，底栏原地、胶囊变输入、右侧变 × | `KitSidebarSearchPage` 同形态；内容由 `builder(context, query)` 注入；`KitSidebarSearchController` 观察状态 | 底座只给壳与回调，搜索索引/内容归下游 |
+| 抽屉开合 | `AppDrawer`：iPhone 推挤（全程 1:1 拖拽 + 预测落点 + 弹簧 0.34/0.86），iPad 不推挤，减弱动效只淡入淡出 | `KitPushSidebar` 推挤 1:1 + 预测阈值 + `Ios26Motion.snappy`；覆盖式走 `Scaffold.drawer`；宽屏常驻侧栏 | 底座同时支持宽屏常驻 + 窄屏推挤/覆盖两种模式；减动效走底座 `motionDisabled` 瞬时切换 |
+| 抽屉宽度 | `min(340, 78% 屏宽)` | 默认 `expandedWidth = 256`，可按 `sidebarExpandedWidth` 配置；极窄屏保证右侧至少 64pt 可点 | 兼容既有下游与测试；宽度可调 |
+| 打开手势 | 左缘 28pt、起点在导航栏下方 | 左缘 24pt、排除 `safeAreaTop + 56` | 同思路防抢页头入口按钮；宽度参数可配 |
+| 文字 | SwiftUI 字阶 + 本地化 key | 全部走 `KitStrings` 四语言（`navSidebar` / `sidebarNew` / `search` / `searchHint` / `clear` / `close` / `settings`）；业务文案由下游 `AppStrings` 传 | 底座门禁 R10 / i18n 约定 |
+
+---
+
+## 四、旧入口兼容与迁移指南
+
+旧两层入口**继续可用**，行为不变：
+
+- `KitAppShell`（主题/文案/语言/无障碍外壳）——新增可选 `contentWrapper`（Navigator 之上再包一层）与 eInk 纸纹底；
+- `KitAdaptiveShell`（宽屏常驻侧栏 / 窄屏推挤/抽屉 / 底栏）——新增 `sidebarBottomBar`、`showBottomNavigation`，默认 `narrowSidebarMode` 仍为 `none`（保持旧行为）；
+- `KitPushSidebar` / `KitSidebar` / `KitSidebarAction` / `KitNavDestination` 公开 API 全部保留；`KitSidebar` 视觉升级为 Trace 形态，旧调用无需改代码；
+- `KitShellRoute` 在脱离统一入口（找不到导航声明）时退化为直接渲染 `child`，不会崩。
+
+### 迁移步骤
+
+1. **入口**：把 `KitAppShell(settings, home: KitAdaptiveShell(...))` 改成 `KitShell(settings, navigation: KitShellNavigation(...))`；把原来传 `home` 的页面内容放进 `navigation.body`（路由 app 传 `routerConfig`，在分支外壳里用 `KitShellRoute`）。
+2. **侧栏能力**：`narrowSidebarMode` 现在默认 `push`；如果产品确实不要手机侧边栏，显式写 `narrowSidebarMode: KitNarrowSidebarMode.none`。
+3. **入口按钮**：页面里的自拼 `IconButton(toggle)` 换成 `KitSidebarButton`（或直接调 `KitShellScope.of(context).toggleSidebar()`）。
+4. **底部栏**：把设置/搜索/新建入口接到 `KitSidebarBottomBar`（三槽位回调为 null 即隐藏），搜索内容用 `KitSidebarSearch(builder: ...)` 注入。
+5. **顶部**：`sidebarHeader` 可换成 `KitSidebarProfile`（头像/名称/说明）。
+6. **底部操作**：`sidebarFooterActions` 仍可用（旧样式保留）；新代码优先底部栏三槽位。
+
+### 迁移示例（DayGet 同款）
+
+```dart
+// 旧
+KitAppShell(
+  settings: current,
+  themeOptions: dayGetThemeOptions,
+  appStrings: DayGetStrings.forLanguage,
+  home: _DayGetShell(...), // 内部 KitAdaptiveShell(narrowSidebarMode: push, ...)
+)
+
+// 新
+KitShell(
+  title: 'DayGet',
+  settings: current,
+  themeOptions: dayGetThemeOptions,
+  appStrings: DayGetStrings.forLanguage,
+  navigation: KitShellNavigation(
+    destinations: [...],
+    selectedIndex: _section.index,
+    onDestinationSelected: (i) => _select(DayGetSection.values[i]),
+    sidebarHeader: const KitSidebarProfile(title: 'DayGet'),
+    bottomBar: KitSidebarBottomBar(
+      onSettings: () => _select(DayGetSection.settings),
+      onNew: _openImport,
+      newTooltip: s.navImport,
+      newIcon: Icons.attach_file,
+    ),
+    body: IndexedStack(index: _section.index, children: pages),
+  ),
+)
+```
+
+---
+
+## 五、门禁 R11：漏接导航层提示
+
+`scripts/checks/layer_guard.py` 新增规则 11（`shell-missing-navigation`）：
+
+- 扫 `apps/*/lib`（去注释、按 app 聚合）：用了 `KitAppShell(` 却找不到任何 `KitShell(` / `KitAdaptiveShell(` / `KitShellRoute(` / `KitShellNavigationView(` → 提示漏接侧边栏；
+- 级别可配置：**默认 `warn`**（输出 ⚠ 提示，退出码仍 0）；`LAYER_GUARD_SHELL_MODE=error` 或 `--shell-mode error` 升级为失败；`LAYER_GUARD_SHELL_MODE=off` / `--shell-mode off` 关闭；
+- 夹具测试：`kit/test/architecture/shell_guard_test.dart`（warn / error / off / 旧两层兼容 / 注释不算）。
+
+---
+
+## 六、实际落地验证
+
+- demo：`apps/demo/lib/main.dart` 改用 `KitShell` + `KitShellNavigation`（侧栏分组、`KitSidebarProfile`、底部栏三槽位 + demo 搜索内容注入 `apps/demo/lib/shell/demo_search_results.dart`）；`apps/demo/lib/home_shell.dart` 退化为 `KitShellRoute` 绑定；示例页入口改用 `KitSidebarButton`。
+- DayGet：合并底座最新 upstream 后迁移到 `KitShell`（详见 DayGet 仓提交与报告）。
+- 门禁：`theme-guard-whitelist.tsv` 未新增；`i18n-guard-whitelist.tsv` 删除了已迁移的 `home_shell.dart` 行；R11 默认 warn，demo/DayGet 均为 0 提示。

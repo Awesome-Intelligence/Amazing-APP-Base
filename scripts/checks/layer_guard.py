@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """分工门禁 —— 底座与应用层的源码边界检查。
 
-十条规则（分工 R1–R3 / 主题 R4 / UI 范式 R5–R9 / 文案 R10）：
+十一条规则（分工 R1–R3 / 主题 R4 / UI 范式 R5–R9 / 文案 R10 / 外壳导航接线 R11）：
   1. 应用层（`apps/*`）不得直接导入底座内部实现文件，只能用公开入口：
      - kit：`kit.dart` / `kit_io.dart` / `kit_ui.dart` / `kit_billing.dart`
      - kit_agent：`kit_agent.dart`
@@ -22,6 +22,10 @@
       （见 docs/I18N.md）。注释、日志、断言/异常信息、测试数据不算；例外用
       `// i18n:allow: 理由` 或逐文件登记在
       `scripts/checks/i18n-guard-whitelist.tsv`（可带 `max=N` 冻结存量基线）。
+  11. 外壳导航接线提示：app 只用了主题层 `KitAppShell` 却没接任何导航层
+      （`KitShell` / `KitAdaptiveShell` / `KitShellRoute`）时提示漏接侧边栏。
+      默认 warn（仅提示、退出码 0），设 `LAYER_GUARD_SHELL_MODE=error` 或
+      `--shell-mode error` 升级为失败，`off` 关闭。
 
 为什么放在 scripts/checks/：`ci.sh verify` 会自动执行这里的每个 `.sh`，
 不用改 ci.sh 或 `.github/workflows/`；`kit/test/architecture/layer_guard_test.dart`
@@ -38,6 +42,7 @@ from __future__ import annotations
 
 import argparse
 import bisect
+import os
 import posixpath
 import re
 import sys
@@ -1146,6 +1151,47 @@ def check_app_hardcoded_strings(
     return scanned, whitelisted, total
 
 
+SHELL_RULE_ID = "shell-missing-navigation"
+SHELL_GUARD_MODES = ("warn", "error", "off")
+THEME_SHELL_USE_RE = re.compile(r"(?<![A-Za-z0-9_])KitAppShell\s*\(")
+NAV_SHELL_USE_RE = re.compile(
+    r"(?<![A-Za-z0-9_])(?:KitShell|KitAdaptiveShell|KitShellRoute|KitShellNavigationView)\s*\("
+)
+
+
+def find_apps_missing_shell_navigation(root: Path) -> tuple[int, list[str]]:
+    """规则 11：只接了主题层 KitAppShell、没接导航层的 app 提示漏接侧边栏。
+
+    统一入口是 `KitShell(..., navigation: KitShellNavigation(...))`；旧两层入口
+    `KitAppShell` + `KitAdaptiveShell` / `KitShellRoute` 仍兼容。只有在整个 app 的
+    `lib/` 里用了 `KitAppShell(` 却找不到任何一个导航层入口时才提示 —— 漏接侧边栏
+    最典型的原因就是「只声明了主题外壳，忘了导航外壳」，这正是统一入口要消灭的坑。
+    """
+    apps = root / "apps"
+    if not apps.is_dir():
+        return 0, []
+    scanned = 0
+    issues: list[str] = []
+    for app_dir in sorted(p for p in apps.iterdir() if p.is_dir()):
+        scanned += 1
+        uses_theme = False
+        uses_nav = False
+        for dart in dart_files_under(app_dir / "lib"):
+            code = strip_dart_comments(dart.read_text(encoding="utf-8"))
+            if THEME_SHELL_USE_RE.search(code):
+                uses_theme = True
+            if NAV_SHELL_USE_RE.search(code):
+                uses_nav = True
+        if uses_theme and not uses_nav:
+            issues.append(
+                f"apps/{app_dir.name}: [{SHELL_RULE_ID}] 只接了主题层 KitAppShell，"
+                "没接导航层（侧边栏 / 底栏会缺失）：请改用统一入口 "
+                "KitShell(..., navigation: KitShellNavigation(...))，"
+                "或显式挂旧导航层 KitAdaptiveShell / KitShellRoute"
+            )
+    return scanned, issues
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="底座与应用层的分工门禁")
     parser.add_argument(
@@ -1157,6 +1203,13 @@ def main(argv: list[str] | None = None) -> int:
         "--i18n-inventory",
         action="store_true",
         help="只输出 apps/*/lib 硬编码中文文案清单（路径<TAB>行数）后退出，用于生成迁移清单",
+    )
+    parser.add_argument(
+        "--shell-mode",
+        choices=SHELL_GUARD_MODES,
+        default=None,
+        help="规则 11 外壳导航接线提示级别：warn（默认，退出码仍 0）/ error（失败）/ off；"
+        "也可用环境变量 LAYER_GUARD_SHELL_MODE 配置",
     )
     args = parser.parse_args(argv)
     root = Path(args.root).resolve()
@@ -1184,6 +1237,21 @@ def main(argv: list[str] | None = None) -> int:
     raw_surface_files, raw_surface_args = check_app_raw_surfaces(root, problems)
     i18n_files, i18n_whitelisted, i18n_hits = check_app_hardcoded_strings(root, problems)
 
+    shell_mode = (
+        args.shell_mode
+        or os.environ.get("LAYER_GUARD_SHELL_MODE", "warn").strip().lower()
+    )
+    if shell_mode not in SHELL_GUARD_MODES:
+        shell_mode = "warn"
+    shell_scanned = 0
+    shell_warnings: list[str] = []
+    if shell_mode != "off":
+        shell_scanned, shell_issues = find_apps_missing_shell_navigation(root)
+        if shell_mode == "error":
+            problems.extend(shell_issues)
+        else:
+            shell_warnings.extend(shell_issues)
+
     if problems:
         print(f"  分工门禁失败（{len(problems)} 处）：")
         for p in problems:
@@ -1210,7 +1278,16 @@ def main(argv: list[str] | None = None) -> int:
             else ""
         )
         + "）"
+        + (
+            f"；外壳导航接线检查 {shell_scanned} 个 app（{shell_mode}）"
+            if shell_mode != "off"
+            else "；外壳导航接线检查已关闭"
+        )
     )
+    if shell_warnings:
+        print("  ⚠ 外壳导航接线提示（warn；设 LAYER_GUARD_SHELL_MODE=error 可升级为报错）：")
+        for issue in shell_warnings:
+            print(f"    ⚠ {issue}")
     return 0
 
 

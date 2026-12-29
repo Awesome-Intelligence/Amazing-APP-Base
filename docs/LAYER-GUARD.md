@@ -82,7 +82,7 @@ python3 scripts/checks/layer_guard.py
 python3 scripts/checks/layer_guard.py --root /path/to/DayDayUP   # 不改对方仓库
 ```
 
-### 规则清单（分工 R1–R3 + 主题 R4 + UI 范式 R5–R9 + 文案 R10）
+### 规则清单（分工 R1–R3 + 主题 R4 + UI 范式 R5–R9 + 文案 R10 + 外壳导航接线 R11）
 
 | 规则 | 扫什么 | 违规（红） | 通过条件 |
 |---|---|---|---|
@@ -96,6 +96,7 @@ python3 scripts/checks/layer_guard.py --root /path/to/DayDayUP   # 不改对方�
 | **R8 下游不自画图标** | `apps/*/lib` 下 `.dart`（去注释后逐行） | 构造 `IconData(`；同一行 / 上一行 / 下一行没有带理由的 `// ui:allow-raw: <理由>` | 图标只从底座选名：`KitSymbols` + `KitIcon` / `Icon(themedIcon(context, Icons.xxx))`（iOS 26 自动走打包 SF Symbols，其它主题走变体）；确需例外标 `// ui:allow-raw: 理由` |
 | **R9 下游不自调表面颜色** | `apps/*/lib` 下 `.dart` 的 `Container` / `ColoredBox` / `Material` / `DecoratedBox` / `BoxDecoration` 的 `color:` 表达式（去注释；用括号配平解析） | 表达式里直接出现 `Color(...)` / `Colors.xxx`（`Colors.transparent` 与 `widget.xxx` 透传放行），且无 `// ui:allow-raw: 理由` | 表面颜色只读 `tokens.ios26Surfaces` / `tokens.colorScheme` 等 token，用 `SurfacePanel` / `GroupedSection` / `HairlineSeparator` / `QuoteIndent` / `GlassFloatingBar`；确需插画/示例例外标 `// ui:allow-raw: 理由` |
 | **R10 下游不硬编码中文文案** | `apps/*/lib` 下 `.dart` 的字符串字面量（跳过 `//` 与 `/* */` 注释、raw/三引号字符串按 Dart 语法解析；`lib/i18n/` 下的 app strings 定义目录不算） | 字符串字面量含汉字（U+3400–U+9FFF），且不在日志（`KitLog.*` / `debugPrint` / `print` / `developer.log`）、断言（`assert`）、异常构造（`*Exception` / `*Error` / `FlutterError`）里、没有 `// i18n:allow: 理由`、也不在白名单 `scripts/checks/i18n-guard-whitelist.tsv` 内 → `hardcoded-zh` | 界面文案走 app 自己的 `AppStrings` 类族（`AppStringsScope.of<T>(context)`，见 `docs/I18N.md`）；存量按文件登记白名单，带 `max=N` 冻结命中行数，超过（新增硬编码）即失败；`--i18n-inventory` 可导出现有清单 |
+| **R11 外壳导航接线提示** | `apps/*/lib` 下 `.dart`（去注释后按 app 聚合） | 用了主题层 `KitAppShell(`，却在整个 app 的 `lib/` 里找不到任何导航层入口（`KitShell` / `KitAdaptiveShell` / `KitShellRoute` / `KitShellNavigationView`）→ `shell-missing-navigation` | 统一入口 `KitShell(..., navigation: KitShellNavigation(...))` 一次声明主题 + 导航；旧两层 `KitAppShell` + `KitAdaptiveShell` / `KitShellRoute` 仍兼容。默认 **warn**（输出提示、退出码 0）；`LAYER_GUARD_SHELL_MODE=error` 或 `--shell-mode error` 升级为失败，`off` 关闭；见 `docs/UNIFIED-SHELL.md` |
 
 > R10 为什么豁免日志 / 断言 / 异常：这些是开发期文本（用户界面看不到），翻译它们收益低、还会把 `catch` 里的排障信息弄成多语言。测试代码放 `test/`（不扫 `lib/`）或写 `// i18n:allow: 测试夹具`。
 
@@ -184,7 +185,6 @@ python3 scripts/checks/layer_guard.py --root /path/to/DayDayUP   # 不改对方�
 | `map/map_page.dart` | 9 | 批次 5（地图页） |
 | `todo/todo_skill.dart` | 9 | 批次 3（待办 skill 提示词 / 工具描述） |
 | `platform/local_notification_gateway.dart` | 8 | 批次 4（平台通知示例渠道） |
-| `home_shell.dart` | 7 | 批次 1（外围壳 / 底栏） |
 | `map/map_model.dart` | 6 | 批次 5（地图示例数据） |
 | `notifications/notification_page.dart` | 3 | 批次 2（通知） |
 | `platform/notification_service.dart` | 2 | 批次 4（通知服务文案） |

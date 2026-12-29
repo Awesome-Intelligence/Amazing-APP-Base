@@ -238,8 +238,9 @@ void main() {
         child: const PaperTexture(child: SizedBox(width: 80, height: 80)),
       );
       expect(
+        // 统一外壳在 E-Ink 下也会铺一层纸纹底；取最内层（测试传入的那个）验证组件行为。
         find.descendant(
-          of: find.byType(PaperTexture),
+          of: find.byType(PaperTexture).last,
           matching: find.byType(CustomPaint),
         ),
         findsOneWidget,
@@ -253,7 +254,7 @@ void main() {
       );
       expect(
         find.descendant(
-          of: find.byType(PaperTexture),
+          of: find.byType(PaperTexture).last,
           matching: find.byType(CustomPaint),
         ),
         findsNothing,

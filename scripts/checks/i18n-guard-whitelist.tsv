@@ -9,7 +9,6 @@ apps/demo/lib/demo_billing.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（�
 apps/demo/lib/dev/dev_tools_page.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 2：设置/开发者工具），新增文案走 DemoStrings；迁完删本行	max=63
 apps/demo/lib/gallery/gallery_feedback_section.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 1：组件目录），新增文案走 DemoStrings；迁完删本行	max=10
 apps/demo/lib/gallery/gallery_page.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 1：组件目录），新增文案走 DemoStrings；迁完删本行	max=132
-apps/demo/lib/home_shell.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 1：外围壳/底栏），新增文案走 DemoStrings；迁完删本行	max=7
 apps/demo/lib/main.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 1：app 标题），新增文案走 DemoStrings；迁完删本行	max=1
 apps/demo/lib/map/map_model.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 5：地图示例数据），新增文案走 DemoStrings；迁完删本行	max=6
 apps/demo/lib/map/map_page.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 5：地图页），新增文案走 DemoStrings；迁完删本行	max=9

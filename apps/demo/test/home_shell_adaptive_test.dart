@@ -28,7 +28,13 @@ void main() {
     expect(find.text('工作区'), findsOneWidget);
     expect(find.text('资源'), findsOneWidget);
     expect(find.text('Amazing Demo'), findsOneWidget);
-    expect(find.text('设置'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(KitSidebar),
+        matching: find.byTooltip('设置'),
+      ),
+      findsOneWidget,
+    );
 
     // 点侧栏「目录」：映射到 go_router 分支 3（可见导航项索引 2）。
     final shellFinder = find.byType(KitAdaptiveShell);

@@ -2,8 +2,6 @@ import 'package:kit/kit.dart' show ThemeStyle;
 import 'package:kit/kit_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../home_shell.dart';
-
 /// 示例页：装成一个正儿八经的记账 app 首页。
 ///
 /// 组件目录讲「单个组件长什么样」，模板屏讲「页面结构长什么样」，
@@ -85,19 +83,14 @@ class _ShowcasePageState extends State<ShowcasePage> {
     final tokens = KitTheme.of(context);
     final ios26 = tokens.themeStyle == ThemeStyle.ios26;
 
-    final onOpenSidebar = DemoShellScope.maybeOf(context)?.onOpenSidebar;
+    final hasShell = KitShellScope.maybeOf(context) != null;
     final header = Header(
       title: ios26 ? (_scrolled ? '我的账本' : '') : '我的账本',
       maxChars: 12,
       glassBackdrop: ios26 && _scrolled,
-      leading1: onOpenSidebar == null
-          ? null
-          : IconButton(
-              key: const ValueKey('demo_sidebar_button'),
-              icon: Icon(themedIcon(context, Icons.view_sidebar_outlined)),
-              tooltip: '侧边栏',
-              onPressed: onOpenSidebar,
-            ),
+      leading1: hasShell
+          ? const KitSidebarButton(key: ValueKey('demo_sidebar_button'))
+          : null,
       // iOS 26：主操作放进工具栏（与设置图标合并为一组玻璃圆钮），
       // 不再用安卓式大 FAB 胶囊盖住列表金额；其它主题保持原 M3 FAB。
       action1: ios26

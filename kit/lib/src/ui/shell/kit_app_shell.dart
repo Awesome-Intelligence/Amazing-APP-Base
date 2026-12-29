@@ -13,6 +13,7 @@ import '../../theme/kit_theme.dart';
 import '../../theme/theme_options.dart';
 import '../../theme/theme_tokens.dart';
 import '../components/liquid_glass.dart';
+import '../components/paper_texture.dart';
 
 /// 支持的语言环境。繁体必须用 scriptCode 表达 —— `Locale('zh', 'Hant')`
 /// 会把 Hant 当成 countryCode，匹配不到 material_ui 的 zh_Hant 资源。
@@ -60,6 +61,7 @@ class KitAppShell extends StatelessWidget {
     this.glassTintLevel = LiquidGlassTintLevel.regular,
     this.themeOptions = const ThemeOptions(),
     this.appStrings,
+    this.contentWrapper,
   }) : assert(
          home != null || routerConfig != null,
          '要么给 home，要么给 routerConfig —— 两个都没有的话没东西可显示',
@@ -109,6 +111,10 @@ class KitAppShell extends StatelessWidget {
   /// `AppStringsScope.of<DemoStrings>(context)` 读取；不传时行为不变。
   final AppStrings Function(AppLanguage language)? appStrings;
 
+  /// 主题/文案作用域内、Navigator 之上再包一层（断网提示条 host、统一外壳
+  /// 作用域等）。收到的是已铺好主题底（壁纸 / 纸纹）的内容。
+  final Widget Function(BuildContext context, Widget child)? contentWrapper;
+
   @override
   Widget build(BuildContext context) {
     final options = themeOptions;
@@ -148,6 +154,8 @@ class KitAppShell extends StatelessWidget {
           : language;
 
       var content = child ?? const SizedBox.shrink();
+      final backdrop = _backdrop(resolved, content);
+      content = contentWrapper?.call(context, backdrop) ?? backdrop;
       content = options.wrapMediaQuery(context, content);
       final appStringsResolver = appStrings;
       final resolvedAppStrings = appStringsResolver?.call(effectiveLanguage);
@@ -169,22 +177,15 @@ class KitAppShell extends StatelessWidget {
           child: KitStringsScope(
             strings: KitStrings.forLanguage(effectiveLanguage),
             child: resolvedAppStrings == null
-                ? (resolved.themeStyle == ThemeStyle.ios26
-                      ? LiquidGlassBackdrop(child: content)
-                      : content)
-                : AppStringsScope(
-                    strings: resolvedAppStrings,
-                    child: resolved.themeStyle == ThemeStyle.ios26
-                        ? LiquidGlassBackdrop(child: content)
-                        : content,
-                  ),
+                ? content
+                : AppStringsScope(strings: resolvedAppStrings, child: content),
           ),
         ),
       );
     }
 
     final hcLight = isIos26
-        ? kitThemeData(
+        ? _shellThemeData(
             options.applyToTokens(
               ios26ThemeTokens(
                 false,
@@ -195,7 +196,7 @@ class KitAppShell extends StatelessWidget {
           )
         : null;
     final hcDark = isIos26
-        ? kitThemeData(
+        ? _shellThemeData(
             options.applyToTokens(
               ios26ThemeTokens(
                 true,
@@ -213,8 +214,8 @@ class KitAppShell extends StatelessWidget {
       return MaterialApp.router(
         title: title,
         debugShowCheckedModeBanner: debugShowCheckedModeBanner,
-        theme: kitThemeData(lightTokens),
-        darkTheme: kitThemeData(darkTokens),
+        theme: _shellThemeData(lightTokens),
+        darkTheme: _shellThemeData(darkTokens),
         highContrastTheme: hcLight,
         highContrastDarkTheme: hcDark,
         themeMode: effectiveThemeMode,
@@ -229,8 +230,8 @@ class KitAppShell extends StatelessWidget {
     return MaterialApp(
       title: title,
       debugShowCheckedModeBanner: debugShowCheckedModeBanner,
-      theme: kitThemeData(lightTokens),
-      darkTheme: kitThemeData(darkTokens),
+      theme: _shellThemeData(lightTokens),
+      darkTheme: _shellThemeData(darkTokens),
       highContrastTheme: hcLight,
       highContrastDarkTheme: hcDark,
       themeMode: effectiveThemeMode,
@@ -241,7 +242,22 @@ class KitAppShell extends StatelessWidget {
       home: home,
     );
   }
+
+  /// 外壳统一铺底（壁纸 / 纸纹 / 纯底色），页面 Scaffold 透明透出底纹。
+  Widget _backdrop(ThemeTokens tokens, Widget child) =>
+      switch (tokens.themeStyle) {
+        ThemeStyle.ios26 => LiquidGlassBackdrop(child: child),
+        ThemeStyle.eInk => ColoredBox(
+          color: tokens.extras.background,
+          child: PaperTexture(child: child),
+        ),
+        _ => ColoredBox(color: tokens.extras.background, child: child),
+      };
 }
+
+/// 外壳里页面 Scaffold 一律透明：底色与质感由 `_backdrop` 统一铺。
+ThemeData _shellThemeData(ThemeTokens tokens) =>
+    kitThemeData(tokens).copyWith(scaffoldBackgroundColor: Colors.transparent);
 
 ThemeMode _themeModeOf(AppearanceMode mode) => switch (mode) {
   AppearanceMode.system => ThemeMode.system,

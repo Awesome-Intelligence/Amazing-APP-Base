@@ -32,6 +32,7 @@
 |---|---|
 | [`ENVIRONMENT.md`](ENVIRONMENT.md) | 各端前置条件矩阵 + 症状对照根因 |
 | [`LAYER-GUARD.md`](LAYER-GUARD.md) | **分工与回流规则** + 源码门禁（公开入口 / 业务词表 / 反依赖）+ 守卫缺口盘点 + 豁免清单 |
+| [`UNIFIED-SHELL.md`](UNIFIED-SHELL.md) | **统一外壳入口 `KitShell`** + Trace 形态侧边栏/底部栏/搜索 + 旧入口迁移指南 + 门禁 R11 |
 | [`../rules/CLAUDE.template.md`](../rules/CLAUDE.template.md) | 写代码的规范全文 |
 | [`../rules/MULTI-CLIENT.md`](../rules/MULTI-CLIENT.md) | 小程序端怎么和 Flutter 端对齐 |
 | [`../rules/SUBMODULES.md`](../rules/SUBMODULES.md) | `skills/` 的 submodule 怎么用 |

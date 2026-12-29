@@ -29,6 +29,15 @@ abstract class DemoStrings extends AppStrings {
   String get catalogMapTitle;
   String get catalogMapSubtitle;
 
+  /// 外壳导航（统一入口 KitShell 的侧边栏 / 底栏 / 搜索内容）。
+  String get navGroupWorkspace;
+  String get navGroupResources;
+  String get navShowcase;
+  String get navChat;
+  String get navCatalog;
+  String get sidebarSubtitle;
+  String get searchResultSubtitle;
+
   /// 当前作用域的 demo 文案。
   static DemoStrings of(BuildContext context) =>
       AppStringsScope.of<DemoStrings>(context);
@@ -73,6 +82,20 @@ class _ZhDemoStrings extends DemoStrings {
   @override
   String get catalogMapSubtitle =>
       'flutter_map + OpenStreetMap：底图、点位、相机控制与卫星图切换（免 Key）';
+  @override
+  String get navGroupWorkspace => '工作区';
+  @override
+  String get navGroupResources => '资源';
+  @override
+  String get navShowcase => '示例';
+  @override
+  String get navChat => '对话';
+  @override
+  String get navCatalog => '目录';
+  @override
+  String get sidebarSubtitle => '底座示例';
+  @override
+  String get searchResultSubtitle => '页面';
 }
 
 /// 繁中：继承简中，只覆盖用词不同处。
@@ -102,6 +125,20 @@ class _ZhHantDemoStrings extends _ZhDemoStrings {
   @override
   String get catalogMapSubtitle =>
       'flutter_map + OpenStreetMap：底圖、點位、相機控制與衛星圖切換（免 Key）';
+  @override
+  String get navGroupWorkspace => '工作區';
+  @override
+  String get navGroupResources => '資源';
+  @override
+  String get navShowcase => '範例';
+  @override
+  String get navChat => '對話';
+  @override
+  String get navCatalog => '目錄';
+  @override
+  String get sidebarSubtitle => '底座範例';
+  @override
+  String get searchResultSubtitle => '頁面';
 }
 
 class _EnDemoStrings extends DemoStrings {
@@ -134,6 +171,20 @@ class _EnDemoStrings extends DemoStrings {
   @override
   String get catalogMapSubtitle =>
       'flutter_map + OpenStreetMap: basemap, markers, camera control and satellite toggle (no key needed)';
+  @override
+  String get navGroupWorkspace => 'Workspace';
+  @override
+  String get navGroupResources => 'Resources';
+  @override
+  String get navShowcase => 'Showcase';
+  @override
+  String get navChat => 'Chat';
+  @override
+  String get navCatalog => 'Catalog';
+  @override
+  String get sidebarSubtitle => 'Base demo';
+  @override
+  String get searchResultSubtitle => 'Page';
 }
 
 class _JaDemoStrings extends DemoStrings {
@@ -166,4 +217,18 @@ class _JaDemoStrings extends DemoStrings {
   @override
   String get catalogMapSubtitle =>
       'flutter_map + OpenStreetMap：ベースマップ、マーカー、カメラ操作、衛星画像切り替え（キー不要）';
+  @override
+  String get navGroupWorkspace => 'ワークスペース';
+  @override
+  String get navGroupResources => 'リソース';
+  @override
+  String get navShowcase => 'サンプル';
+  @override
+  String get navChat => '対話';
+  @override
+  String get navCatalog => 'カタログ';
+  @override
+  String get sidebarSubtitle => 'ベースのデモ';
+  @override
+  String get searchResultSubtitle => 'ページ';
 }

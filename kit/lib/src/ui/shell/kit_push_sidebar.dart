@@ -83,9 +83,9 @@ class KitPushSidebar extends StatefulWidget {
 class _KitPushSidebarState extends State<KitPushSidebar>
     with SingleTickerProviderStateMixin {
   late final AnimationController _anim;
-  late final CurvedAnimation _curve;
   KitSidebarController? _internalController;
   bool _motionReady = false;
+  bool _dragging = false;
   late bool _sidebarInTree = _controller.isOpen;
 
   KitSidebarController get _controller =>
@@ -98,11 +98,6 @@ class _KitPushSidebarState extends State<KitPushSidebar>
       vsync: this,
       value: _controller.isOpen ? 1 : 0,
       duration: M3Motion.medium2,
-    );
-    _curve = CurvedAnimation(
-      parent: _anim,
-      curve: Ios26Motion.smooth,
-      reverseCurve: Ios26Motion.smooth,
     );
     _controller.addListener(_syncWithController);
     _anim.addListener(_onAnimTick);
@@ -118,9 +113,10 @@ class _KitPushSidebarState extends State<KitPushSidebar>
     }
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
+  /// 动画节奏对齐 Trace 的 `interactiveSpring(response: 0.34, dampingFraction: 0.86)`：
+  /// ios26 用底座弹簧曲线 `Ios26Motion.snappy`（0.35s / bounce 0.15，过冲与阻尼
+  /// 分数 0.86 等效）；其它主题沿用 M3 强调减速。
+  void _applyMotion() {
     final duration = ios26MotionDuration(
       context,
       Ios26Motion.standard,
@@ -128,10 +124,28 @@ class _KitPushSidebarState extends State<KitPushSidebar>
     );
     _anim.duration = duration;
     _anim.reverseDuration = duration;
-    final curve = motionCurve(context, M3Motion.emphasizedDecelerate);
-    _curve
-      ..curve = curve
-      ..reverseCurve = curve;
+  }
+
+  /// 从当前进度（可能是拖拽中的中间值）弹簧归位到 0/1，不跳变。
+  void _animate(bool open) {
+    final target = open ? 1.0 : 0.0;
+    if (!mounted) return;
+    if (motionDisabled(context)) {
+      _anim.value = target;
+      return;
+    }
+    _applyMotion();
+    _anim.animateTo(
+      target,
+      duration: _anim.duration ?? M3Motion.medium2,
+      curve: ios26Spring(context, M3Motion.emphasizedDecelerate),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _applyMotion();
     if (!_motionReady) {
       _motionReady = true;
       _anim.value = _controller.isOpen ? 1 : 0;
@@ -152,20 +166,59 @@ class _KitPushSidebarState extends State<KitPushSidebar>
   }
 
   void _syncWithController() {
-    _anim.duration = ios26MotionDuration(
-      context,
-      Ios26Motion.standard,
-      fallback: M3Motion.medium2,
-    );
-    _anim.reverseDuration = _anim.duration;
-    final curve = motionCurve(context, M3Motion.emphasizedDecelerate);
-    _curve
-      ..curve = curve
-      ..reverseCurve = curve;
-    if (_controller.isOpen) {
-      _anim.forward();
+    if (_dragging) return;
+    _animate(_controller.isOpen);
+  }
+
+  /// 拖拽跟手：手指走多少，侧栏 / 内容就跟着走多少（1:1），松手按位移与速度预测落点。
+  void _startOpenDrag() {
+    if (_controller.isOpen) return;
+    _dragging = true;
+  }
+
+  void _updateOpenDrag(double delta, double sidebarWidth) {
+    if (_controller.isOpen) return;
+    if (!_dragging) _dragging = true;
+    _anim.value = (_anim.value + delta / sidebarWidth).clamp(0.0, 1.0);
+  }
+
+  void _endOpenDrag(double velocity, double sidebarWidth) {
+    if (!_dragging) return;
+    _dragging = false;
+    // 速度预测（Apple 的 predictedEndTranslation 思路）：松手速度折成一小段位移。
+    final projected = _anim.value + (velocity / sidebarWidth) * 0.12;
+    _settle(open: projected > 0.4);
+  }
+
+  void _startCloseDrag() {
+    if (!_controller.isOpen) return;
+    _dragging = true;
+  }
+
+  void _updateCloseDrag(double delta, double sidebarWidth) {
+    if (!_controller.isOpen) return;
+    if (!_dragging) _dragging = true;
+    _anim.value = (_anim.value + delta / sidebarWidth).clamp(0.0, 1.0);
+  }
+
+  void _endCloseDrag(double velocity, double sidebarWidth) {
+    if (!_dragging) return;
+    _dragging = false;
+    final projected = _anim.value + (velocity / sidebarWidth) * 0.12;
+    _settle(open: projected > 0.5);
+  }
+
+  void _settle({required bool open}) {
+    final targetOpen = _controller.isOpen;
+    if (open != targetOpen) {
+      // 状态变化会触发 _syncWithController → _animate 从当前进度归位。
+      if (open) {
+        _controller.open();
+      } else {
+        _controller.close();
+      }
     } else {
-      _anim.reverse();
+      _animate(open);
     }
   }
 
@@ -176,7 +229,6 @@ class _KitPushSidebarState extends State<KitPushSidebar>
     );
     _anim.removeListener(_onAnimTick);
     _internalController?.dispose();
-    _curve.dispose();
     _anim.dispose();
     super.dispose();
   }
@@ -199,6 +251,9 @@ class _KitPushSidebarState extends State<KitPushSidebar>
                 offset: const Offset(4, 0),
               ),
             ];
+        // 打开手势只认屏幕最左缘窄带、且起点在页头下方（与 Trace AppDrawer 一致）：
+        // 页头左上角是侧边栏入口按钮，不能抢它的点击。
+        final edgeTop = MediaQuery.paddingOf(context).top + 56;
 
         return ClipRect(
           child: Stack(
@@ -216,9 +271,9 @@ class _KitPushSidebarState extends State<KitPushSidebar>
               ),
               // 页面内容：只套一层 Transform.translate，子树 element 不动。
               AnimatedBuilder(
-                animation: _curve,
+                animation: _anim,
                 builder: (context, child) {
-                  final t = _curve.value;
+                  final t = _anim.value;
                   return Transform.translate(
                     offset: Offset(sidebarWidth * t, 0),
                     child: Stack(
@@ -247,15 +302,18 @@ class _KitPushSidebarState extends State<KitPushSidebar>
               // 右侧露出区域的透明手势层：在内容之上拦截误触并处理关闭。
               Positioned.fill(
                 child: AnimatedBuilder(
-                  animation: _curve,
+                  animation: _anim,
                   builder: (context, _) {
-                    final t = _curve.value;
+                    final t = _anim.value;
                     final contentLeft = sidebarWidth * t;
-                    final interactive = t > 0.05;
+                    // 拖拽中手势层必须留在树里（进度跨过 0.05 时不能把正在跟手的
+                    // 识别器换掉，否则拖拽会中途取消）。
+                    final interactive = t > 0.05 || _dragging;
                     return Stack(
                       children: [
                         if (interactive && contentLeft < constraints.maxWidth)
                           Positioned(
+                            key: const ValueKey('kit_push_sidebar_scrim'),
                             left: contentLeft,
                             right: 0,
                             top: 0,
@@ -266,26 +324,35 @@ class _KitPushSidebarState extends State<KitPushSidebar>
                               onTap: widget.closeOnContentTap
                                   ? _controller.close
                                   : null,
-                              onHorizontalDragEnd: (d) {
-                                if ((d.primaryVelocity ?? 0) < -80) {
-                                  _controller.close();
-                                }
-                              },
+                              onHorizontalDragStart: (_) => _startCloseDrag(),
+                              onHorizontalDragUpdate: (d) => _updateCloseDrag(
+                                d.primaryDelta ?? 0,
+                                sidebarWidth,
+                              ),
+                              onHorizontalDragEnd: (d) => _endCloseDrag(
+                                d.primaryVelocity ?? 0,
+                                sidebarWidth,
+                              ),
                             ),
                           ),
-                        if (widget.edgeDragEnabled && t < 0.05)
+                        if (widget.edgeDragEnabled && (t < 0.05 || _dragging))
                           Positioned(
+                            key: const ValueKey('kit_push_sidebar_edge_drag'),
                             left: 0,
                             width: widget.edgeDragWidth,
-                            top: 0,
+                            top: edgeTop,
                             bottom: 0,
                             child: GestureDetector(
                               behavior: HitTestBehavior.translucent,
-                              onHorizontalDragEnd: (d) {
-                                if ((d.primaryVelocity ?? 0) > 80) {
-                                  _controller.open();
-                                }
-                              },
+                              onHorizontalDragStart: (_) => _startOpenDrag(),
+                              onHorizontalDragUpdate: (d) => _updateOpenDrag(
+                                d.primaryDelta ?? 0,
+                                sidebarWidth,
+                              ),
+                              onHorizontalDragEnd: (d) => _endOpenDrag(
+                                d.primaryVelocity ?? 0,
+                                sidebarWidth,
+                              ),
                             ),
                           ),
                       ],
@@ -295,9 +362,9 @@ class _KitPushSidebarState extends State<KitPushSidebar>
               ),
               // 侧栏：与内容左边缘同步平移，视觉上就是侧栏推着内容走。
               AnimatedBuilder(
-                animation: _curve,
+                animation: _anim,
                 builder: (context, child) {
-                  final t = _curve.value;
+                  final t = _anim.value;
                   return Transform.translate(
                     offset: Offset(-sidebarWidth * (1 - t), 0),
                     child: child,
@@ -313,11 +380,15 @@ class _KitPushSidebarState extends State<KitPushSidebar>
                       child: DecoratedBox(
                         decoration: BoxDecoration(boxShadow: shadows),
                         child: GestureDetector(
-                          onHorizontalDragEnd: (d) {
-                            if ((d.primaryVelocity ?? 0) < -80) {
-                              _controller.close();
-                            }
-                          },
+                          onHorizontalDragStart: (_) => _startCloseDrag(),
+                          onHorizontalDragUpdate: (d) => _updateCloseDrag(
+                            d.primaryDelta ?? 0,
+                            sidebarWidth,
+                          ),
+                          onHorizontalDragEnd: (d) => _endCloseDrag(
+                            d.primaryVelocity ?? 0,
+                            sidebarWidth,
+                          ),
                           child: widget.sidebar,
                         ),
                       ),

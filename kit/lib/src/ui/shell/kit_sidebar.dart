@@ -2,9 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
 import '../../i18n/kit_strings_extra.dart';
+import '../../settings/theme_enums.dart' show ThemeStyle;
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import '../../theme/motion.dart';
+import '../components/surfaces.dart';
 
 /// 侧边栏 / 自适应导航共用的目的地模型。
 ///
@@ -20,6 +22,7 @@ class KitNavDestination {
     this.badgeCount,
     this.group,
     this.tooltip,
+    this.trailingLabel,
   });
 
   final String label;
@@ -35,6 +38,10 @@ class KitNavDestination {
 
   /// 折叠成窄 Rail 时的悬停提示；null 时用 [label]。
   final String? tooltip;
+
+  /// 行尾可选说明（如 Trace 侧栏标签计数之外的档位文案）；
+  /// 给了就显示在行尾，与 [badgeCount] 二选一（[badgeCount] 优先）。
+  final String? trailingLabel;
 }
 
 /// 侧栏底部固定操作（设置、通知、会员入口等），不参与目的地选中索引。
@@ -55,10 +62,21 @@ class KitSidebarAction {
   final bool selected;
 }
 
-/// 通用侧边栏：分组标题、角标、底部固定区、可折叠为窄 Rail。
+/// 通用侧边栏：Trace iOS 同款形态的通用组件（业务无关，声明式配置）。
 ///
-/// 可单独放进任意 `Row` 使用，也可交给 `KitAdaptiveShell` 在宽屏自动挂载。
-/// 所有颜色 / 圆角 / 间距 / 图标 / 动效都从 `KitTheme` 取，不为某套风格单写样式。
+/// 展开态对齐 iOS 系统「设置 / 侧边栏」的分组列表形态：
+/// - **分组导航**：section 标题（小号灰字、大写变换）+ 每组一张 inset-grouped 卡
+///   （圆角 / 卡片底色 / 发丝分隔线全部走 `KitTheme` token）；
+/// - **行**：29pt 圆角图标砖（中性底 + 符号）+ 标题 + 可选行尾计数（Trace 计数位）
+///   + 明确选中态（强调色底 tint + 加粗 + 强调色文字）；
+/// - **顶部区**：`header` 槽位可放 app 名 / 头像（推荐 [KitSidebarProfile]）；
+/// - **底部栏**：`bottomBar` 槽位可放 [KitSidebarBottomBar]（设置圆钮 + 搜索胶囊 +
+///   新建圆钮，玻璃功能层），固定在列表下方不随列表滚动；
+/// - **折叠态**：宽屏可折叠成 72pt 窄 Rail，只留图标 + 悬停提示。
+///
+/// 可单独放进任意 `Row` 使用，也可交给 `KitAdaptiveShell` / 统一入口 `KitShell`
+/// 在宽屏自动挂载。所有颜色 / 圆角 / 间距 / 图标 / 动效都从 `KitTheme` 取，
+/// 系统彩与简约黑白（iosPalette）只由 token 层解析，组件不做色板分支。
 class KitSidebar extends StatelessWidget {
   const KitSidebar({
     super.key,
@@ -71,6 +89,7 @@ class KitSidebar extends StatelessWidget {
     this.collapsedHeader,
     this.footer,
     this.footerActions = const [],
+    this.bottomBar,
     this.expandedWidth = 256,
     this.collapsedWidth = 72,
   });
@@ -87,7 +106,7 @@ class KitSidebar extends StatelessWidget {
   final bool collapsed;
   final VoidCallback? onToggleCollapsed;
 
-  /// 展开态顶部品牌区（App 名 / Logo 等）。给了 [onToggleCollapsed] 时，
+  /// 展开态顶部品牌区（App 名 / 头像等）。给了 [onToggleCollapsed] 时，
   /// 折叠开关会排在它的右侧同一行。
   final Widget? header;
 
@@ -103,23 +122,34 @@ class KitSidebar extends StatelessWidget {
 
   final List<KitSidebarAction> footerActions;
 
+  /// 底部固定栏（Trace 形态：设置圆钮 + 搜索胶囊 + 新建圆钮）。
+  ///
+  /// 由 [KitSidebarBottomBar] 提供；固定在列表下方，不随列表滚动。
+  /// 折叠成窄 Rail 时不渲染（72pt 宽放不下三槽位）。
+  final Widget? bottomBar;
+
   final double expandedWidth;
   final double collapsedWidth;
 
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
+    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
     final width = collapsed ? collapsedWidth : expandedWidth;
+    final background = ios26
+        ? tokens.ios26Surfaces.pageBackground
+        : tokens.colorScheme.surface;
+    final borderColor = ios26
+        ? tokens.ios26Surfaces.separator
+        : tokens.colorScheme.outlineVariant;
 
     return AnimatedContainer(
       duration: motionDuration(context, M3Motion.medium2),
       curve: motionCurve(context, M3Motion.emphasizedDecelerate),
       width: width,
       decoration: BoxDecoration(
-        color: tokens.colorScheme.surface,
-        border: Border(
-          right: BorderSide(color: tokens.colorScheme.outlineVariant),
-        ),
+        color: background,
+        border: Border(right: BorderSide(color: borderColor, width: 0.5)),
       ),
       // 内部始终按「目标宽度」排版、外部按动画进度裁切：如果内部跟着当前动画宽度
       // 收缩，展开态的文字行会在中途被挤爆（RenderFlex overflow），图标也会左右乱跳。
@@ -138,8 +168,10 @@ class KitSidebar extends StatelessWidget {
   Widget _buildBody(BuildContext context) {
     final tokens = KitTheme.of(context);
     final strings = KitStringsScope.of(context);
+    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
     final effectiveHeader = collapsed ? (collapsedHeader ?? header) : header;
     final showCollapsedHeader = !collapsed || collapsedHeader != null;
+    final edgeInset = ios26 ? 12.0 : 8.0;
 
     return SafeArea(
       child: Material(
@@ -151,7 +183,12 @@ class KitSidebar extends StatelessWidget {
               Padding(
                 padding: themedInsets(
                   context,
-                  EdgeInsetsDirectional.fromSTEB(collapsed ? 8 : 12, 8, 8, 4),
+                  EdgeInsetsDirectional.fromSTEB(
+                    collapsed ? 8 : edgeInset,
+                    8,
+                    collapsed ? 8 : 4,
+                    4,
+                  ),
                 ),
                 child: Row(
                   mainAxisAlignment: collapsed
@@ -159,7 +196,7 @@ class KitSidebar extends StatelessWidget {
                       : MainAxisAlignment.spaceBetween,
                   children: [
                     if (showCollapsedHeader && effectiveHeader != null)
-                      Flexible(child: effectiveHeader)
+                      Expanded(child: effectiveHeader)
                     else if (!collapsed)
                       const Spacer(),
                     IconButton(
@@ -181,7 +218,12 @@ class KitSidebar extends StatelessWidget {
               Padding(
                 padding: themedInsets(
                   context,
-                  const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  EdgeInsetsDirectional.fromSTEB(
+                    collapsed ? 16 : edgeInset,
+                    collapsed ? 12 : 10,
+                    collapsed ? 16 : edgeInset,
+                    4,
+                  ),
                 ),
                 child: effectiveHeader,
               ),
@@ -189,7 +231,12 @@ class KitSidebar extends StatelessWidget {
               child: ListView(
                 padding: themedInsets(
                   context,
-                  const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                  EdgeInsets.fromLTRB(
+                    collapsed ? 8 : edgeInset,
+                    8,
+                    collapsed ? 8 : edgeInset,
+                    8,
+                  ),
                 ),
                 children: _buildEntries(context),
               ),
@@ -202,7 +249,15 @@ class KitSidebar extends StatelessWidget {
                 ),
                 child: footer!,
               ),
-            if (footerActions.isNotEmpty)
+            if (!collapsed && footerActions.isNotEmpty)
+              Padding(
+                padding: themedInsets(
+                  context,
+                  EdgeInsets.fromLTRB(edgeInset, 0, edgeInset, 8),
+                ),
+                child: _buildActionCard(context),
+              )
+            else if (collapsed && footerActions.isNotEmpty)
               Padding(
                 padding: themedInsets(
                   context,
@@ -218,89 +273,187 @@ class KitSidebar extends StatelessWidget {
                         label: action.label,
                         badgeCount: action.badgeCount,
                         selected: action.selected,
-                        collapsed: collapsed,
+                        collapsed: true,
                         onTap: action.onPressed,
                       ),
                   ],
                 ),
               ),
+            if (!collapsed && bottomBar != null) bottomBar!,
           ],
         ),
       ),
     );
   }
 
+  Widget _buildActionCard(BuildContext context) {
+    final tokens = KitTheme.of(context);
+    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
+    final cardColor = ios26
+        ? tokens.ios26Surfaces.cardBackground
+        : tokens.colorScheme.surface;
+    final separatorInset = ios26 ? 16 + 29 + 12.0 : 16.0;
+    return Material(
+      color: cardColor,
+      borderRadius: tokens.shapes.medium,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < footerActions.length; i++) ...[
+            if (i > 0)
+              HairlineSeparator(
+                inset: separatorInset,
+                color: ios26 ? tokens.ios26Surfaces.separator : null,
+              ),
+            _SidebarRow(
+              icon: footerActions[i].icon,
+              label: footerActions[i].label,
+              badgeCount: footerActions[i].badgeCount,
+              selected: footerActions[i].selected,
+              collapsed: false,
+              onTap: footerActions[i].onPressed,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   List<Widget> _buildEntries(BuildContext context) {
     final entries = <Widget>[];
-    String? lastGroup;
+    // 连续相同 group 归一组（不跨段合并，保证视觉顺序与路由索引一致）。
+    final sections = <_SidebarSection>[];
     for (var i = 0; i < items.length; i++) {
       final item = items[i];
-      final group = item.group;
-      if (group != null && group.isNotEmpty && group != lastGroup) {
-        if (entries.isNotEmpty) {
-          // 组间留白代替文字分割线，折叠态也能看出分段。
+      final group = (item.group == null || item.group!.isEmpty)
+          ? null
+          : item.group;
+      if (sections.isEmpty || sections.last.group != group) {
+        sections.add(_SidebarSection(group: group));
+      }
+      sections.last.indices.add(i);
+    }
+
+    for (var s = 0; s < sections.length; s++) {
+      final section = sections[s];
+      if (collapsed) {
+        if (s > 0) {
           entries.add(SizedBox(height: themedSpace(context, 12)));
-          if (collapsed) {
-            entries.add(
-              Padding(
-                padding: themedInsets(
-                  context,
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                ),
-                child: Divider(
-                  height: 1,
-                  color: KitTheme.of(context).colorScheme.outlineVariant,
-                ),
-              ),
-            );
-          }
-        }
-        if (!collapsed) {
           entries.add(
             Padding(
               padding: themedInsets(
                 context,
-                const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               ),
-              child: Text(
-                group,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: KitTheme.of(context).textTheme.labelMedium?.copyWith(
-                  color: KitTheme.of(context).colorScheme.onSurfaceVariant,
-                  fontWeight: themedFontWeight(context, FontWeight.w600),
-                ),
+              child: Divider(
+                height: 1,
+                color: KitTheme.of(context).colorScheme.outlineVariant,
               ),
             ),
           );
         }
-        lastGroup = group;
+        for (final i in section.indices) {
+          entries.add(
+            Padding(
+              padding: themedInsets(
+                context,
+                const EdgeInsetsDirectional.only(bottom: 2),
+              ),
+              child: _buildItemRow(context, i, collapsed: true),
+            ),
+          );
+        }
+        continue;
       }
-      entries.add(
-        Padding(
-          padding: themedInsets(
-            context,
-            const EdgeInsetsDirectional.only(bottom: 2),
+
+      if (section.group != null) {
+        entries.add(
+          Padding(
+            padding: EdgeInsetsDirectional.fromSTEB(
+              themedSpace(context, 4),
+              themedSpace(context, s == 0 ? 4 : 16),
+              themedSpace(context, 4),
+              themedSpace(context, 6),
+            ),
+            child: Text(
+              section.group!.toUpperCase(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: KitTheme.of(context).textTheme.bodySmall?.copyWith(
+                color: KitTheme.of(context).colorScheme.onSurfaceVariant,
+                fontWeight: accessibleFontWeight(context, FontWeight.w500),
+              ),
+            ),
           ),
-          child: _SidebarRow(
-            key: ValueKey('kit_sidebar_item_$i'),
-            icon: item.icon,
-            selectedIcon: item.selectedIcon,
-            label: item.label,
-            tooltip: item.tooltip ?? item.label,
-            badgeCount: item.badgeCount,
-            selected: i == selectedIndex,
-            collapsed: collapsed,
-            onTap: () => onSelected(i),
-          ),
-        ),
-      );
+        );
+      } else if (s > 0) {
+        entries.add(SizedBox(height: themedSpace(context, 12)));
+      }
+      entries.add(_buildSectionCard(context, section));
     }
     return entries;
   }
+
+  Widget _buildSectionCard(BuildContext context, _SidebarSection section) {
+    final tokens = KitTheme.of(context);
+    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
+    final cardColor = ios26
+        ? tokens.ios26Surfaces.cardBackground
+        : tokens.colorScheme.surface;
+    final separatorInset = ios26 ? 16 + 29 + 12.0 : 16.0;
+    return Material(
+      color: cardColor,
+      borderRadius: tokens.shapes.medium,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var k = 0; k < section.indices.length; k++) ...[
+            if (k > 0)
+              HairlineSeparator(
+                inset: separatorInset,
+                color: ios26 ? tokens.ios26Surfaces.separator : null,
+              ),
+            _buildItemRow(context, section.indices[k], collapsed: false),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildItemRow(
+    BuildContext context,
+    int index, {
+    required bool collapsed,
+  }) {
+    final item = items[index];
+    return _SidebarRow(
+      key: ValueKey('kit_sidebar_item_$index'),
+      icon: item.icon,
+      selectedIcon: item.selectedIcon,
+      label: item.label,
+      tooltip: item.tooltip ?? item.label,
+      badgeCount: item.badgeCount,
+      trailingLabel: item.trailingLabel,
+      selected: index == selectedIndex,
+      collapsed: collapsed,
+      onTap: () => onSelected(index),
+    );
+  }
 }
 
-/// 侧栏里的一行（目的地或底部操作共用一套绘制，保证视觉节奏一致）。
+class _SidebarSection {
+  _SidebarSection({required this.group});
+
+  final String? group;
+  final List<int> indices = <int>[];
+}
+
+/// 侧栏里的一行（目的地 / 底部固定操作共用一套绘制，保证视觉节奏一致）。
+///
+/// 展开态是 Trace iOS 同款形态：29pt 圆角图标砖 + 标题 + 行尾计数；
+/// 折叠态退化为居中图标 + 悬停 Tooltip（窄 Rail）。
 class _SidebarRow extends StatelessWidget {
   const _SidebarRow({
     super.key,
@@ -311,6 +464,7 @@ class _SidebarRow extends StatelessWidget {
     this.selectedIcon,
     this.tooltip,
     this.badgeCount,
+    this.trailingLabel,
     this.selected = false,
   });
 
@@ -319,6 +473,7 @@ class _SidebarRow extends StatelessWidget {
   final String label;
   final String? tooltip;
   final int? badgeCount;
+  final String? trailingLabel;
   final bool selected;
   final bool collapsed;
   final VoidCallback onTap;
@@ -326,72 +481,157 @@ class _SidebarRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
+    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
+    final accent = themedAccentTextColor(context);
     final fg = selected
-        ? themedAccentTextColor(context)
-        : tokens.colorScheme.onSurfaceVariant;
+        ? accent
+        : (ios26
+              ? tokens.colorScheme.onSurface
+              : tokens.colorScheme.onSurfaceVariant);
     final radius = themedControlRadius(context, tokens.shapes.small);
-
-    Widget glyph = Icon(
+    final glyphIcon = Icon(
       themedIcon(
         context,
         selected && selectedIcon != null ? selectedIcon! : icon,
       ),
-      size: 22,
-      color: fg,
+      size: collapsed ? 22 : (ios26 ? 16 : 22),
+      color: collapsed
+          ? (selected
+                ? accent
+                : tokens.colorScheme.onSurfaceVariant)
+          : (ios26
+                ? (selected ? accent : tokens.colorScheme.onSurface)
+                : fg),
+      applyTextScaling: !ios26 || collapsed ? null : true,
     );
-    if (badgeCount != null && badgeCount! > 0) {
-      glyph = Badge(
-        backgroundColor: tokens.colorScheme.error,
-        textColor: tokens.colorScheme.onError,
-        label: Text(badgeCount! > 99 ? '99+' : '$badgeCount'),
-        child: glyph,
+
+    if (collapsed) {
+      final glyph = badgeCount != null && badgeCount! > 0
+          ? Badge(
+              backgroundColor: tokens.ios26Chrome.badgeBackground,
+              textColor: tokens.ios26Chrome.badgeForeground,
+              label: Text(badgeCount! > 99 ? '99+' : '$badgeCount'),
+              child: glyphIcon,
+            )
+          : glyphIcon;
+      return Tooltip(
+        message: tooltip ?? label,
+        child: Semantics(
+          selected: selected,
+          button: true,
+          label: label,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: radius,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 44),
+              padding: themedInsets(
+                context,
+                const EdgeInsets.symmetric(horizontal: 0),
+              ),
+              decoration: BoxDecoration(
+                color: selected
+                    ? tokens.colorScheme.primary.withValues(alpha: 0.12)
+                    : null,
+                borderRadius: radius,
+              ),
+              child: Center(child: glyph),
+            ),
+          ),
+        ),
       );
     }
 
-    final Widget content = Semantics(
+    Widget? trailing;
+    if (badgeCount != null && badgeCount! > 0) {
+      trailing = Text(
+        badgeCount! > 99 ? '99+' : '$badgeCount',
+        maxLines: 1,
+        style: tokens.textTheme.bodySmall?.copyWith(
+          color: selected ? accent : tokens.colorScheme.onSurfaceVariant,
+          fontWeight: accessibleFontWeight(context, FontWeight.w400),
+        ),
+      );
+    } else if (trailingLabel != null && trailingLabel!.isNotEmpty) {
+      trailing = Text(
+        trailingLabel!,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: tokens.textTheme.bodySmall?.copyWith(
+          color: selected ? accent : tokens.colorScheme.onSurfaceVariant,
+        ),
+      );
+    }
+
+    final leading = ios26
+        ? Container(
+            width: 29,
+            height: 29,
+            decoration: BoxDecoration(
+              color: tokens.colorScheme.surfaceContainerHigh,
+              borderRadius: themedCorner(context, 7),
+            ),
+            alignment: Alignment.center,
+            child: glyphIcon,
+          )
+        : glyphIcon;
+
+    final content = Semantics(
       selected: selected,
+      button: true,
       child: InkWell(
         onTap: onTap,
-        borderRadius: radius,
+        highlightColor: ios26
+            ? tokens.colorScheme.onSurface.withValues(
+                alpha: tokens.isDark ? 0.14 : 0.08,
+              )
+            : null,
+        splashColor: ios26 ? Colors.transparent : null,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
+          constraints: BoxConstraints(minHeight: ios26 ? 48 : 44),
           padding: themedInsets(
             context,
-            EdgeInsetsDirectional.symmetric(horizontal: collapsed ? 0 : 12),
+            EdgeInsetsDirectional.symmetric(
+              horizontal: ios26 ? 16 : 12,
+              vertical: ios26 ? 7 : 0,
+            ),
           ),
           decoration: BoxDecoration(
             color: selected
                 ? tokens.colorScheme.primary.withValues(alpha: 0.12)
                 : null,
-            borderRadius: radius,
           ),
-          child: collapsed
-              ? Center(child: glyph)
-              : Row(
-                  children: [
-                    glyph,
-                    SizedBox(width: themedSpace(context, 12)),
-                    Expanded(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: tokens.textTheme.labelLarge?.copyWith(
-                          color: fg,
-                          fontWeight: themedFontWeight(
-                            context,
-                            selected ? FontWeight.w600 : FontWeight.normal,
+          child: Row(
+            children: [
+              leading,
+              SizedBox(width: themedSpace(context, 12)),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style:
+                      (ios26
+                              ? tokens.textTheme.bodyLarge
+                              : tokens.textTheme.labelLarge)
+                          ?.copyWith(
+                            color: fg,
+                            fontWeight: accessibleFontWeight(
+                              context,
+                              selected ? FontWeight.w600 : FontWeight.w400,
+                            ),
                           ),
-                        ),
-                      ),
-                    ),
-                  ],
                 ),
+              ),
+              if (trailing != null) ...[
+                SizedBox(width: themedSpace(context, 8)),
+                trailing,
+              ],
+            ],
+          ),
         ),
       ),
     );
-
-    if (!collapsed) return content;
-    return Tooltip(message: tooltip ?? label, child: content);
+    return content;
   }
 }

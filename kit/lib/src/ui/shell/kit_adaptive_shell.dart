@@ -6,6 +6,7 @@ import '../../theme/kit_theme.dart';
 import '../components/bottom_navigation.dart';
 import 'kit_push_sidebar.dart';
 import 'kit_sidebar.dart';
+import 'kit_shell_scope.dart';
 
 /// 窄屏（宽度 `< breakpoint`）下侧边栏的呈现方式。
 enum KitNarrowSidebarMode {
@@ -52,6 +53,8 @@ class KitAdaptiveShell extends StatefulWidget {
     this.sidebarFooterActions = const [],
     this.sidebarExpandedWidth = KitSidebar.defaultExpandedWidth,
     this.sidebarCollapsedWidth = KitSidebar.defaultCollapsedWidth,
+    this.sidebarBottomBar,
+    this.showBottomNavigation = true,
     this.extendBody,
     this.floatingActionButton,
     this.floatingActionButtonLocation,
@@ -89,6 +92,14 @@ class KitAdaptiveShell extends StatefulWidget {
   final double sidebarExpandedWidth;
   final double sidebarCollapsedWidth;
 
+  /// 侧边栏底部固定栏（设置圆钮 + 搜索胶囊 + 新建圆钮，通常传
+  /// [KitSidebarBottomBar]）。宽屏 / 推挤 / 抽屉三种侧栏形态共用。
+  final Widget? sidebarBottomBar;
+
+  /// 窄屏是否显示底部标签栏（默认 true）。关掉后手机宽度只保留侧边栏入口，
+  /// 适合 Trace 式「手机只有侧边栏」的产品形态；侧边栏本身仍默认可见可开。
+  final bool showBottomNavigation;
+
   /// 是否让内容延伸到底栏下方（iOS 26 玻璃标签栏需要）。null 时按 ios26 自动决定。
   final bool? extendBody;
 
@@ -118,21 +129,47 @@ class KitAdaptiveShell extends StatefulWidget {
 class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
   bool _internalCollapsed = false;
   KitSidebarController? _internalSidebarController;
+  GlobalKey<ScaffoldState>? _internalScaffoldKey;
 
   KitSidebarController get _sidebarController =>
       widget.sidebarController ??
       (_internalSidebarController ??= KitSidebarController());
+
+  GlobalKey<ScaffoldState> get _effectiveScaffoldKey =>
+      widget.scaffoldKey ??
+      (_internalScaffoldKey ??= GlobalKey<ScaffoldState>());
 
   @override
   void initState() {
     super.initState();
     _internalCollapsed = widget.initialCollapsed;
     HardwareKeyboard.instance.addHandler(_onKeyEvent);
+    _sidebarController.addListener(_onSidebarControllerChanged);
+  }
+
+  void _onSidebarControllerChanged() {
+    // 推挤式侧栏开合要同步 KitShellScope.sidebarOpen 与 PopScope(canPop)。
+    if (!mounted || widget.narrowSidebarMode != KitNarrowSidebarMode.push) {
+      return;
+    }
+    setState(() {});
+  }
+
+  @override
+  void didUpdateWidget(covariant KitAdaptiveShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.sidebarController != widget.sidebarController) {
+      (oldWidget.sidebarController ?? _internalSidebarController)
+          ?.removeListener(_onSidebarControllerChanged);
+      _sidebarController.addListener(_onSidebarControllerChanged);
+    }
   }
 
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_onKeyEvent);
+    (widget.sidebarController ?? _internalSidebarController)
+        ?.removeListener(_onSidebarControllerChanged);
     _internalSidebarController?.dispose();
     super.dispose();
   }
@@ -225,7 +262,9 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
         ? 0
         : widget.selectedIndex.clamp(0, widget.destinations.length - 1);
 
-    final bottomNav = !isWide && widget.destinations.length >= 2
+    final bottomNav = !isWide &&
+            widget.showBottomNavigation &&
+            widget.destinations.length >= 2
         ? AppBottomNavigation(
             selectedIndex: safeIndex,
             onItemSelected: widget.onDestinationSelected,
@@ -244,7 +283,7 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
         !isWide && widget.narrowSidebarMode == KitNarrowSidebarMode.push;
 
     final scaffold = Scaffold(
-      key: widget.scaffoldKey,
+      key: _effectiveScaffoldKey,
       backgroundColor: widget.backgroundColor,
       extendBody:
           widget.extendBody ??
@@ -269,6 +308,7 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
                   collapsedHeader: widget.sidebarCollapsedHeader,
                   footer: widget.sidebarFooter,
                   footerActions: widget.sidebarFooterActions,
+                  bottomBar: widget.sidebarBottomBar,
                   expandedWidth: widget.sidebarExpandedWidth,
                   collapsedWidth: widget.sidebarCollapsedWidth,
                 ),
@@ -292,7 +332,69 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
       bottomNavigationBar: narrowPush ? null : bottomNav,
     );
 
-    return scaffold;
+    final sidebarAvailable =
+        isWide ||
+        widget.narrowSidebarMode != KitNarrowSidebarMode.none;
+    final sidebarOpen = isWide
+        ? !(widget.collapsible && _isCollapsed)
+        : widget.narrowSidebarMode == KitNarrowSidebarMode.push
+        ? _sidebarController.isOpen
+        : false;
+
+    Widget result = KitShellScope(
+      sidebarController: _sidebarController,
+      isWide: isWide,
+      sidebarOpen: sidebarOpen,
+      sidebarAvailable: sidebarAvailable && widget.destinations.isNotEmpty,
+      onToggleSidebar: () {
+        if (isWide) {
+          if (widget.collapsible) _setCollapsed(!_isCollapsed);
+        } else if (widget.narrowSidebarMode == KitNarrowSidebarMode.drawer) {
+          final state = _effectiveScaffoldKey.currentState;
+          if (state != null) {
+            if (state.isDrawerOpen) {
+              state.closeDrawer();
+            } else {
+              state.openDrawer();
+            }
+          }
+        } else if (widget.narrowSidebarMode == KitNarrowSidebarMode.push) {
+          _sidebarController.toggle();
+        }
+      },
+      onOpenSidebar: () {
+        if (isWide) {
+          if (widget.collapsible && _isCollapsed) _setCollapsed(false);
+        } else if (widget.narrowSidebarMode == KitNarrowSidebarMode.drawer) {
+          _effectiveScaffoldKey.currentState?.openDrawer();
+        } else if (widget.narrowSidebarMode == KitNarrowSidebarMode.push) {
+          _sidebarController.open();
+        }
+      },
+      onCloseSidebar: () {
+        if (isWide) {
+          if (widget.collapsible && !_isCollapsed) _setCollapsed(true);
+        } else if (widget.narrowSidebarMode == KitNarrowSidebarMode.push) {
+          _sidebarController.close();
+        } else if (widget.narrowSidebarMode == KitNarrowSidebarMode.drawer) {
+          _effectiveScaffoldKey.currentState?.closeDrawer();
+        }
+      },
+      child: scaffold,
+    );
+    // 窄屏推挤式侧栏打开时，系统返回键先收起侧栏而不是退出当前页。
+    if (!isWide && widget.narrowSidebarMode == KitNarrowSidebarMode.push) {
+      result = PopScope(
+        canPop: !_sidebarController.isOpen,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && _sidebarController.isOpen) {
+            _sidebarController.close();
+          }
+        },
+        child: result,
+      );
+    }
+    return result;
   }
 
   /// 推挤态的侧栏：固定展开，点条目 / 底部操作先收回侧栏再执行回调。
@@ -319,13 +421,16 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
             },
           ),
       ],
+      bottomBar: widget.sidebarBottomBar,
       expandedWidth: widget.sidebarExpandedWidth,
     );
   }
 
   /// 抽屉态的侧栏：固定展开（不给折叠开关，避免抽屉里再缩成一条窄 Rail），
   /// 点条目 / 底部操作先关抽屉再回调，避免回调里 push 新路由后抽屉还悬在上面。
+  /// 抽屉底色交给 `KitSidebar` 自己的 token 背景，外框去掉 M3 圆角与投影。
   Widget _buildDrawerSidebar() {
+    final tokens = KitTheme.of(context);
     return Builder(
       builder: (drawerContext) {
         void closeThen(VoidCallback action) {
@@ -333,23 +438,31 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
           action();
         }
 
-        return KitSidebar(
-          items: widget.destinations,
-          selectedIndex: widget.selectedIndex,
-          onSelected: (i) => closeThen(() => widget.onDestinationSelected(i)),
-          header: widget.sidebarHeader,
-          footer: widget.sidebarFooter,
-          footerActions: [
-            for (final action in widget.sidebarFooterActions)
-              KitSidebarAction(
-                label: action.label,
-                icon: action.icon,
-                badgeCount: action.badgeCount,
-                selected: action.selected,
-                onPressed: () => closeThen(action.onPressed),
-              ),
-          ],
-          expandedWidth: widget.sidebarExpandedWidth,
+        return Drawer(
+          width: widget.sidebarExpandedWidth,
+          backgroundColor: tokens.colorScheme.surface,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          shape: const RoundedRectangleBorder(),
+          child: KitSidebar(
+            items: widget.destinations,
+            selectedIndex: widget.selectedIndex,
+            onSelected: (i) => closeThen(() => widget.onDestinationSelected(i)),
+            header: widget.sidebarHeader,
+            footer: widget.sidebarFooter,
+            footerActions: [
+              for (final action in widget.sidebarFooterActions)
+                KitSidebarAction(
+                  label: action.label,
+                  icon: action.icon,
+                  badgeCount: action.badgeCount,
+                  selected: action.selected,
+                  onPressed: () => closeThen(action.onPressed),
+                ),
+            ],
+            bottomBar: widget.sidebarBottomBar,
+            expandedWidth: widget.sidebarExpandedWidth,
+          ),
         );
       },
     );

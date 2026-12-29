@@ -121,7 +121,7 @@ GoRouter createDemoRouter(
             version: appVersion,
             child: UpdateGate(
               currentVersion: appVersion,
-              child: HomeShell(navigationShell: navigationShell, store: store),
+              child: HomeShell(navigationShell: navigationShell),
             ),
           );
         },

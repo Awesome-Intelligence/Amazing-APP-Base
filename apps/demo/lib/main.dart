@@ -12,7 +12,15 @@ import 'package:kit/kit.dart'
         SettingsStore,
         StorageBackend,
         StorageBackedOnboardingStore;
-import 'package:kit/kit_ui.dart' show ThemeOptions;
+import 'package:kit/kit_ui.dart'
+    show
+        KitNavDestination,
+        KitShell,
+        KitShellNavigation,
+        KitSidebarBottomBar,
+        KitSidebarProfile,
+        KitSidebarSearch,
+        ThemeOptions;
 import 'package:kit_agent/kit_agent.dart' show AgentRuntime, AiConsentController;
 import 'package:kit_membership/membership.dart'
     show BillingProvider, MembershipManager, MembershipStore, UsageTracker;
@@ -25,6 +33,7 @@ import 'demo_membership.dart';
 import 'demo_store.dart';
 import 'dev/dev_tools_guard.dart';
 import 'growth/rating_prompt_flow.dart';
+import 'i18n/demo_strings.dart';
 import 'platform/accessibility_monitor.dart';
 import 'platform/app_review_service.dart';
 import 'platform/app_storage.dart';
@@ -36,8 +45,8 @@ import 'platform/offline_banner_host.dart';
 import 'platform/push_service.dart';
 import 'platform/reminder_schedule_store.dart';
 import 'platform/share_service.dart';
+import 'shell/demo_search_results.dart';
 import 'startup/startup_gate.dart';
-import 'theme/ios26_app_shell.dart';
 import 'todo/todo_store.dart';
 
 /// 当前版本号。
@@ -344,16 +353,59 @@ class _DemoAppState extends State<DemoApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    final strings = DemoStrings.forLanguage(_store.settings.language);
     return ListenableBuilder(
       listenable: _accessibility,
-      builder: (context, _) => Ios26AppShell(
+      builder: (context, _) => KitShell(
         title: '待办助手',
         settings: _store.settings,
         themeOptions: _store.themeOptions,
-        routerConfig: _router,
+        appStrings: DemoStrings.forLanguage,
         reduceTransparency: _accessibility.reduceTransparency,
+        routerConfig: _router,
         contentWrapper: (context, child) =>
             OfflineBannerHost(monitor: _connectivity, child: child),
+        navigation: KitShellNavigation(
+          destinations: [
+            KitNavDestination(
+              label: strings.navShowcase,
+              icon: Icons.dashboard_outlined,
+              selectedIcon: Icons.dashboard,
+              group: strings.navGroupWorkspace,
+            ),
+            KitNavDestination(
+              label: strings.navChat,
+              icon: Icons.chat_bubble_outline,
+              selectedIcon: Icons.chat_bubble,
+              badgeCount: _store.unread,
+              group: strings.navGroupWorkspace,
+            ),
+            KitNavDestination(
+              label: strings.navCatalog,
+              icon: Icons.widgets_outlined,
+              selectedIcon: Icons.widgets,
+              group: strings.navGroupResources,
+            ),
+          ],
+          sidebarHeader: KitSidebarProfile(
+            title: 'Amazing Demo',
+            subtitle: strings.sidebarSubtitle,
+            onTap: () => _router.push('/settings'),
+          ),
+          bottomBar: KitSidebarBottomBar(
+            onSettings: () => _router.push('/settings'),
+            onNew: () => _router.go('/todo'),
+            search: KitSidebarSearch(
+              builder: (context, query) => DemoSearchResults(
+                query: query,
+                onSelect: (path) {
+                  Navigator.of(context).pop();
+                  _router.go(path);
+                },
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

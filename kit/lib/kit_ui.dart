@@ -54,8 +54,13 @@
 ///   `LiquidGlassBackdrop` / `ScrollEdgeEffect`（玻璃只用于功能浮层）
 /// - 菜单：`SimpleMenuButton` / `SimpleMenuItem` / `ActionMenuRow` / `SelectDropdown`
 /// - 导航：`AppBottomNavigation` / `BottomNavItem` / `PageIndicator`；
-///   自适应外壳 `KitAdaptiveShell`（宽屏侧栏 / 窄屏底栏，可折叠、分组、底部固定区）+
-///   `KitSidebar` / `KitNavDestination` / `KitSidebarAction`
+///   统一外壳入口 `KitShell`（主题层 `KitAppShell` + 导航层 `KitAdaptiveShell` 一次声明，
+///   窄屏推挤式侧边栏默认可见可开；路由模式配 `KitShellNavigation` / `KitShellRoute`）+
+///   导航声明 `KitShellNavigation` / `KitAdaptiveShell`（宽屏侧栏 / 窄屏底栏，可折叠、分组、
+///   底部固定区）+ Trace 同款侧边栏 `KitSidebar` / `KitNavDestination` / `KitSidebarAction` /
+///   `KitSidebarProfile` + 底部栏 `KitSidebarBottomBar`（设置圆钮 + 搜索胶囊 + 新建圆钮，
+///   搜索 `KitSidebarSearch` / `KitSidebarSearchController` / `KitSidebarSearchPage`）+
+///   页头入口 `KitSidebarButton` / 作用域 `KitShellScope`
 /// - 通知：`AppNotificationList`
 /// - 头像：`UserAvatar` / `AvatarStack` / `ExpandedAvatarRow` / `ContactItem`
 /// - 网格：`adaptiveGridColumns` / `adaptiveGridDelegate` / `gridSpacingFor`
@@ -121,13 +126,20 @@ export 'src/theme/typography_tokens.dart';
 export 'src/i18n/app_strings.dart';
 export 'src/i18n/kit_strings.dart';
 export 'src/i18n/kit_strings_extra.dart';
+export 'src/i18n/kit_strings_sidebar.dart';
 export 'src/i18n/kit_strings_ai.dart';
 export 'src/i18n/theme_options_strings.dart';
 export 'src/i18n/theme_style_labels.dart';
 
 // 外壳
+// 统一入口：KitShell（主题层 + 导航层一次声明，内部组装 KitAppShell + KitAdaptiveShell）
+// 旧入口保留兼容：KitAppShell（主题层）、KitAdaptiveShell（导航层）
 export 'src/ui/shell/kit_app_shell.dart';
+export 'src/ui/shell/kit_shell.dart';
+export 'src/ui/shell/kit_shell_scope.dart';
 export 'src/ui/shell/kit_sidebar.dart';
+export 'src/ui/shell/kit_sidebar_bottom_bar.dart';
+export 'src/ui/shell/kit_sidebar_profile.dart';
 export 'src/ui/shell/kit_adaptive_shell.dart';
 export 'src/ui/shell/kit_push_sidebar.dart';
 
