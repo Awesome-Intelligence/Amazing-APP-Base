@@ -77,6 +77,28 @@ class FileEntityStore implements EntityStore {
           .map((f) => f.uri.pathSegments.last)
           .toList();
 
+  /// 读取旧格式实体（如 `.md`）用于一次性迁移；只读，不删除旧文件。
+  ///
+  /// 与 [loadAll] 不同，这里按 [legacyCodec].extension 过滤（例如当前用
+  /// `JsonCodec` 而旧库是 `.md`）。解析失败的文件跳过，不抛异常。
+  Future<List<StoredEntity>> readLegacyEntities(
+    String subdir,
+    StoreCodec legacyCodec,
+  ) async {
+    final files = (await _listFiles(subdir))
+        .where((f) => f.path.endsWith(legacyCodec.extension))
+        .toList()
+      ..sort((a, b) => a.path.compareTo(b.path));
+    final result = <StoredEntity>[];
+    for (final file in files) {
+      final name = file.uri.pathSegments.last;
+      final id = name.substring(0, name.length - legacyCodec.extension.length);
+      final entity = legacyCodec.decode(id, await file.readAsString());
+      if (entity != null) result.add(entity);
+    }
+    return result;
+  }
+
   @override
   Future<List<StoredEntity>> loadAll(String subdir) async {
     final files = (await _listFiles(subdir))

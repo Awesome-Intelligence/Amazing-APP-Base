@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'data_format.dart';
+
 /// 字段取值 helper。
 ///
 /// 宽松：老数据里所有值都是字符串（`progress: "0.65"`），这里照样能取成数字/布尔，
@@ -80,4 +82,16 @@ extension Fields on Map<String, dynamic> {
 
   /// 归档时间。兼容旧版本写入的 `deletedDate` 键。
   int? archivedDateOrNull() => longOrNull('archivedDate') ?? longOrNull('deletedDate');
+
+  /// 该键是否私有字段（统一 `_` 前缀）。
+  bool isPrivateFieldKey(String key) => isPrivateField(key);
+
+  /// 去掉私有字段（`_` 前缀）后的业务字段视图。
+  ///
+  /// 只用于业务读取；写回时必须基于原始 fields 用 `mergePreservingUnknownFields`
+  /// 合并，不能直接拿它覆盖整份字段（否则会丢未知字段 / 私有字段）。
+  Map<String, dynamic> withoutPrivateFields() => {
+    for (final entry in entries)
+      if (!isPrivateField(entry.key)) entry.key: entry.value,
+  };
 }

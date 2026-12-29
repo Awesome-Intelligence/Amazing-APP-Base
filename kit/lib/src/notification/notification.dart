@@ -19,12 +19,16 @@ class AppNotification {
   /// 是否已读。未读数就是底栏角标。
   final bool read;
 
+  /// 本版本不认识的字段（含另一端私有字段 `_` 前缀）—— 写回 / 备份时原样保留。
+  final Map<String, dynamic> extraFields;
+
   const AppNotification({
     required this.id,
     required this.title,
     this.body = '',
     required this.createdAt,
     this.read = false,
+    this.extraFields = const {},
   });
 
   AppNotification copyWith({
@@ -39,6 +43,7 @@ class AppNotification {
         body: body ?? this.body,
         createdAt: createdAt ?? this.createdAt,
         read: read ?? this.read,
+        extraFields: extraFields,
       );
 
   @override
@@ -136,9 +141,12 @@ class NotificationStore {
   }
 }
 
+const Set<String> _managedNotificationFields = {'title', 'createdAt', 'read'};
+
 StoredEntity _encode(AppNotification n) => StoredEntity(
       id: n.id,
       fields: {
+        ...n.extraFields,
         'title': n.title,
         'createdAt': n.createdAt.millisecondsSinceEpoch,
         'read': n.read,
@@ -153,4 +161,9 @@ AppNotification _decode(StoredEntity e) => AppNotification(
       createdAt:
           DateTime.fromMillisecondsSinceEpoch(e.fields.longOr('createdAt', 0)),
       read: e.fields.boolOr('read', false),
+      extraFields: {
+        for (final entry in e.fields.entries)
+          if (!_managedNotificationFields.contains(entry.key))
+            entry.key: entry.value,
+      },
     );

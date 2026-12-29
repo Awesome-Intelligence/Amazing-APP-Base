@@ -6,6 +6,14 @@
 ## [未发布]
 
 ### 新增（向后兼容）
+- **批次 E2：数据格式跨端契约（2026-12-29）**：
+  - 契约文档 `docs/DATA-FORMAT-CONTRACT.md`：CRLF/BOM/转义、未知字段保留透传、私有字段统一 `_` 前缀另一端忽略不丢、旧版本迁移一次性导出留标记旧库不删、恢复前自动备份；未实现项单列遗留。
+  - 读入规范化：`JsonCodec` / `MarkdownCodec` / `BackupService.parse` 容忍 BOM 与 CRLF/CR，写回统一无 BOM + LF；新增 `kit/lib/src/storage/data_format.dart`（`normalizeDataText` / `isPrivateField` / `mergePreservingUnknownFields`）。
+  - 未知 / 私有字段透传：`Todo` / `AppNotification` 增加 `extraFields`，完成 / 改期 / 删除撤销 / 通知已读 / demo 备份往返均保留；`BackupEnvelope` 保留未知顶层字段与未知数据域。
+  - 恢复前自动备份：`BackupService` 在 `restore` 前导出当前数据到 `lastAutoBackupJson` 并调用 `autoBackupSaver`（失败则中止恢复）；demo 落到 `AppStorage.preRestoreBackup`（`pre-restore-backup.json`）。
+  - 旧版本迁移：新增 `LegacyDataMigration` / `MigrationMarker` + `FileEntityStore.readLegacyEntities`（一次性导出、写标记、旧库不删）。
+  - 小程序端新增 `logic/data_format.js` 与 `test/data_format.test.js`；Dart 两端新增往返测试覆盖 CRLF/BOM/转义/未知/私有/迁移标记/恢复前备份。
+
 - **批次 E1：UI 范式 + 源码扫描门禁（2026-12-29）**：
   - 字段行范式：新增 `FieldRow` / `FieldGroup`（`kit/lib/src/ui/components/field_row.dart`）——名称次级色 `onSurfaceVariant`、值正常色 `onSurface`，分组标题只分组不承载值，大字号自动上下排；demo Dev tools 与组件目录接入，主题风格/界面语言统一走 `KitStrings` 名称口径。
   - 空状态两级：新增 `EmptyState`（整页原生控件式，去掉 100pt tint 圆底大图标，`IllustratedEmptyState` 保留为兼容入口）与 `EmptyHintRow`（分组一行次级提示）；`EmptyStates.noFilterResults()` 与 `noSearchResults()` 文案分开并进 `KitStrings` 四语言；`KitListScreen` 新增 `noFilterResultsState`，按搜索/筛选分流；模板/示例/提醒/组件目录接入。

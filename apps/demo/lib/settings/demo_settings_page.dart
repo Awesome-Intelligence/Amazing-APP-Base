@@ -70,6 +70,10 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
   late final BackupService _backup = createDemoBackupService(
     store: widget.store,
     storage: widget.storage,
+    // 恢复前自动备份当前数据到 pre-restore-backup.json（写盘失败则中止恢复）。
+    autoBackupSaver: (backupJson) async {
+      await widget.storage.preRestoreBackup?.write(backupJson);
+    },
   );
   late final StreamSubscription<Membership> _membershipSub;
   late final ShareService _share =

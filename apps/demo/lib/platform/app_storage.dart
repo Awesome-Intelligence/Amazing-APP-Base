@@ -22,6 +22,7 @@ class AppStorage {
     required this.aiConsent,
     required this.reminders,
     required this.ratingPrompt,
+    this.preRestoreBackup,
   });
 
   /// 待办实体（子目录 `todos/`）。
@@ -54,6 +55,10 @@ class AppStorage {
   /// 评分弹窗触发状态（单文件，`RatingPromptTracker` 读写）。
   final kit.StorageBackend ratingPrompt;
 
+  /// 导入覆盖前的自动备份落盘位（单文件，`pre-restore-backup.json`）。
+  /// 恢复备份前 `BackupService` 会自动把当前数据导出写进这里；null = 仅内存快照。
+  final kit.StorageBackend? preRestoreBackup;
+
   /// 内存实现：测试 / Web / 拿不到私有目录时的降级。
   factory AppStorage.memory() => AppStorage(
         todos: kit.MemoryEntityStore(const kit.JsonCodec()),
@@ -66,6 +71,7 @@ class AppStorage {
         aiConsent: kit.MemoryStorageBackend(),
         reminders: kit.MemoryStorageBackend(),
         ratingPrompt: kit.MemoryStorageBackend(),
+        preRestoreBackup: kit.MemoryStorageBackend(),
       );
 }
 

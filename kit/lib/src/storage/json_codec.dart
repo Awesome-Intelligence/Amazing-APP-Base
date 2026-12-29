@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'data_format.dart';
 import 'stored_entity.dart';
 
 /// 每个实体一个 JSON 文件（`{id}.json`）：
@@ -31,7 +32,8 @@ class JsonCodec implements StoreCodec {
   @override
   StoredEntity? decode(String id, String raw) {
     try {
-      final obj = jsonDecode(raw) as Map<String, dynamic>;
+      final obj =
+          jsonDecode(normalizeDataText(raw)) as Map<String, dynamic>;
       final fields = obj['fields'];
       final body = obj['body'];
       return StoredEntity(

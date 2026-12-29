@@ -17,15 +17,19 @@ const String demoBackupAppId = 'com.androidkit.demo';
 BackupService createDemoBackupService({
   required DemoStore store,
   required AppStorage storage,
+  Future<void> Function(String backupJson)? autoBackupSaver,
 }) {
   return BackupService(
     appId: demoBackupAppId,
+    autoBackupSaver: autoBackupSaver,
     codecs: [
       _FnBackupCodec(
         domain: 'todos',
         encodeFn: () async => [
           for (final todo in await store.todos.list())
             {
+              // 未知字段 / 私有字段（`_` 前缀）原样透传，不因备份往返丢失。
+              ...todo.extraFields,
               'id': todo.id,
               'title': todo.title,
               'done': todo.done,
@@ -42,6 +46,7 @@ BackupService createDemoBackupService({
         encodeFn: () async => [
           for (final n in await store.notifications.list())
             {
+              ...n.extraFields,
               'id': n.id,
               'title': n.title,
               'body': n.body,
@@ -152,6 +157,31 @@ BackupCodec _rawJsonCodec({
       applyFn: (decoded) => write(decoded as String?),
     );
 
+const Set<String> _knownTodoKeys = {
+  'id',
+  'title',
+  'done',
+  'remindAt',
+  'priority',
+  'tags',
+};
+
+const Set<String> _knownNotificationKeys = {
+  'id',
+  'title',
+  'body',
+  'createdAt',
+  'read',
+};
+
+Map<String, dynamic> _extraFields(
+  Map<String, dynamic> map,
+  Set<String> knownKeys,
+) => {
+  for (final entry in map.entries)
+    if (!knownKeys.contains(entry.key)) entry.key: entry.value,
+};
+
 List<Todo> _decodeTodos(Object? payload) {
   if (payload is! List) {
     throw const BackupFormatException('待办数据应为数组');
@@ -202,6 +232,7 @@ List<Todo> _decodeTodos(Object? payload) {
             : DateTime.fromMillisecondsSinceEpoch(remindAt as int),
         priority: priority,
         tags: tags,
+        extraFields: _extraFields(map, _knownTodoKeys),
       ),
     );
   }
@@ -242,6 +273,7 @@ List<AppNotification> _decodeNotifications(Object? payload) {
         body: body as String? ?? '',
         createdAt: DateTime.fromMillisecondsSinceEpoch(createdAt),
         read: read as bool? ?? false,
+        extraFields: _extraFields(map, _knownNotificationKeys),
       ),
     );
   }

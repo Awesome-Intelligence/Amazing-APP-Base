@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'data_format.dart';
 import 'stored_entity.dart';
 
 /// YAML-ish frontmatter + 正文的文件格式（`{id}.md`）。
@@ -45,8 +46,8 @@ class MarkdownCodec implements StoreCodec {
 
   @override
   StoredEntity? decode(String id, String raw) {
-    var text = raw;
-    if (text.startsWith('﻿')) text = text.substring(1); // BOM
+    // 读时容忍 BOM 与 CRLF / CR；写时统一 LF + 无 BOM。
+    final text = normalizeDataText(raw);
     final lines = text.split('\n');
     if (lines.isEmpty || lines[0].trim() != _separator) return null;
 

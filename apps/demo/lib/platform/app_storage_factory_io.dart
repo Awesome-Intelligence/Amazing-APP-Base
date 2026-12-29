@@ -30,5 +30,6 @@ Future<AppStorage> createAppStorage() async {
     aiConsent: FileStorageBackend(path('ai-consent.json')),
     reminders: FileStorageBackend(path('reminders.json')),
     ratingPrompt: FileStorageBackend(path('rating-prompt.json')),
+    preRestoreBackup: FileStorageBackend(path('pre-restore-backup.json')),
   );
 }

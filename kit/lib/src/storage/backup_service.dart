@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'data_format.dart';
+
 /// 备份信封当前的格式版本。结构改动时递增，解析端据此拒绝未知版本。
 const int currentBackupFormatVersion = 1;
 
@@ -31,7 +33,16 @@ class BackupEnvelope {
     required this.exportedAt,
     required this.appId,
     required this.domains,
+    this.extra = const {},
   });
+
+  /// 已知顶层键；其余顶层键收进 [extra] 原样透传（未知字段保留）。
+  static const Set<String> knownKeys = {
+    'formatVersion',
+    'exportedAt',
+    'appId',
+    'domains',
+  };
 
   final int formatVersion;
   final DateTime exportedAt;
@@ -40,12 +51,17 @@ class BackupEnvelope {
   /// 数据域名 → 由 app 注册的 codec 产出的 payload（必须是 JSON 可编码值）。
   final Map<String, Object?> domains;
 
+  /// 信封里本端不认识的顶层字段（含私有字段 `_` 前缀）—— 解析后原样保留，
+  /// 再次导出时不丢。
+  final Map<String, Object?> extra;
+
   Map<String, Object?> toJson() => {
-        'formatVersion': formatVersion,
-        'exportedAt': exportedAt.toUtc().toIso8601String(),
-        'appId': appId,
-        'domains': domains,
-      };
+    ...extra,
+    'formatVersion': formatVersion,
+    'exportedAt': exportedAt.toUtc().toIso8601String(),
+    'appId': appId,
+    'domains': domains,
+  };
 
   factory BackupEnvelope.fromJson(Object? raw) {
     if (raw is! Map) {
@@ -75,11 +91,16 @@ class BackupEnvelope {
       throw const BackupFormatException('domains 不是 JSON 对象');
     }
 
+    final extra = <String, Object?>{
+      for (final entry in map.entries)
+        if (!knownKeys.contains(entry.key)) entry.key: entry.value,
+    };
     return BackupEnvelope(
       formatVersion: version,
       exportedAt: exportedAt,
       appId: appId,
       domains: Map<String, Object?>.from(domainsRaw),
+      extra: extra,
     );
   }
 }
@@ -131,6 +152,7 @@ class BackupService {
     required this.appId,
     required List<BackupCodec> codecs,
     DateTime Function()? now,
+    this.autoBackupSaver,
   })  : codecs = List.unmodifiable(codecs),
         _now = now ?? DateTime.now {
     final seen = <String>{};
@@ -144,6 +166,14 @@ class BackupService {
   final String appId;
   final List<BackupCodec> codecs;
   final DateTime Function() _now;
+
+  /// 恢复前自动备份的落盘回调：参数是当前数据导出出的完整备份 JSON。
+  /// 回调抛异常时恢复会中止，不会覆盖现有数据；为 null 时仍会保留
+  /// [lastAutoBackupJson]（内存快照）。
+  final Future<void> Function(String backupJson)? autoBackupSaver;
+
+  /// 最近一次恢复前自动备份的内容（当前数据的完整信封 JSON）。
+  String? lastAutoBackupJson;
 
   int get formatVersion => currentBackupFormatVersion;
 
@@ -166,7 +196,7 @@ class BackupService {
   Future<BackupSnapshot> parse(String raw) async {
     Object? json;
     try {
-      json = jsonDecode(raw);
+      json = jsonDecode(normalizeDataText(raw));
     } on FormatException catch (e) {
       throw BackupFormatException('JSON 解析失败：${e.message}');
     }
@@ -196,11 +226,22 @@ class BackupService {
   }
 
   /// 把已校验的快照写回。调用前应由用户确认覆盖。
+  ///
+  /// 写回前先自动导出当前数据做一次备份（[lastAutoBackupJson] + [autoBackupSaver]）；
+  /// 备份失败会中止恢复，现有数据一点不动。
   Future<void> restore(BackupSnapshot snapshot) async {
+    await _autoBackupBeforeRestore();
     for (final codec in codecs) {
       if (!snapshot.decodedDomains.containsKey(codec.domain)) continue;
       await codec.apply(snapshot.decodedDomains[codec.domain]);
     }
+  }
+
+  Future<void> _autoBackupBeforeRestore() async {
+    final backupJson = await exportJson();
+    lastAutoBackupJson = backupJson;
+    final saver = autoBackupSaver;
+    if (saver != null) await saver(backupJson);
   }
 
   /// 一步完成校验 + 写回；校验失败不会触发任何 [apply]。

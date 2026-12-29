@@ -23,6 +23,9 @@ class Todo {
   /// 捕获管线解析出的标签（`#工作` → `工作`）。
   final List<String> tags;
 
+  /// 本版本不认识的字段（含另一端的私有字段 `_` 前缀）——写回时原样保留透传。
+  final Map<String, dynamic> extraFields;
+
   Todo(
     this.id,
     this.title, {
@@ -30,6 +33,7 @@ class Todo {
     this.remindAt,
     this.priority = TodoPriority.medium,
     this.tags = const [],
+    this.extraFields = const {},
   });
 
   bool get hasReminder => remindAt != null;
@@ -61,8 +65,9 @@ class TodoStore {
   /// 撤销登记表 —— 撤销闭包活得比那一屏 UI 长（见 kit 的 `UndoRegistry`）。
   final UndoRegistry undo = UndoRegistry();
 
-  final StreamController<void> _changes =
-      StreamController<void>.broadcast(sync: true);
+  final StreamController<void> _changes = StreamController<void>.broadcast(
+    sync: true,
+  );
 
   /// 数据变化流（新增 / 删除 / 完成 / 改期 / 撤销）——
   /// 通知调度层监听它来同步取消或重排待办提醒，不留幽灵通知。
@@ -92,16 +97,31 @@ class TodoStore {
     return entities.map(_todoOf).toList();
   }
 
+  /// 本版本管理的字段；其余键（未知字段 + `_` 私有字段）写回时原样透传。
+  static const Set<String> _managedFields = {
+    'title',
+    'done',
+    'remindAt',
+    'priority',
+    'tags',
+  };
+
   Todo _todoOf(StoredEntity e) {
     final millis = e.fields.longOrNull('remindAt');
+    final extra = <String, dynamic>{
+      for (final entry in e.fields.entries)
+        if (!_managedFields.contains(entry.key)) entry.key: entry.value,
+    };
     return Todo(
       e.id,
       e.fields.strOrEmpty('title'),
       done: e.fields.boolOr('done', false),
-      remindAt:
-          millis == null ? null : DateTime.fromMillisecondsSinceEpoch(millis),
+      remindAt: millis == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(millis),
       priority: _priorityOf(e.fields['priority']),
       tags: _tagsOf(e.fields['tags']),
+      extraFields: extra,
     );
   }
 
@@ -111,14 +131,15 @@ class TodoStore {
     DateTime? remindAt, {
     TodoPriority priority = TodoPriority.medium,
     List<String> tags = const [],
-  }) =>
-      {
-        'title': title,
-        'done': done,
-        if (remindAt != null) 'remindAt': remindAt.millisecondsSinceEpoch,
-        'priority': priority.name,
-        if (tags.isNotEmpty) 'tags': tags,
-      };
+    Map<String, dynamic> extraFields = const {},
+  }) => {
+    ...extraFields,
+    'title': title,
+    'done': done,
+    if (remindAt != null) 'remindAt': remindAt.millisecondsSinceEpoch,
+    'priority': priority.name,
+    if (tags.isNotEmpty) 'tags': tags,
+  };
 
   /// 业务动作：新增。校验、结果文案都在这层。
   ///
@@ -136,13 +157,7 @@ class TodoStore {
       _subdir,
       StoredEntity(
         id: id,
-        fields: _fieldsOf(
-          t,
-          false,
-          remindAt,
-          priority: priority,
-          tags: tags,
-        ),
+        fields: _fieldsOf(t, false, remindAt, priority: priority, tags: tags),
       ),
     );
     _notifyChanged();
@@ -165,6 +180,7 @@ class TodoStore {
             todo.remindAt,
             priority: todo.priority,
             tags: todo.tags,
+            extraFields: todo.extraFields,
           ),
         ),
       );
@@ -187,6 +203,7 @@ class TodoStore {
           target.remindAt,
           priority: target.priority,
           tags: target.tags,
+          extraFields: target.extraFields,
         ),
       ),
     );
@@ -202,6 +219,7 @@ class TodoStore {
             target.remindAt,
             priority: target.priority,
             tags: target.tags,
+            extraFields: target.extraFields,
           ),
         ),
       );
@@ -226,6 +244,7 @@ class TodoStore {
           remindAt,
           priority: target.priority,
           tags: target.tags,
+          extraFields: target.extraFields,
         ),
       ),
     );
@@ -255,6 +274,7 @@ class TodoStore {
             target.remindAt,
             priority: target.priority,
             tags: target.tags,
+            extraFields: target.extraFields,
           ),
         ),
       );
