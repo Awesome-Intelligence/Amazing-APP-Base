@@ -3,6 +3,8 @@ import 'package:kit/kit.dart' show ThemeStyle;
 import 'package:kit/kit_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../i18n/demo_strings.dart';
+
 /// 组件与模板入口页 —— 第四个页签。
 ///
 /// 这一页自己不做展示，只做**索引**：组件目录和模板屏各自是独立的整屏，
@@ -19,29 +21,30 @@ class CatalogPage extends StatefulWidget {
 class _CatalogPageState extends State<CatalogPage> {
   bool _scrolled = false;
 
-  /// 入口清单。路由写死在这里 —— 目录页只负责指路，不负责跳转逻辑。
-  static const _entries = [
+  /// 入口清单。路由写死在这里 —— 目录页只负责指路，不负责跳转逻辑；
+  /// 文案来自 [DemoStrings]（下游 app strings 样板页）。
+  List<_CatalogEntry> _entriesFor(DemoStrings s) => [
     _CatalogEntry(
-      title: '组件目录',
-      subtitle: '底座已迁移组件的可视化清单：按钮、卡片、列表、弹窗、动效',
+      title: s.catalogGalleryTitle,
+      subtitle: s.catalogGallerySubtitle,
       icon: Icons.widgets_outlined,
       route: '/gallery',
     ),
     _CatalogEntry(
-      title: 'AI 标注',
-      subtitle: '连续富文本、荧光高亮、圆底徽章、批问列表、输入栏与空状态',
+      title: s.catalogRichDemoTitle,
+      subtitle: s.catalogRichDemoSubtitle,
       icon: Icons.auto_awesome_outlined,
       route: '/rich-demo',
     ),
     _CatalogEntry(
-      title: '页面模板',
-      subtitle: '列表屏与表单屏：搜索、筛选、空态、网格与日历怎么换',
+      title: s.catalogTemplatesTitle,
+      subtitle: s.catalogTemplatesSubtitle,
       icon: Icons.dashboard_customize_outlined,
       route: '/templates',
     ),
     _CatalogEntry(
-      title: '地图',
-      subtitle: 'flutter_map + OpenStreetMap：底图、点位、相机控制与卫星图切换（免 Key）',
+      title: s.catalogMapTitle,
+      subtitle: s.catalogMapSubtitle,
       icon: Icons.map_outlined,
       route: '/map',
     ),
@@ -50,15 +53,18 @@ class _CatalogPageState extends State<CatalogPage> {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
+    final strings = DemoStrings.of(context);
     final ios26 = tokens.themeStyle == ThemeStyle.ios26;
 
     final header = Header(
-      title: ios26 ? (_scrolled ? '组件与模板' : '') : '组件与模板',
+      title: ios26
+          ? (_scrolled ? strings.catalogTitle : '')
+          : strings.catalogTitle,
       maxChars: 12,
       glassBackdrop: ios26 && _scrolled,
       menu: IconButton(
         icon: Icon(themedIcon(context, Icons.settings_outlined)),
-        tooltip: '设置',
+        tooltip: strings.settingsTooltip,
         onPressed: widget.onOpenSettings,
       ),
     );
@@ -84,17 +90,20 @@ class _CatalogPageState extends State<CatalogPage> {
           if (ios26) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 10, 4, 12),
-              child: Text('组件与模板', style: tokens.textTheme.displayLarge),
+              child: Text(
+                strings.catalogTitle,
+                style: tokens.textTheme.displayLarge,
+              ),
             ),
           ],
           Text(
-            '底座能直接拿去用的东西都在这儿。先看组件长什么样，再看页面怎么搭。',
+            strings.catalogIntro,
             style: tokens.textTheme.bodyMedium?.copyWith(
               color: tokens.colorScheme.onSurfaceVariant,
             ),
           ),
           SizedBox(height: themedSpace(context, 16)),
-          for (final entry in _entries) ...[
+          for (final entry in _entriesFor(strings)) ...[
             _entryCard(context, entry),
             SizedBox(height: themedSpace(context, 12)),
           ],

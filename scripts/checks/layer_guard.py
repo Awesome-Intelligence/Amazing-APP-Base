@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """分工门禁 —— 底座与应用层的源码边界检查。
 
-四条规则：
+十条规则（分工 R1–R3 / 主题 R4 / UI 范式 R5–R9 / 文案 R10）：
   1. 应用层（`apps/*`）不得直接导入底座内部实现文件，只能用公开入口：
      - kit：`kit.dart` / `kit_io.dart` / `kit_ui.dart` / `kit_billing.dart`
      - kit_agent：`kit_agent.dart`
@@ -17,6 +17,11 @@
      只拦「定义主题」，不拦 `Theme.of(context)` / `KitTheme.of(context)` 读取与
      用 tokens 公开字段做布局。例外按文件逐条登记在
      `scripts/checks/theme-guard-whitelist.tsv` 并写明理由（默认无白名单）。
+  5–9. UI 范式：Material 原语 / 整页底色 / 已删 token / 自画图标 / 自调表面颜色。
+  10. 应用层界面代码不得硬编码中文文案：文案走 app 自己的 `AppStrings` 类族
+      （见 docs/I18N.md）。注释、日志、断言/异常信息、测试数据不算；例外用
+      `// i18n:allow: 理由` 或逐文件登记在
+      `scripts/checks/i18n-guard-whitelist.tsv`（可带 `max=N` 冻结存量基线）。
 
 为什么放在 scripts/checks/：`ci.sh verify` 会自动执行这里的每个 `.sh`，
 不用改 ci.sh 或 `.github/workflows/`；`kit/test/architecture/layer_guard_test.dart`
@@ -32,6 +37,7 @@
 from __future__ import annotations
 
 import argparse
+import bisect
 import posixpath
 import re
 import sys
@@ -873,6 +879,273 @@ def check_deleted_tokens(root: Path, problems: list[str]) -> int:
     return scanned
 
 
+# ── 文案门禁（规则 10）──────────────────────────────────────────────
+# R10 应用层（apps/*/lib）界面代码不得硬编码中文文案：文案走 app 自己的
+#     AppStrings 类族（docs/I18N.md）。注释不算；日志 / 断言 / 异常信息
+#     （开发期文本）不算；测试数据放 test/ 或标 `// i18n:allow: 理由`。
+#     存量按文件登记 scripts/checks/i18n-guard-whitelist.tsv，可带 `max=N`
+#     冻结基线行数：超过基线（新增硬编码）即失败，迁移后删行。
+I18N_RULE_ID = "hardcoded-zh"
+I18N_WHITELIST_FILE = "scripts/checks/i18n-guard-whitelist.tsv"
+CJK_RE = re.compile("[\\u3400-\\u4dbf\\u4e00-\\u9fff]")
+I18N_ALLOW_RE = re.compile(r"//\s*i18n:allow(?:\s*[:：]\s*(.*))?")
+
+# 开发期文本：日志 / 断言 / 异常构造函数。字符串字面量往前找到最近语句边界，
+# 前缀命中这些调用就视为不进界面的文本。
+DEV_TEXT_CALL_RE = re.compile(
+    r"(?<![A-Za-z0-9_])(?:"
+    r"KitLog\s*\.\s*[A-Za-z_]+|debugPrint|print|developer\s*\.\s*log|"
+    r"assert|[A-Za-z_][A-Za-z0-9_]*(?:Exception|Error)"
+    r")\s*(?:\.\s*[A-Za-z_]+\s*)?\("
+)
+
+
+def dart_string_literals(text: str) -> list[tuple[int, int, str]]:
+    """产出所有字符串字面量的 (起始下标, 起始行号, 内容)；跳过 // 与 /* */ 注释。
+
+    处理 raw 字符串（r'...'）、三引号多行字符串、转义和 `${...}` 插值，
+    保证字符串里的 `//` 不被当注释、插值里的嵌套引号不提前截断。
+    """
+    newlines = [i for i, ch in enumerate(text) if ch == "\n"]
+
+    def line_of(index: int) -> int:
+        return bisect.bisect_right(newlines, index) + 1
+
+    out: list[tuple[int, int, str]] = []
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if c == "/" and i + 1 < n and text[i + 1] == "/":
+            nl = text.find("\n", i)
+            i = n if nl < 0 else nl
+            continue
+        if c == "/" and i + 1 < n and text[i + 1] == "*":
+            depth, i = 1, i + 2
+            while i < n and depth > 0:
+                if text.startswith("/*", i):
+                    depth += 1
+                    i += 2
+                elif text.startswith("*/", i):
+                    depth -= 1
+                    i += 2
+                else:
+                    i += 1
+            continue
+        if c in "'\"":
+            start = i
+            raw = (
+                i > 0
+                and text[i - 1] in "rR"
+                and (i < 2 or not (text[i - 2].isalnum() or text[i - 2] == "_"))
+            )
+            triple = text.startswith(c * 3, i)
+            quote = c * 3 if triple else c
+            i += len(quote)
+            content_start = i
+            while i < n:
+                if not raw and text[i] == "\\":
+                    i += 2
+                    continue
+                if not raw and text.startswith("${", i):
+                    i = _skip_interpolation(text, i + 2)
+                    continue
+                if text.startswith(quote, i):
+                    out.append((start, line_of(start), text[content_start:i]))
+                    i += len(quote)
+                    break
+                i += 1
+            continue
+        i += 1
+    return out
+
+
+def _skip_interpolation(text: str, i: int) -> int:
+    """跳过 `${ ... }` 插值表达式（含嵌套花括号与嵌套字符串）。"""
+    n, depth = len(text), 1
+    while i < n and depth > 0:
+        c = text[i]
+        if c in "'\"":
+            triple = text.startswith(c * 3, i)
+            quote = c * 3 if triple else c
+            i += len(quote)
+            while i < n:
+                if text[i] == "\\":
+                    i += 2
+                    continue
+                if text.startswith(quote, i):
+                    i += len(quote)
+                    break
+                i += 1
+            continue
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+        i += 1
+    return i
+
+
+def _statement_prefix(text: str, index: int) -> str:
+    """从字符串字面量位置往前找到最近的 ; { } 语句边界，返回前面的代码前缀。"""
+    j = index - 1
+    while j >= 0 and text[j] not in ";{}":
+        j -= 1
+    return text[j + 1 : index]
+
+
+def _i18n_allow_status(raw_lines: list[str], idx: int) -> tuple[bool, bool]:
+    """返回 (是否允许, 标记是否缺理由)。标记写在同一行 / 上一行 / 下一行。"""
+    for i in (idx, idx - 1, idx + 1):
+        if 0 <= i < len(raw_lines):
+            m = I18N_ALLOW_RE.search(raw_lines[i])
+            if m:
+                reason = (m.group(1) or "").lstrip(":： \t").strip()
+                return (bool(reason), not bool(reason))
+    return (False, False)
+
+
+def collect_hardcoded_hits(
+    root: Path,
+) -> tuple[dict[str, dict[int, str]], dict[str, set[int]]]:
+    """扫 apps/*/lib：返回 ({相对路径: {行号: 片段}}, {相对路径: {缺理由的 i18n:allow 行}})。"""
+    hits: dict[str, dict[int, str]] = {}
+    missing_markers: dict[str, set[int]] = {}
+    apps = root / "apps"
+    if not apps.is_dir():
+        return hits, missing_markers
+    for app_dir in sorted(p for p in apps.iterdir() if p.is_dir()):
+        for dart in dart_files_under(app_dir / "lib"):
+            # app strings 定义文件本身就是翻译数据（约定放 lib/i18n/），不算硬编码。
+            if "i18n" in dart.relative_to(app_dir / "lib").parts[:-1]:
+                continue
+            rel = dart.relative_to(root).as_posix()
+            raw_text = dart.read_text(encoding="utf-8")
+            raw_lines = raw_text.splitlines()
+            file_hits: dict[int, str] = {}
+            for start, line_no, content in dart_string_literals(raw_text):
+                if not CJK_RE.search(content):
+                    continue
+                if DEV_TEXT_CALL_RE.search(_statement_prefix(raw_text, start)):
+                    continue
+                allowed, missing = _i18n_allow_status(raw_lines, line_no - 1)
+                if allowed:
+                    continue
+                if missing:
+                    missing_markers.setdefault(rel, set()).add(line_no)
+                snippet = " ".join(content.split())[:60]
+                file_hits.setdefault(line_no, snippet)
+            if file_hits:
+                hits[rel] = file_hits
+    return hits, missing_markers
+
+
+def load_i18n_whitelist(
+    root: Path, problems: list[str]
+) -> dict[str, tuple[set[str], int | None, str]]:
+    """读 `路径<TAB>规则id<TAB>理由[<TAB>max=N]` 白名单；缺理由 / 未知规则算违规。"""
+    path = root / I18N_WHITELIST_FILE
+    entries: dict[str, tuple[set[str], int | None, str]] = {}
+    if not path.is_file():
+        return entries
+    known_rules = {I18N_RULE_ID}
+    for line_no, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = raw.rstrip("\n").split("\t")
+        if (
+            len(parts) < 3
+            or not parts[0].strip()
+            or not parts[1].strip()
+            or not parts[2].strip()
+        ):
+            problems.append(
+                f"{I18N_WHITELIST_FILE}:{line_no} 白名单格式应为："
+                "路径<TAB>规则id<TAB>理由[<TAB>max=存量行数]（理由必填）"
+            )
+            continue
+        rel = parts[0].strip()
+        rules_raw = parts[1].strip()
+        reason = parts[2].strip()
+        rules = (
+            set(known_rules)
+            if rules_raw == "*"
+            else {r.strip() for r in rules_raw.split(",") if r.strip()}
+        )
+        unknown = sorted(rules - known_rules)
+        if unknown:
+            problems.append(
+                f"{I18N_WHITELIST_FILE}:{line_no} 未知规则 id：{', '.join(unknown)}"
+            )
+            continue
+        max_count: int | None = None
+        extra_bad = False
+        for extra in parts[3:]:
+            token = extra.strip()
+            if not token:
+                continue
+            m = re.fullmatch(r"max=(\d+)", token)
+            if m:
+                max_count = int(m.group(1))
+            else:
+                extra_bad = True
+        if extra_bad:
+            problems.append(
+                f"{I18N_WHITELIST_FILE}:{line_no} 第四列只支持 max=N（存量行数上限）"
+            )
+            continue
+        entries[rel] = (rules, max_count, reason)
+    return entries
+
+
+def check_app_hardcoded_strings(
+    root: Path, problems: list[str]
+) -> tuple[int, int, int]:
+    """规则 10：apps/*/lib 界面代码不得硬编码中文文案。
+
+    返回 (扫描文件数, 白名单命中文件数, 检测到的命中行数)。
+    白名单条目可带 `max=N` 冻结存量基线：当前命中行数超过 N 即失败（迁移后删行）。
+    """
+    apps = root / "apps"
+    if not apps.is_dir():
+        return 0, 0, 0
+    whitelist = load_i18n_whitelist(root, problems)
+    hits, missing_markers = collect_hardcoded_hits(root)
+    scanned = 0
+    whitelisted = 0
+    total = 0
+    for app_dir in sorted(p for p in apps.iterdir() if p.is_dir()):
+        for dart in dart_files_under(app_dir / "lib"):
+            scanned += 1
+            rel = dart.relative_to(root).as_posix()
+            file_hits = hits.get(rel, {})
+            total += len(file_hits)
+            allowed_rules, max_count, _reason = whitelist.get(rel, (set(), None, ""))
+            if allowed_rules:
+                whitelisted += 1
+            if I18N_RULE_ID not in allowed_rules:
+                for line_no in sorted(file_hits):
+                    if line_no in missing_markers.get(rel, set()):
+                        hint = "`// i18n:allow` 必须写明理由"
+                    else:
+                        hint = "界面文案改走 app strings（docs/I18N.md）"
+                    problems.append(
+                        f"{rel}:{line_no} [{I18N_RULE_ID}] 应用层硬编码中文文案："
+                        f"{file_hits[line_no]}（{hint}）"
+                    )
+                continue
+            if max_count is None:
+                continue
+            if len(file_hits) > max_count:
+                for line_no in sorted(file_hits):
+                    problems.append(
+                        f"{rel}:{line_no} [{I18N_RULE_ID}] 硬编码中文超过存量基线"
+                        f"（max={max_count}，当前 {len(file_hits)}）：{file_hits[line_no]}"
+                        "（新文案改走 app strings；迁移后删白名单行）"
+                    )
+    return scanned, whitelisted, total
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="底座与应用层的分工门禁")
     parser.add_argument(
@@ -880,11 +1153,24 @@ def main(argv: list[str] | None = None) -> int:
         default=str(DEFAULT_ROOT),
         help="仓库根目录（默认本脚本所在仓库；可指向下游只读检查）",
     )
+    parser.add_argument(
+        "--i18n-inventory",
+        action="store_true",
+        help="只输出 apps/*/lib 硬编码中文文案清单（路径<TAB>行数）后退出，用于生成迁移清单",
+    )
     args = parser.parse_args(argv)
     root = Path(args.root).resolve()
     if not root.is_dir():
         print(f"  ✗ 找不到仓库根目录：{root}")
         return 2
+    if args.i18n_inventory:
+        hits, _missing = collect_hardcoded_hits(root)
+        total = 0
+        for rel in sorted(hits):
+            print(f"{rel}\t{len(hits[rel])}")
+            total += len(hits[rel])
+        print(f"# total\t{total}")
+        return 0
 
     problems: list[str] = []
     app_files = check_app_imports(root, problems)
@@ -896,6 +1182,7 @@ def main(argv: list[str] | None = None) -> int:
     token_files = check_deleted_tokens(root, problems)
     icon_files = check_app_raw_icons(root, problems)
     raw_surface_files, raw_surface_args = check_app_raw_surfaces(root, problems)
+    i18n_files, i18n_whitelisted, i18n_hits = check_app_hardcoded_strings(root, problems)
 
     if problems:
         print(f"  分工门禁失败（{len(problems)} 处）：")
@@ -915,7 +1202,14 @@ def main(argv: list[str] | None = None) -> int:
         f"整页底色 {bg_args} 处均为既定 token（扫 {bg_files} 个文件）；"
         f"已删除 token 无复活（扫 {token_files} 个文件）；"
         f"应用层 {icon_files} 个 lib 文件无自画图标；"
-        f"表面颜色 {raw_surface_args} 处未直写 Color/Colors（扫 {raw_surface_files} 个文件）"
+        f"表面颜色 {raw_surface_args} 处未直写 Color/Colors（扫 {raw_surface_files} 个文件）；"
+        f"硬编码中文 {i18n_hits} 行已登记/无违规（扫 {i18n_files} 个 lib 文件"
+        + (
+            f"，白名单 {i18n_whitelisted} 个文件，见 {I18N_WHITELIST_FILE}"
+            if i18n_whitelisted
+            else ""
+        )
+        + "）"
     )
     return 0
 

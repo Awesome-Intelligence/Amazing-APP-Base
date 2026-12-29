@@ -3,6 +3,7 @@ import 'package:kit/kit.dart'
     show AppLanguage, AppSettings, AppearanceMode, ThemeStyle;
 import 'package:kit/kit_ui.dart'
     show
+        AppStringsScope,
         KitStrings,
         KitStringsScope,
         KitTheme,
@@ -14,6 +15,8 @@ import 'package:kit/kit_ui.dart'
         ios26ThemeTokens,
         kitThemeData,
         tokensFor;
+
+import '../i18n/demo_strings.dart';
 
 /// 应用外壳 —— app 层自己组装 MaterialApp + KitTheme。
 ///
@@ -96,7 +99,10 @@ class Ios26AppShell extends StatelessWidget {
         reduceTransparency: reduceTransparency || highContrast,
         child: KitStringsScope(
           strings: KitStrings.forLanguage(effectiveLanguage),
-          child: themeOptions.wrapMediaQuery(context, wrapped),
+          child: AppStringsScope(
+            strings: DemoStrings.forLanguage(effectiveLanguage),
+            child: themeOptions.wrapMediaQuery(context, wrapped),
+          ),
         ),
       ),
     );

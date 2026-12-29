@@ -1,0 +1,32 @@
+# 文案门禁（R10 hardcoded-zh）白名单 —— 存量硬编码登记台账（只减不增）。
+# 格式：仓库相对路径<TAB>规则id<TAB>理由[<TAB>max=存量命中行数]
+# max=N 冻结该文件当前存量行数：再新增硬编码中文即失败（新文案必须走 AppStrings / DemoStrings）；
+# 迁移完一个文件就删掉对应行。条目与 docs/I18N.md 的迁移清单、docs/LAYER-GUARD.md 豁免表保持一致。
+# 下游 fork 不要复制底座 demo 的条目（自己的存量按自己的清单登记）。
+apps/demo/lib/capture/capture_preview_dialog.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 3：捕获/待办），新增文案走 DemoStrings；迁完删本行	max=13
+apps/demo/lib/capture/todo_capture_parser.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 4：解析关键词/数据，非界面展示），新增文案走 DemoStrings；迁完删本行	max=40
+apps/demo/lib/demo_billing.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 4：假商店商品文案），新增文案走 DemoStrings；迁完删本行	max=19
+apps/demo/lib/dev/dev_tools_page.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 2：设置/开发者工具），新增文案走 DemoStrings；迁完删本行	max=63
+apps/demo/lib/gallery/gallery_feedback_section.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 1：组件目录），新增文案走 DemoStrings；迁完删本行	max=10
+apps/demo/lib/gallery/gallery_page.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 1：组件目录），新增文案走 DemoStrings；迁完删本行	max=132
+apps/demo/lib/home_shell.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 1：外围壳/底栏），新增文案走 DemoStrings；迁完删本行	max=7
+apps/demo/lib/main.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 1：app 标题），新增文案走 DemoStrings；迁完删本行	max=1
+apps/demo/lib/map/map_model.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 5：地图示例数据），新增文案走 DemoStrings；迁完删本行	max=6
+apps/demo/lib/map/map_page.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 5：地图页），新增文案走 DemoStrings；迁完删本行	max=9
+apps/demo/lib/membership/upgrade_flow.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 2：会员/升级流程），新增文案走 DemoStrings；迁完删本行	max=19
+apps/demo/lib/notifications/notification_page.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 2：通知），新增文案走 DemoStrings；迁完删本行	max=3
+apps/demo/lib/notifications/notification_permission_card.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 2：通知权限），新增文案走 DemoStrings；迁完删本行	max=12
+apps/demo/lib/onboarding/demo_onboarding.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 2：首次引导），新增文案走 DemoStrings；迁完删本行	max=26
+apps/demo/lib/platform/local_notification_gateway.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 4：平台通知示例渠道），新增文案走 DemoStrings；迁完删本行	max=8
+apps/demo/lib/platform/notification_service.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 4：通知服务文案），新增文案走 DemoStrings；迁完删本行	max=2
+apps/demo/lib/platform/push_service.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 4：推送服务文案），新增文案走 DemoStrings；迁完删本行	max=2
+apps/demo/lib/platform/reminder_service.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 4：提醒服务文案），新增文案走 DemoStrings；迁完删本行	max=11
+apps/demo/lib/reminder/reminder_page.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 2：提醒页），新增文案走 DemoStrings；迁完删本行	max=10
+apps/demo/lib/settings/demo_settings_page.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 1：设置页），新增文案走 DemoStrings；迁完删本行	max=21
+apps/demo/lib/showcase/rich_demo_page.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 1：示例页），新增文案走 DemoStrings；迁完删本行	max=25
+apps/demo/lib/showcase/showcase_page.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 1：示例页），新增文案走 DemoStrings；迁完删本行	max=42
+apps/demo/lib/templates/templates_page.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 1：页面模板示例），新增文案走 DemoStrings；迁完删本行	max=27
+apps/demo/lib/todo/todo_chat_page.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 3：待办/对话），新增文案走 DemoStrings；迁完删本行	max=23
+apps/demo/lib/todo/todo_panel.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 3：待办/对话），新增文案走 DemoStrings；迁完删本行	max=13
+apps/demo/lib/todo/todo_skill.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 3：待办 skill 提示词/工具描述），新增文案走 DemoStrings；迁完删本行	max=9
+apps/demo/lib/todo/todo_store.dart	hardcoded-zh	2026-12-29 demo 存量待迁移（批次 3：待办数据示例），新增文案走 DemoStrings；迁完删本行	max=12

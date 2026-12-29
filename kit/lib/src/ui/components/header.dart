@@ -87,14 +87,16 @@ class Header extends StatelessWidget {
           child: IconTheme(
             data: IconThemeData(color: IconTheme.of(context).color, size: null),
             child: CustomMultiChildLayout(
-              delegate: _HeaderLayoutDelegate(),
+              delegate: _HeaderLayoutDelegate(
+                textDirection: Directionality.of(context),
+              ),
               children: [
                 LayoutId(
                   id: _HeaderSlot.leading,
                   child: Padding(
                     padding: themedInsets(
                       context,
-                      const EdgeInsets.only(left: 4),
+                      const EdgeInsetsDirectional.only(start: 4),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -134,7 +136,7 @@ class Header extends StatelessWidget {
                   child: Padding(
                     padding: themedInsets(
                       context,
-                      const EdgeInsets.only(right: 4),
+                      const EdgeInsetsDirectional.only(end: 4),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -207,12 +209,14 @@ class Header extends StatelessWidget {
       child: SizedBox(
         height: 56,
         child: CustomMultiChildLayout(
-          delegate: _HeaderLayoutDelegate(),
+          delegate: _HeaderLayoutDelegate(
+            textDirection: Directionality.of(context),
+          ),
           children: [
             LayoutId(
               id: _HeaderSlot.leading,
               child: Padding(
-                padding: const EdgeInsets.only(left: 12),
+                padding: const EdgeInsetsDirectional.only(start: 12),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -252,7 +256,7 @@ class Header extends StatelessWidget {
             LayoutId(
               id: _HeaderSlot.trailing,
               child: Padding(
-                padding: const EdgeInsets.only(right: 12),
+                padding: const EdgeInsetsDirectional.only(end: 12),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -607,6 +611,11 @@ class _Ios26NavGlassBackdrop extends StatelessWidget {
 /// 这里改成一次布局：先量左右两组，标题在剩下的空当里居中，
 /// 空当不够就收字（ellipsis）。
 class _HeaderLayoutDelegate extends MultiChildLayoutDelegate {
+  _HeaderLayoutDelegate({required this.textDirection});
+
+  /// RTL 时 leading 在右、trailing 在左（图标本身由 Icon 的 matchTextDirection 镜像）。
+  final TextDirection textDirection;
+
   @override
   void performLayout(Size size) {
     final leading = layoutChild(
@@ -618,8 +627,11 @@ class _HeaderLayoutDelegate extends MultiChildLayoutDelegate {
       BoxConstraints.loose(size),
     );
 
-    final left = leading.width;
-    final right = size.width - trailing.width;
+    final rtl = textDirection == TextDirection.rtl;
+    final startWidth = leading.width;
+    final endWidth = trailing.width;
+    final left = rtl ? endWidth : startWidth;
+    final right = rtl ? size.width - startWidth : size.width - endWidth;
     final free = (right - left).clamp(0.0, size.width);
 
     final title = layoutChild(
@@ -638,7 +650,10 @@ class _HeaderLayoutDelegate extends MultiChildLayoutDelegate {
 
     positionChild(
       _HeaderSlot.leading,
-      Offset(0, (size.height - leading.height) / 2),
+      Offset(
+        rtl ? size.width - leading.width : 0,
+        (size.height - leading.height) / 2,
+      ),
     );
     positionChild(
       _HeaderSlot.title,
@@ -646,12 +661,16 @@ class _HeaderLayoutDelegate extends MultiChildLayoutDelegate {
     );
     positionChild(
       _HeaderSlot.trailing,
-      Offset(size.width - trailing.width, (size.height - trailing.height) / 2),
+      Offset(
+        rtl ? 0 : size.width - trailing.width,
+        (size.height - trailing.height) / 2,
+      ),
     );
   }
 
   @override
-  bool shouldRelayout(covariant _HeaderLayoutDelegate oldDelegate) => false;
+  bool shouldRelayout(covariant _HeaderLayoutDelegate oldDelegate) =>
+      textDirection != oldDelegate.textDirection;
 }
 
 /// 页头三个位置的 id。

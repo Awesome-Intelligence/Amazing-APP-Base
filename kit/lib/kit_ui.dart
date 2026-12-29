@@ -88,7 +88,8 @@
 /// 日期显示：`currentLanguageOf` / `formatYearMonth` / `formatShortDate` /
 /// `formatFullDate` / `formatRelativeTime`
 ///
-/// 文案：`KitStrings` / `KitStringsScope`
+/// 文案：`KitStrings` / `KitStringsScope`（底座通用文案）；
+/// 应用自有文案：`AppStrings` / `AppStringsScope`（泛型注入，`AppStringsScope.of<T>()`）
 library kit_ui;
 
 // 会员 UI 的入参类型（`PlanOption` / `PlanFeature` 等）来自 membership 包。
@@ -117,6 +118,7 @@ export 'src/theme/theme_tokens.dart';
 export 'src/theme/typography_tokens.dart';
 
 // 文案
+export 'src/i18n/app_strings.dart';
 export 'src/i18n/kit_strings.dart';
 export 'src/i18n/kit_strings_extra.dart';
 export 'src/i18n/kit_strings_ai.dart';

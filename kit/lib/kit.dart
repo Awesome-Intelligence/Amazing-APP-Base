@@ -26,7 +26,9 @@
 /// - 首次引导：`OnboardingState` / `OnboardingStore` / `MemoryOnboardingStore` /
 ///   `StorageBackedOnboardingStore`
 /// - 跨端契约：`ActionContract` / `runActionSamples`
-/// - 日期格式化：`KitDateFormat`（纯 Dart，不依赖 intl）
+/// - 日期 / 数字 / 货币 / 相对时间 / 复数：`KitDateFormat` / `KitNumberFormat` /
+///   `KitCurrency` / `KitCurrencyFormat` / `KitRelativeTime` / `KitPluralRules` /
+///   `KitPluralCategory`（纯 Dart，不依赖 intl）
 /// - 安全数值 / 文本：`SafeNumber` / `MarkdownPlainText` / `LocalizedSort` / `KitLog` /
 ///   `KitLogBuffer` / `LogEntry`
 /// - 通知：`AppNotification` / `NotificationStore`
@@ -79,6 +81,10 @@ export 'src/brief/today_brief.dart';
 export 'src/capture/capture_intent.dart';
 
 export 'src/format/kit_date_format.dart';
+export 'src/format/kit_number_format.dart';
+export 'src/format/kit_currency_format.dart';
+export 'src/format/kit_relative_time.dart';
+export 'src/format/kit_plural.dart';
 export 'src/format/safe_number.dart';
 export 'src/format/markdown_plain_text.dart';
 export 'src/format/localized_sort.dart';
