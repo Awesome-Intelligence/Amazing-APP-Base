@@ -71,6 +71,9 @@
 ///   `showBrandLogo: false` 退回文字字标）
 /// - 今日摘要：`TodayBriefCard`（所有入口共用 `todayBriefText` 这一句）
 /// - 写操作结果：`showUndoableResult`（文案与模型看到的是同一句）
+/// - 标注/复习：`AnnotationNumberBadge`（圆底数字徽章）/ `AnnotationBadgeChip` /
+///   `AnnotationReviewList` / `AnnotationReviewItem` / `AnnotationJumpTarget` /
+///   `BatchQuestionBar`
 /// - agent：`ChatMessage` / `ChatMessageList` / `ChatStepsFold` / `ChatStepRow` /
 ///   `ToolApprovalCard`
 /// - 会员：`MembershipPaywall` / `QuotaPaywall` / `QuotaReason` / `UpgradeSheet`
@@ -180,6 +183,11 @@ export 'src/ui/agent/chat_message.dart';
 export 'src/ui/agent/chat_message_list.dart';
 export 'src/ui/agent/chat_message_mapper.dart';
 export 'src/ui/agent/tool_approval_card.dart';
+
+// 富文本 / 标注组件（配套 package:kit 的 RichDocument / TextAnnotation / BatchQuestionContract）
+export 'src/ui/rich/number_badge.dart';
+export 'src/ui/rich/annotation_review_list.dart';
+export 'src/ui/rich/batch_question_bar.dart';
 
 // 日期显示
 export 'src/ui/format/date_display.dart';

@@ -13,6 +13,13 @@
 /// - 旧库迁移：`LegacyDataMigration` / `MigrationMarker`（一次性导出、留标记、旧库不删）
 /// - 文档导入契约：`DocumentFile` / `DocumentParseResult` / `DocumentImportException` /
 ///   `DocumentPicker` / `DocumentParser`（只有接口，实现归下游）
+/// - 富文本文档与标注：`RichDocument` / `RichDocumentBlock` / `RichBlockParser` /
+///   `RichContentBlock` / `RichBlockType` / `RichInlineStyle` / `RichInlineStyleRange` /
+///   `TextAnnotation` / `AnnotationAnswer` / `AnnotationRange` / `AnnotationState` /
+///   `AnnotationAnchor`（范围锚定级联）/ `AnnotationMigration`（旧块模型迁移）/
+///   `circledNumber`
+/// - 多标注批问契约：`BatchQuestionContract`（候选筛选 / 请求组装 / 容错解析）、
+///   `BatchParseResult`
 /// - 字段取值：`Fields` extension
 /// - 内存实现：`MemoryEntityStore` / `MemoryStorageBackend`
 /// - 设置：`AppSettings` / `SettingsStore` / `AppLanguage` / `ThemeStyle` / `AppearanceMode`
@@ -47,6 +54,11 @@ export 'src/storage/legacy_migration.dart';
 
 // 文件选择 / 文档导入契约（只有接口与错误类型，不引具体解析依赖）。
 export 'src/import/document_import.dart';
+
+// 连续富文本文档 + 标注锚定 + 多标注批问契约（纯 Dart，跨端可用）。
+export 'src/rich/rich_document.dart';
+export 'src/rich/rich_annotation.dart';
+export 'src/rich/batch_question.dart';
 
 export 'src/settings/app_language.dart';
 export 'src/settings/theme_enums.dart';

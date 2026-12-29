@@ -412,4 +412,60 @@ extension KitStringsAiExtra on KitStrings {
             : '已取消导入',
     };
   }
+
+  /// 标注：复习/置顶列表标题。
+  String get annotationReviewTitle {
+    if (identical(this, KitStrings.traditionalChinese)) return '標註列表';
+    if (identical(this, KitStrings.english)) return 'Annotations';
+    if (identical(this, KitStrings.japanese)) return '注釈一覧';
+    return '标注列表';
+  }
+
+  /// 标注：问题前缀标签。
+  String get annotationQuestionPrefix {
+    if (identical(this, KitStrings.traditionalChinese)) return '問題';
+    if (identical(this, KitStrings.english)) return 'Question';
+    if (identical(this, KitStrings.japanese)) return '質問';
+    return '问题';
+  }
+
+  /// 标注：回答前缀标签。
+  String get annotationAnswerPrefix {
+    if (identical(this, KitStrings.traditionalChinese)) return '回答';
+    if (identical(this, KitStrings.english)) return 'Answer';
+    if (identical(this, KitStrings.japanese)) return '回答';
+    return '回答';
+  }
+
+  /// 标注：纯高亮（无问题）。
+  String get annotationHighlightOnly {
+    if (identical(this, KitStrings.traditionalChinese)) return '純標註（沒有問題）';
+    if (identical(this, KitStrings.english)) return 'Highlight only';
+    if (identical(this, KitStrings.japanese)) return 'ハイライトのみ';
+    return '纯高亮（没有问题）';
+  }
+
+  /// 标注：还没有批问回答。
+  String get annotationNoAnswerYet {
+    if (identical(this, KitStrings.traditionalChinese)) return '還沒有回答';
+    if (identical(this, KitStrings.english)) return 'No answer yet';
+    if (identical(this, KitStrings.japanese)) return 'まだ回答はありません';
+    return '还没有回答';
+  }
+
+  /// 标注：可跳回原文提示。
+  String get annotationJumpHint {
+    if (identical(this, KitStrings.traditionalChinese)) return '點擊跳回原文';
+    if (identical(this, KitStrings.english)) return 'Tap to jump to source';
+    if (identical(this, KitStrings.japanese)) return 'タップして原文へ';
+    return '点击跳回原文';
+  }
+
+  /// 标注：失配无法定位提示。
+  String get annotationOrphanHint {
+    if (identical(this, KitStrings.traditionalChinese)) return '原文已變更，無法定位';
+    if (identical(this, KitStrings.english)) return 'Source changed; cannot locate';
+    if (identical(this, KitStrings.japanese)) return '原文が変わり位置を特定できません';
+    return '原文已变化，无法定位';
+  }
 }
