@@ -468,4 +468,28 @@ extension KitStringsAiExtra on KitStrings {
     if (identical(this, KitStrings.japanese)) return '原文が変わり位置を特定できません';
     return '原文已变化，无法定位';
   }
+
+  /// 标注：选区菜单里的「标注提问」动作。
+  String get annotationAskAction {
+    if (identical(this, KitStrings.traditionalChinese)) return '標註提問';
+    if (identical(this, KitStrings.english)) return 'Ask about selection';
+    if (identical(this, KitStrings.japanese)) return '選択範囲について質問';
+    return '标注提问';
+  }
+
+  /// 标注：选区菜单里的「高亮」动作。
+  String get annotationHighlightAction {
+    if (identical(this, KitStrings.traditionalChinese)) return '高亮';
+    if (identical(this, KitStrings.english)) return 'Highlight';
+    if (identical(this, KitStrings.japanese)) return 'ハイライト';
+    return '高亮';
+  }
+
+  /// 标注：重新划选动作。
+  String get annotationReselect {
+    if (identical(this, KitStrings.traditionalChinese)) return '重新劃選';
+    if (identical(this, KitStrings.english)) return 'Select again';
+    if (identical(this, KitStrings.japanese)) return '選択し直す';
+    return '重新划选';
+  }
 }

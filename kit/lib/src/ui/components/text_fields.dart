@@ -292,12 +292,29 @@ class ComposerField extends StatefulWidget {
     this.onSubmit,
     this.focusNode,
     this.controller,
+    this.inlineSend = true,
+    this.enabled = true,
+    this.showMic = true,
+    this.semanticLabel,
   });
 
   final String value;
   final ValueChanged<String> onValueChange;
   final String placeholder;
   final VoidCallback onMicTap;
+
+  /// 是否在输入条内部把语音键换成发送键；false 时内部始终保留语音入口，
+  /// 发送由外部圆形按钮（如 `ChatComposerBar`）承担。
+  final bool inlineSend;
+
+  /// false 时输入框禁用（忙碌 / 只读）。
+  final bool enabled;
+
+  /// 是否显示内置语音键（没有语音能力时可关掉）。
+  final bool showMic;
+
+  /// 读屏描述（可选）。
+  final String? semanticLabel;
 
   /// 语音键的无障碍描述（必需，纯图标按钮没有文字标签）。
   final String micContentDescription;
@@ -365,6 +382,7 @@ class _ComposerFieldState extends State<ComposerField> {
                   child: TextField(
                     controller: _controller,
                     focusNode: widget.focusNode,
+                    enabled: widget.enabled,
                     onChanged: widget.onValueChange,
                     minLines: 1,
                     maxLines: 4,
@@ -395,7 +413,10 @@ class _ComposerFieldState extends State<ComposerField> {
                 ValueListenableBuilder<TextEditingValue>(
                   valueListenable: _controller,
                   builder: (context, value, _) {
-                    final canSend = hasSubmit && value.text.trim().isNotEmpty;
+                    final canSend =
+                        widget.inlineSend &&
+                        hasSubmit &&
+                        value.text.trim().isNotEmpty;
                     if (canSend) {
                       return Semantics(
                         button: true,
@@ -435,8 +456,11 @@ class _ComposerFieldState extends State<ComposerField> {
                         ),
                       );
                     }
+                    if (!widget.showMic) {
+                      return const SizedBox(width: 8);
+                    }
                     return IconButton(
-                      onPressed: widget.onMicTap,
+                      onPressed: widget.enabled ? widget.onMicTap : null,
                       tooltip: widget.micContentDescription,
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints.tightFor(
@@ -476,6 +500,7 @@ class _ComposerFieldState extends State<ComposerField> {
               child: TextField(
                 controller: _controller,
                 focusNode: widget.focusNode,
+                enabled: widget.enabled,
                 onChanged: widget.onValueChange,
                 minLines: 1,
                 maxLines: 4,
@@ -500,17 +525,18 @@ class _ComposerFieldState extends State<ComposerField> {
               ),
             ),
           ),
-          SizedBox(
-            width: 48,
-            height: 48,
-            child: IconButton(
-              onPressed: widget.onMicTap,
-              tooltip: widget.micContentDescription,
-              iconSize: 22,
-              color: scheme.primary,
-              icon: Icon(themedIcon(context, Icons.mic_none)),
+          if (widget.showMic)
+            SizedBox(
+              width: 48,
+              height: 48,
+              child: IconButton(
+                onPressed: widget.enabled ? widget.onMicTap : null,
+                tooltip: widget.micContentDescription,
+                iconSize: 22,
+                color: scheme.primary,
+                icon: Icon(themedIcon(context, Icons.mic_none)),
+              ),
             ),
-          ),
         ],
       ),
     );

@@ -37,7 +37,9 @@
 /// - 日历：`AppCalendar` / `CalendarDay` / `CalendarViewMode`
 /// - 占位：`SkeletonTextLine` / `SkeletonRect` / `SkeletonCircle` /
 ///   `SkeletonListItem` / `SkeletonCard` / `SkeletonGridItem` + 4 个预设骨架屏
-/// - 空态两级：`EmptyState` / `EmptyStates`（整页原生控件式，无大图标）与 `EmptyHintRow`（分组一行次级提示）
+/// - 空态三级：`EmptyStateView`（图标圆底 + 标题 + 副标题 + 行动，整页引导）/
+///   `EmptyState` / `EmptyStates`（整页原生控件式，无大图标）与 `EmptyHintRow`（分组一行次级提示）
+/// - 聊天输入：`ChatComposerBar`（玻璃胶囊 + 发送状态按钮 + 语音入口 + 忙碌指示）
 /// - 反馈：`AppNotice` / `NoticeSeverity` / `showAppNotice` / `LoadingIndicator` /
 ///   `LoadingOverlay` / `CenteredLoading`
 /// - 进度：`LinearProgressBar` / `CircularProgressIndicatorWithText` / `StatusMark`
@@ -71,7 +73,8 @@
 ///   `showBrandLogo: false` 退回文字字标）
 /// - 今日摘要：`TodayBriefCard`（所有入口共用 `todayBriefText` 这一句）
 /// - 写操作结果：`showUndoableResult`（文案与模型看到的是同一句）
-/// - 标注/复习：`AnnotationNumberBadge`（圆底数字徽章）/ `AnnotationBadgeChip` /
+/// - 标注/复习：`AnnotatableRichText`（连续富文本 + 圆角荧光高亮 + 徽章 + 就近展开）/
+///   `AnnotationExpansionPanel` / `AnnotationNumberBadge`（圆底数字徽章）/ `AnnotationBadgeChip` /
 ///   `AnnotationReviewList` / `AnnotationReviewItem` / `AnnotationJumpTarget` /
 ///   `BatchQuestionBar`
 /// - agent：`ChatMessage` / `ChatMessageList` / `ChatStepsFold` / `ChatStepRow` /
@@ -148,6 +151,8 @@ export 'src/ui/components/dialogs.dart';
 export 'src/ui/components/dialog_shell.dart';
 export 'src/ui/components/dropdowns.dart';
 export 'src/ui/components/empty_state.dart';
+export 'src/ui/components/empty_state_view.dart';
+export 'src/ui/components/chat_composer_bar.dart';
 export 'src/ui/components/field_row.dart';
 export 'src/ui/components/feedback.dart';
 export 'src/ui/components/action_toast.dart';
@@ -186,6 +191,8 @@ export 'src/ui/agent/tool_approval_card.dart';
 
 // 富文本 / 标注组件（配套 package:kit 的 RichDocument / TextAnnotation / BatchQuestionContract）
 export 'src/ui/rich/number_badge.dart';
+export 'src/ui/rich/annotation_expansion_panel.dart';
+export 'src/ui/rich/annotatable_rich_text.dart';
 export 'src/ui/rich/annotation_review_list.dart';
 export 'src/ui/rich/batch_question_bar.dart';
 

@@ -38,6 +38,7 @@ import 'route_transition.dart';
 import 'settings/demo_settings_page.dart';
 import 'settings/theme_options_page.dart';
 import 'showcase/blank_page.dart';
+import 'showcase/rich_demo_page.dart';
 import 'showcase/showcase_page.dart';
 import 'templates/templates_page.dart';
 import 'todo/todo_chat_page.dart';
@@ -197,6 +198,13 @@ GoRouter createDemoRouter(
             onOpenSettings: () => openSettings(context),
             unreadCount: store.unread,
           ),
+        ),
+      ),
+      GoRoute(
+        path: '/rich-demo',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => RichDemoPage(
+          initialShowEmpty: state.uri.queryParameters['empty'] == '1',
         ),
       ),
       GoRoute(

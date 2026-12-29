@@ -28,6 +28,12 @@ class _CatalogPageState extends State<CatalogPage> {
       route: '/gallery',
     ),
     _CatalogEntry(
+      title: 'AI 标注',
+      subtitle: '连续富文本、荧光高亮、圆底徽章、批问列表、输入栏与空状态',
+      icon: Icons.auto_awesome_outlined,
+      route: '/rich-demo',
+    ),
+    _CatalogEntry(
       title: '页面模板',
       subtitle: '列表屏与表单屏：搜索、筛选、空态、网格与日历怎么换',
       icon: Icons.dashboard_customize_outlined,
