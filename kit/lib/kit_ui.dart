@@ -26,7 +26,8 @@
 ///   `glassTintLevelOf` / `LiquidGlassTintLevel`（iOS 27 透明度滑块：超透明 ↔ 完全着色）
 /// - 动效：`motionDuration` / `motionDisabled`（合并系统减动效）/ `motionAllowsTransform` /
 ///   `motionCurve`（iOS 26 用弹簧近似曲线）
-/// - 图标：`themedIcon`（iOS 26 换打包的官方 SF Symbols，Swiss / E-Ink 挑 sharp / outlined 变体）
+/// - 图标：`themedIcon`（iOS 26 换打包的官方 SF Symbols，Swiss / E-Ink 挑 sharp / outlined 变体）；
+//   `KitSymbols` / `KitIcon` / `KitIconSize`（统一 SF 线条风格与尺寸档的语义图标集）
 /// - 质感（可选组件）：`VibrancyBackdrop`（毛玻璃）/ `PaperTexture`（电子纸网点）
 /// - 3 套预设：`swissThemeTokens` / `eInkThemeTokens` / `ios26ThemeTokens`
 ///
@@ -45,6 +46,8 @@
 ///   （iOS 26 为 Liquid Glass 浮动主按钮，其它主题回退 M3 FAB）
 /// - 列表行：`AppSettingsRow` / `AppSettingsIcon` / `AppIconTile` / `ToggleRow` / `FieldRow` / `FieldGroup`（字段行范式）
 /// - 卡片：`AppCard` / `SmallCard` / `CardTitle` / `StatsCard` / `StatItem`
+///   表面层级：`SurfacePanel` / `SurfaceLayer` / `GroupedSection`（禁止卡中套卡）/ 
+///   `HairlineSeparator` / `QuoteIndent` / `GlassFloatingBar`
 /// - iOS 26 液态玻璃：`LiquidGlass`（含 `LiquidGlassVariant.regular/clear` 与无障碍回退）/
 ///   `LiquidGlassBackdrop` / `ScrollEdgeEffect`（玻璃只用于功能浮层）
 /// - 菜单：`SimpleMenuButton` / `SimpleMenuItem` / `ActionMenuRow` / `SelectDropdown`
@@ -93,7 +96,10 @@ export 'src/theme/color_schemes.dart';
 export 'src/theme/extended_colors.dart';
 export 'src/theme/ios26_colors.dart';
 export 'src/theme/ios26_palette.dart';
+export 'src/theme/ios26_surfaces.dart';
+export 'src/theme/ios26_typography.dart';
 export 'src/theme/kit_icons.dart';
+export 'src/theme/kit_symbols.dart';
 export 'src/theme/sf_symbol_icons.dart';
 export 'src/theme/kit_shapes.dart';
 export 'src/theme/kit_spacing.dart';
@@ -159,6 +165,7 @@ export 'src/ui/components/settings_rows.dart';
 export 'src/ui/components/skeleton.dart';
 export 'src/ui/components/startup_error_screen.dart';
 export 'src/ui/components/stats.dart';
+export 'src/ui/components/surfaces.dart';
 export 'src/ui/components/status_mark.dart';
 export 'src/ui/components/tag_text.dart';
 export 'src/ui/components/text_fields.dart';

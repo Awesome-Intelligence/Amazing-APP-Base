@@ -237,7 +237,9 @@ class ThemeOptions {
       tagColors: base.tagColors,
       highContrast: base.highContrast,
       boldText: base.boldText,
+      typography: base.typography,
       ios26Chrome: base.ios26Chrome,
+      ios26Surfaces: base.ios26Surfaces,
     );
   }
 

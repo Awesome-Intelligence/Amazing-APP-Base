@@ -160,6 +160,21 @@ def build_mapping(valid: set[str]) -> tuple[dict[str, tuple[str, bool]], set[str
     put(["lock"], "lock.fill")
     put(["brightness_6_outlined", "brightness_6"], "circle.lefthalf.filled")
 
+    # 富文本 / 标注 / 对话场景：统一 SF 线条风格（与既有图标同一 Medium 比例、同一线宽）。
+    put_all(["attach_file"], "paperclip")
+    put_all(["bookmarks"], "bookmark")
+    put_all(["bookmark_border"], "bookmark")
+    put(["bookmark"], "bookmark.fill")
+    put_all(["lightbulb_outline", "lightbulb"], "lightbulb")
+    put_all(["touch_app_outlined", "touch_app"], "hand.tap")
+    put_all(["description_outlined", "description"], "doc.text")
+    put_all(["list_alt_outlined", "list_alt"], "list.bullet.rectangle")
+    put_all(["edit_note"], "square.and.pencil")
+    put_all(["notes_outlined", "notes"], "note.text")
+    put_all(["article_outlined", "article"], "doc.plaintext")
+    put_all(["push_pin_outlined", "push_pin"], "pin")
+    put_all(["question_answer"], "bubble.left.and.bubble.right")
+
     used_sf = {sf for sf, _ in m.values()}
     return m, used_sf
 

@@ -8,6 +8,8 @@ import 'color_schemes.dart';
 import 'extended_colors.dart';
 import 'ios26_colors.dart';
 import 'ios26_palette.dart';
+import 'ios26_surfaces.dart';
+import 'ios26_typography.dart' show KitTypography;
 import 'kit_shapes.dart';
 import 'kit_spacing.dart';
 import 'palettes.dart';
@@ -36,10 +38,19 @@ class ThemeTokens {
     this.tagColors = const <String, Color>{},
     this.highContrast = false,
     this.boldText = false,
+    this.typography = KitTypography.m3,
     Ios26Chrome? ios26Chrome,
+    Ios26Surfaces? ios26Surfaces,
   }) : ios26Chrome =
            ios26Chrome ??
            Ios26Chrome.resolve(
+             palette: IosPalette.system,
+             isDark: isDark,
+             highContrast: highContrast,
+           ),
+       ios26Surfaces =
+           ios26Surfaces ??
+           Ios26Surfaces.resolve(
              palette: IosPalette.system,
              isDark: isDark,
              highContrast: highContrast,
@@ -91,6 +102,13 @@ class ThemeTokens {
   /// iOS 26 专属镀铬色（设置砖/开关/角标/状态/壁纸等），由 token 组装处按
   /// `ThemeOptions.iosPalette` 解析；组件只读字段、不判断色板。
   final Ios26Chrome ios26Chrome;
+
+  /// iOS 26 表面层级（分组底 / 分组卡 / 分隔线 / 高亮 / 浮层玻璃）token，
+  /// 与 [ios26Chrome] 一样由 token 组装处按色板 + 明暗 + 对比度解析。
+  final Ios26Surfaces ios26Surfaces;
+
+  /// 段落与块间距 token（行高在 [textTheme] 里，段距/标题间距/列表项间距在这里）。
+  final KitTypography typography;
 
   /// 取标签色；没有该键就回落到 neutral。
   Color tagColor(String name) {
@@ -299,7 +317,13 @@ ThemeTokens ios26ThemeTokens(
     ),
     highContrast: highContrast,
     boldText: boldText,
+    typography: KitTypography.ios26,
     ios26Chrome: Ios26Chrome.resolve(
+      palette: iosPalette,
+      isDark: isDark,
+      highContrast: highContrast,
+    ),
+    ios26Surfaces: Ios26Surfaces.resolve(
       palette: iosPalette,
       isDark: isDark,
       highContrast: highContrast,

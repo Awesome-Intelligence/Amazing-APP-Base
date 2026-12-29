@@ -135,7 +135,7 @@ class CardTitle extends StatelessWidget {
 Color _containerColor(BuildContext context, ThemeTokens tokens) {
   if (tokens.themeStyle == ThemeStyle.ios26) {
     // iOS 26 内容层用普通材质：分组列表白卡（深色系为 #1C1C1E），不套玻璃。
-    return tokens.colorScheme.surface;
+    return tokens.ios26Surfaces.cardBackground;
   }
   return tokens.themeStyle == ThemeStyle.swiss
       ? tokens.extras.background
