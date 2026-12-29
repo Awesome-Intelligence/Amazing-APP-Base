@@ -35,7 +35,7 @@ class _CatalogPageState extends State<CatalogPage> {
     ),
     _CatalogEntry(
       title: '地图',
-      subtitle: '腾讯位置服务官方插件：底图、点位覆盖物、相机控制与隐私合规',
+      subtitle: 'flutter_map + OpenStreetMap：底图、点位、相机控制与卫星图切换（免 Key）',
       icon: Icons.map_outlined,
       route: '/map',
     ),

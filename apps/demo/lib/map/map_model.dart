@@ -1,10 +1,10 @@
 /// 地图示例的数据模型 —— 纯 Dart，不依赖任何平台插件。
 ///
-/// 腾讯位置服务使用 GCJ-02（火星坐标），与 GPS 原始 WGS-84 存在偏移；
-/// 业务传入的经纬度必须已经转换到 GCJ-02，不能直接把 GPS 坐标打点上去。
+/// 底图用 OpenStreetMap，坐标是 WGS-84；如果业务数据来自国内地图
+/// （GCJ-02），需要先做坐标转换再打点。
 library;
 
-/// 一个地图点位（GCJ-02）。
+/// 一个地图点位（WGS-84）。
 class MapPoint {
   const MapPoint({
     required this.id,
@@ -21,7 +21,7 @@ class MapPoint {
   final String? snippet;
 }
 
-/// 与原生地图控制器解耦的相机操作，页面只认这个接口。
+/// 与地图实现解耦的相机操作，页面只认这个接口。
 abstract class MapCameraController {
   Future<void> zoomIn();
 
@@ -30,7 +30,7 @@ abstract class MapCameraController {
   Future<void> focusOn(MapPoint point);
 }
 
-/// 示例默认中心：北京天安门（GCJ-02）。
+/// 示例默认中心：北京天安门（WGS-84）。
 const MapPoint kMapDefaultCenter = MapPoint(
   id: 'tiananmen',
   latitude: 39.9087,
@@ -39,7 +39,7 @@ const MapPoint kMapDefaultCenter = MapPoint(
   snippet: '北京市东城区',
 );
 
-/// 示例点位（GCJ-02，公开地标）。
+/// 示例点位（WGS-84，公开地标）。
 const List<MapPoint> kDemoMapPoints = [
   kMapDefaultCenter,
   MapPoint(

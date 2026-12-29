@@ -1,28 +1,33 @@
 import 'dart:async';
 
+import 'package:flutter_map/flutter_map.dart';
 import 'package:kit/kit_ui.dart' show KitTheme;
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'map_model.dart';
-import 'tencent_map_adapter.dart';
-import 'tencent_map_config.dart';
 
-/// 腾讯地图集成示例页。
+const _osmTileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const _esriImageryTileUrl =
+    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+
+/// 地图集成示例页。
 ///
-/// 三段降级保证任何平台 / 任何配置下都不会白屏：
-/// 不支持的平台 → Key 未注入 → 隐私同意 → 原生地图。
-/// 隐私同意前不调用任何 SDK 初始化，符合国内上架合规要求。
+/// 纯 Flutter 底图（flutter_map + OpenStreetMap 瓦片），无需 Key 与原生 SDK，
+/// Android / iOS / Web / 桌面都能渲染；进入页面前先征求联网加载瓦片的同意。
 class MapPage extends StatefulWidget {
   const MapPage({
     super.key,
-    this.config = const TencentMapConfig(),
     this.points = kDemoMapPoints,
     this.initialCenter = kMapDefaultCenter,
+    this.tileProvider,
   });
 
-  final TencentMapConfig config;
   final List<MapPoint> points;
   final MapPoint initialCenter;
+
+  /// 测试里注入内存瓦片，避免 widget test 真的去拉网络图片。
+  final TileProvider? tileProvider;
 
   @override
   State<MapPage> createState() => _MapPageState();
@@ -30,88 +35,90 @@ class MapPage extends StatefulWidget {
 
 class _MapPageState extends State<MapPage> {
   bool _privacyAgreed = false;
-  bool _initializing = false;
-  String? _initError;
   bool _satellite = false;
   String? _selectedId;
-  MapCameraController? _controller;
+  final MapController _mapController = MapController();
+  MapCameraController? _camera;
 
-  Future<void> _agreeAndInitialize() async {
-    setState(() {
-      _initializing = true;
-      _initError = null;
-    });
-    try {
-      await initializeTencentMapSdk(privacyAgreed: true);
-      if (!mounted) return;
-      setState(() {
-        _privacyAgreed = true;
-        _initializing = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _initError = '$e';
-        _initializing = false;
-      });
-    }
+  @override
+  void dispose() {
+    _mapController.dispose();
+    super.dispose();
+  }
+
+  void _agree() {
+    setState(() => _privacyAgreed = true);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('地图')),
-      body: _buildBody(),
+      body: _privacyAgreed ? _buildMap() : _buildConsent(),
     );
   }
 
-  Widget _buildBody() {
-    if (!TencentMapConfig.isNativePlatform) {
-      return const _InfoCard(
-        title: '当前平台暂不支持地图',
-        body: '腾讯地图官方 Flutter 插件仅实装 Android / iOS。\n'
-            '请在移动设备运行，以查看底图、覆盖物与相机交互。',
-      );
-    }
-    if (!widget.config.hasKey) {
-      return const _InfoCard(
-        title: '尚未配置腾讯位置服务 Key',
-        body: '1. 前往 https://lbs.qq.com/ 创建应用，获取 Android / iOS Key 并绑定包名。\n'
-            '2. 运行时注入 Key（不要写进仓库）：\n'
-            '   flutter run -d android '
-            '--dart-define=TENCENT_MAP_ANDROID_KEY=你的_android_key '
-            '--dart-define=TENCENT_MAP_IOS_KEY=你的_ios_key',
-      );
-    }
-    if (_initError != null) {
-      return _InfoCard(
-        title: '地图初始化失败',
-        body: _initError!,
-        action: '重试',
-        onAction: _agreeAndInitialize,
-      );
-    }
-    if (!_privacyAgreed) {
-      return _InfoCard(
-        title: '使用地图前需要你的同意',
-        body: '地图 SDK 联网加载底图瓦片，用于展示位置与地图能力。\n'
-            '按国内隐私合规要求，需先同意隐私政策才会初始化地图 SDK。',
-        action: _initializing ? '初始化中…' : '同意并加载地图',
-        onAction: _initializing ? null : _agreeAndInitialize,
-      );
-    }
+  Widget _buildConsent() {
+    return _InfoCard(
+      title: '使用地图前需要你的同意',
+      body: '地图底图来自 OpenStreetMap / Esri 的在线瓦片服务，加载地图会向'
+          '瓦片服务器发送请求（包含网络地址与可视区域）。\n同意后才会开始加载。',
+      action: '同意并加载地图',
+      onAction: _agree,
+    );
+  }
 
+  Widget _buildMap() {
+    final colorScheme = Theme.of(context).colorScheme;
     return Stack(
       children: [
         Positioned.fill(
-          child: NativeTencentMapView(
-            config: widget.config,
-            points: widget.points,
-            initialCenter: widget.initialCenter,
-            satellite: _satellite,
-            onControllerReady: (controller) => _controller = controller,
-            onPointTap: (point) =>
-                setState(() => _selectedId = point.id),
+          child: FlutterMap(
+            mapController: _mapController,
+            options: MapOptions(
+              initialCenter: _latLng(widget.initialCenter),
+              initialZoom: 13,
+              minZoom: 3,
+              maxZoom: 19,
+              onMapReady: () => _camera =
+                  _FlutterMapCameraController(_mapController),
+              onTap: (_, _) => setState(() => _selectedId = null),
+            ),
+            children: [
+              TileLayer(
+                urlTemplate: _satellite ? _esriImageryTileUrl : _osmTileUrl,
+                userAgentPackageName: 'com.androidkit.demo',
+                tileProvider: widget.tileProvider,
+              ),
+              MarkerLayer(
+                markers: [
+                  for (final p in widget.points)
+                    Marker(
+                      point: _latLng(p),
+                      width: 40,
+                      height: 40,
+                      child: GestureDetector(
+                        onTap: () => setState(() => _selectedId = p.id),
+                        child: Icon(
+                          Icons.location_on,
+                          size: 40,
+                          color: _selectedId == p.id
+                              ? colorScheme.primary
+                              : colorScheme.error,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              SimpleAttributionLayer(
+                alignment: Alignment.topLeft,
+                builder: (context) => Text(
+                  _satellite
+                      ? '© Esri World Imagery'
+                      : '© OpenStreetMap contributors',
+                ),
+              ),
+            ],
           ),
         ),
         Positioned(
@@ -122,14 +129,14 @@ class _MapPageState extends State<MapPage> {
               FloatingActionButton.small(
                 heroTag: 'map_zoom_in',
                 tooltip: '放大',
-                onPressed: () => unawaited(_controller?.zoomIn()),
+                onPressed: () => unawaited(_camera?.zoomIn()),
                 child: const Icon(Icons.add),
               ),
               const SizedBox(height: 8),
               FloatingActionButton.small(
                 heroTag: 'map_zoom_out',
                 tooltip: '缩小',
-                onPressed: () => unawaited(_controller?.zoomOut()),
+                onPressed: () => unawaited(_camera?.zoomOut()),
                 child: const Icon(Icons.remove),
               ),
               const SizedBox(height: 8),
@@ -137,7 +144,7 @@ class _MapPageState extends State<MapPage> {
                 heroTag: 'map_recenter',
                 tooltip: '回到默认位置',
                 onPressed: () =>
-                    unawaited(_controller?.focusOn(widget.initialCenter)),
+                    unawaited(_camera?.focusOn(widget.initialCenter)),
                 child: const Icon(Icons.my_location_outlined),
               ),
               const SizedBox(height: 8),
@@ -169,7 +176,7 @@ class _MapPageState extends State<MapPage> {
                   selected: _selectedId == point.id,
                   onSelected: (_) {
                     setState(() => _selectedId = point.id);
-                    unawaited(_controller?.focusOn(point));
+                    unawaited(_camera?.focusOn(point));
                   },
                 );
               },
@@ -178,6 +185,33 @@ class _MapPageState extends State<MapPage> {
         ),
       ],
     );
+  }
+}
+
+LatLng _latLng(MapPoint point) => LatLng(point.latitude, point.longitude);
+
+class _FlutterMapCameraController implements MapCameraController {
+  _FlutterMapCameraController(this._controller);
+
+  final MapController _controller;
+
+  LatLng get _center => _controller.camera.center;
+
+  double get _zoom => _controller.camera.zoom;
+
+  @override
+  Future<void> zoomIn() async {
+    _controller.move(_center, (_zoom + 1).clamp(0, 19));
+  }
+
+  @override
+  Future<void> zoomOut() async {
+    _controller.move(_center, (_zoom - 1).clamp(0, 19));
+  }
+
+  @override
+  Future<void> focusOn(MapPoint point) async {
+    _controller.move(_latLng(point), 15);
   }
 }
 
