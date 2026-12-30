@@ -211,6 +211,7 @@ class SelectDialog extends StatefulWidget {
     required this.selectedIndex,
     required this.onSelect,
     required this.onDismiss,
+    this.immediate = false,
   });
 
   final String title;
@@ -218,6 +219,10 @@ class SelectDialog extends StatefulWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelect;
   final VoidCallback onDismiss;
+
+  /// 点选即生效并关闭（HIG 菜单/单选列表口径），不显示确认键；
+  /// 低风险选择（服务商/模型/语言）用它，高风险变更保留先选后确认。
+  final bool immediate;
 
   @override
   State<SelectDialog> createState() => _SelectDialogState();
@@ -228,6 +233,7 @@ class SelectDialog extends StatefulWidget {
     required String title,
     required List<String> options,
     required int selectedIndex,
+    bool immediate = false,
   }) {
     return showDialog<int>(
       context: context,
@@ -235,6 +241,7 @@ class SelectDialog extends StatefulWidget {
         title: title,
         options: options,
         selectedIndex: selectedIndex,
+        immediate: immediate,
         onSelect: (i) => Navigator.of(dialogContext).pop(i),
         onDismiss: () => Navigator.of(dialogContext).pop(),
       ),
@@ -289,7 +296,9 @@ class _SelectDialogState extends State<SelectDialog> {
                           Semantics(
                             selected: _pending == i,
                             child: InkWell(
-                              onTap: () => setState(() => _pending = i),
+                              onTap: () => widget.immediate
+                                  ? widget.onSelect(i)
+                                  : setState(() => _pending = i),
                               highlightColor: ios26PressHighlightColor(context),
                               splashColor: Colors.transparent,
                               child: ConstrainedBox(
@@ -331,12 +340,21 @@ class _SelectDialogState extends State<SelectDialog> {
                 ),
               ),
             ),
-            Ios26AlertButtonBar(
-              cancelText: strings.cancel,
-              confirmText: strings.confirm,
-              onCancel: widget.onDismiss,
-              onConfirm: () => widget.onSelect(_pending),
-            ),
+            if (widget.immediate)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                child: SmallSecondaryButton(
+                  text: strings.cancel,
+                  onPressed: widget.onDismiss,
+                ),
+              )
+            else
+              Ios26AlertButtonBar(
+                cancelText: strings.cancel,
+                confirmText: strings.confirm,
+                onCancel: widget.onDismiss,
+                onConfirm: () => widget.onSelect(_pending),
+              ),
           ],
         ),
       );
@@ -360,14 +378,23 @@ class _SelectDialogState extends State<SelectDialog> {
           // Flutter 3.32+ 起 Radio 的 groupValue/onChanged 已弃用，改由 RadioGroup 统一管。
           RadioGroup<int>(
             groupValue: _pending,
-            onChanged: (v) => setState(() => _pending = v ?? _pending),
+            onChanged: (v) {
+              if (v == null) return;
+              if (widget.immediate) {
+                widget.onSelect(v);
+              } else {
+                setState(() => _pending = v);
+              }
+            },
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 for (var i = 0; i < widget.options.length; i++)
                   // 整行都能点，不用非得戳那个小圆点。
                   InkWell(
-                    onTap: () => setState(() => _pending = i),
+                    onTap: () => widget.immediate
+                                  ? widget.onSelect(i)
+                                  : setState(() => _pending = i),
                     borderRadius: tokens.shapes.small,
                     child: Padding(
                       padding: themedInsets(
@@ -400,7 +427,8 @@ class _SelectDialogState extends State<SelectDialog> {
                 onPressed: widget.onDismiss,
               ),
               SizedBox(width: themedSpace(context, 8)),
-              SmallSecondaryButton(
+              if (!widget.immediate)
+                SmallSecondaryButton(
                 text: strings.confirm,
                 // 只调 onSelect：关闭弹窗是它的责任。
                 // 早先这里还跟着调了一次 onDismiss，而 `show()` 的两个回调
