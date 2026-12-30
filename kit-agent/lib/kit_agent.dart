@@ -8,6 +8,7 @@ export 'src/tool_output.dart';
 export 'src/tool_approval.dart';
 export 'src/skill_tool.dart';
 export 'src/model_provider.dart';
+export 'src/provider_catalog.dart';
 export 'src/skill_definition.dart';
 export 'src/agent_runtime.dart';
 export 'src/agent_history.dart';
