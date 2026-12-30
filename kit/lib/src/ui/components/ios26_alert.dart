@@ -61,6 +61,11 @@ class Ios26AlertButtonBar extends StatelessWidget {
                 confirmText,
                 style: labelStyle?.copyWith(
                   color: destructive ? red : tokens.colorScheme.onPrimary,
+                  // HIG：默认按钮加粗；destructive 不作默认，不加粗。
+                  fontWeight: accessibleFontWeight(
+                    context,
+                    destructive ? FontWeight.w500 : FontWeight.w600,
+                  ),
                 ),
               ),
             ),

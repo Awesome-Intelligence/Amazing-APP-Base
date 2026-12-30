@@ -19,6 +19,7 @@ class SimpleMenuItem {
     this.isDivider = false,
     this.destructive = false,
     this.enabled = true,
+    this.selected = false,
     this.subItems = const <SimpleMenuItem>[],
   });
 
@@ -42,6 +43,9 @@ class SimpleMenuItem {
 
   /// HIG Menus：下拉菜单中不可用项要显示（变暗）而不是隐藏；上下文菜单例外。
   final bool enabled;
+
+  /// 当前选中状态（HIG Menus 勾选标记）；无图标时勾选占左侧，有图标时放尾部。
+  final bool selected;
   final List<SimpleMenuItem> subItems;
 
   bool get hasSubMenu => subItems.isNotEmpty;
@@ -181,20 +185,25 @@ class _MenuRow extends StatelessWidget {
             : tokens.colorScheme.onSurface);
     final itemIcon = item.icon;
     // HIG「Menus」：下拉菜单中符号放在标题左侧；尾部只放显式 trailingIcon 或子菜单箭头。
+    final check = Icon(
+      themedIcon(context, Icons.check),
+      size: 18,
+      color: tokens.colorScheme.primary,
+    );
     final leading = itemIcon == null
-        ? null
+        ? (item.selected ? check : null)
         : Icon(
             themedIcon(context, itemIcon),
             size: 20,
             color: fg,
           );
-    final trailing = item.trailingIcon == null
-        ? null
-        : Icon(
+    final trailing = item.trailingIcon != null
+        ? Icon(
             themedIcon(context, item.trailingIcon!),
             size: ios26 ? 18 : 20,
             color: fg,
-          );
+          )
+        : (item.selected && itemIcon != null ? check : null);
     final text = Text(
       item.title,
       style: (ios26 ? tokens.textTheme.bodyLarge : tokens.textTheme.bodyMedium)
