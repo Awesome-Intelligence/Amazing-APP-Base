@@ -66,12 +66,12 @@ class ConfirmDialog extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // iOS 原生 alert 标题旁不放大图标，只留标题与说明文字（HIG Anatomy）。
+                  // HIG Alerts：标题与正文居中（长正文由调用方控制长度）。
                   Text(
                     title,
-                    textAlign: TextAlign.left,
+                    textAlign: TextAlign.center,
                     style: tokens.textTheme.titleMedium?.copyWith(
                       fontSize: 17,
                       fontWeight: accessibleFontWeight(context, FontWeight.w600),
@@ -83,7 +83,7 @@ class ConfirmDialog extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(
                       message,
-                      textAlign: TextAlign.left,
+                      textAlign: TextAlign.center,
                       style: tokens.textTheme.bodyMedium?.copyWith(
                         fontSize: 14,
                         height: 19 / 14,
