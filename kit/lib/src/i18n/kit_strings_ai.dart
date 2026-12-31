@@ -485,6 +485,14 @@ extension KitStringsAiExtra on KitStrings {
     return '高亮';
   }
 
+  /// 选区菜单：复制动作（系统选字菜单的通用项）。
+  String get selectionMenuCopyAction {
+    if (identical(this, KitStrings.traditionalChinese)) return '複製';
+    if (identical(this, KitStrings.english)) return 'Copy';
+    if (identical(this, KitStrings.japanese)) return 'コピー';
+    return '复制';
+  }
+
   /// 标注：重新划选动作。
   String get annotationReselect {
     if (identical(this, KitStrings.traditionalChinese)) return '重新劃選';

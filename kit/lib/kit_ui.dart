@@ -79,6 +79,7 @@
 /// - 今日摘要：`TodayBriefCard`（所有入口共用 `todayBriefText` 这一句）
 /// - 写操作结果：`showUndoableResult`（文案与模型看到的是同一句）
 /// - 标注/复习：`AnnotatableRichText`（连续富文本 + 圆角荧光高亮 + 徽章 + 就近展开）/
+///   `KitSelectionMenu` / `KitSelectionMenuItem`（系统选字后的小横排玻璃菜单：标注提问/高亮/复制）/
 ///   `AnnotationExpansionPanel` / `AnnotationNumberBadge`（圆底数字徽章）/ `AnnotationBadgeChip` /
 ///   `AnnotationReviewList` / `AnnotationReviewItem` / `AnnotationJumpTarget` /
 ///   `BatchQuestionBar`
@@ -211,6 +212,7 @@ export 'src/ui/agent/tool_approval_card.dart';
 export 'src/ui/rich/number_badge.dart';
 export 'src/ui/rich/annotation_expansion_panel.dart';
 export 'src/ui/rich/annotatable_rich_text.dart';
+export 'src/ui/rich/kit_selection_menu.dart';
 export 'src/ui/rich/annotation_review_list.dart';
 export 'src/ui/rich/batch_question_bar.dart';
 

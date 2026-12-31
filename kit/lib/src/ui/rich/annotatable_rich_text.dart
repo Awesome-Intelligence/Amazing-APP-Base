@@ -18,6 +18,7 @@ import '../../settings/theme_enums.dart' show ThemeStyle;
 import '../../i18n/kit_strings_ai.dart';
 import '../../theme/kit_theme.dart';
 import 'annotation_expansion_panel.dart';
+import 'kit_selection_menu.dart';
 import 'number_badge.dart';
 
 /// 一段可自由划线选词的连续富文本（整段一个 `SelectableText.rich`）：
@@ -186,41 +187,42 @@ class AnnotatableRichTextState extends State<AnnotatableRichText> {
     EditableTextState state,
     KitStrings strings,
   ) {
-    final items = List<ContextMenuButtonItem>.from(
-      state.contextMenuButtonItems,
-    );
     final range = _normalize(state.textEditingValue.selection);
-    if (range != null) {
-      if (widget.onAskRequested != null) {
-        items.add(
-          ContextMenuButtonItem(
-            label: strings.annotationAskAction,
-            onPressed: () {
-              _selectionDebounce?.cancel();
-              state.hideToolbar();
-              widget.onAskRequested!(range);
-            },
-          ),
-        );
-      }
-      if (widget.onHighlightRequested != null) {
-        items.add(
-          ContextMenuButtonItem(
-            label: strings.annotationHighlightAction,
-            onPressed: () {
-              _selectionDebounce?.cancel();
-              state.hideToolbar();
-              widget.onHighlightRequested!(range);
-              _resetSelection();
-            },
-          ),
-        );
-      }
-    }
-    return AdaptiveTextSelectionToolbar.buttonItems(
-      anchors: state.contextMenuAnchors,
-      buttonItems: items,
-    );
+    final items = <KitSelectionMenuItem>[
+      if (range != null && widget.onAskRequested != null)
+        KitSelectionMenuItem(
+          key: const ValueKey('selection-menu-ask'),
+          label: strings.annotationAskAction,
+          onPressed: () {
+            _selectionDebounce?.cancel();
+            state.hideToolbar();
+            widget.onAskRequested!(range);
+          },
+        ),
+      if (range != null && widget.onHighlightRequested != null)
+        KitSelectionMenuItem(
+          key: const ValueKey('selection-menu-highlight'),
+          label: strings.annotationHighlightAction,
+          onPressed: () {
+            _selectionDebounce?.cancel();
+            state.hideToolbar();
+            widget.onHighlightRequested!(range);
+            _resetSelection();
+          },
+        ),
+      if (range != null)
+        KitSelectionMenuItem(
+          key: const ValueKey('selection-menu-copy'),
+          label: strings.selectionMenuCopyAction,
+          onPressed: () {
+            state.copySelection(SelectionChangedCause.toolbar);
+            state.hideToolbar();
+            _resetSelection();
+          },
+        ),
+    ];
+    if (items.isEmpty) return const SizedBox.shrink();
+    return KitSelectionMenu(anchors: state.contextMenuAnchors, items: items);
   }
 
   TextStyle _baseStyle(

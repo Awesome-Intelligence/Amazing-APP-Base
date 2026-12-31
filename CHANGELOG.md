@@ -6,6 +6,13 @@
 ## [未发布]
 
 ### 变更
+- **新增通用选区横排菜单 `KitSelectionMenu`（2026-12-31）**：系统选字后的小横排
+  胶囊玻璃菜单组件（`kit/lib/src/ui/rich/kit_selection_menu.dart`），`LiquidGlass`
+  regular 材质、44pt 触控高度、17pt 字号、项间发丝分隔线；用 Flutter
+  `TextSelectionToolbar` 锚点定位（选区上方优先，空间不足自动翻到下方）；
+  `KitSelectionMenuItem` 由调用方传文案与回调（禁用项变灰且不可点）。底座
+  `AnnotatableRichText` 的系统选区菜单改用该组件（标注提问 / 高亮 / 复制），
+  新增通用文案 `selectionMenuCopyAction`（四语言）。
 - **demo 首个 TestFlight 构建准备（2026-12-31）**：`apps/demo` 版本定为 `1.0.0+1`
   （`pubspec.yaml` + `demoAppVersion` 同步，新增版本台账 `apps/demo/RELEASE_LEDGER.md`）；
   iOS bundle id 与 Android applicationId/namespace 统一为
