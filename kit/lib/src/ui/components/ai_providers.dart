@@ -54,13 +54,11 @@ class _AiSelectableRow extends StatelessWidget {
     required this.subtitle,
     required this.selected,
     required this.onTap,
-    this.trailingText,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
-  final String? trailingText;
   final bool selected;
   final VoidCallback onTap;
 
@@ -72,9 +70,7 @@ class _AiSelectableRow extends StatelessWidget {
       container: true,
       button: true,
       selected: selected,
-      label: trailingText == null
-          ? '$title, $subtitle'
-          : '$title, $subtitle, $trailingText',
+      label: '$title, $subtitle',
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
@@ -130,20 +126,6 @@ class _AiSelectableRow extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (trailingText != null) ...[
-                  SizedBox(width: themedSpace(context, 8)),
-                  Text(
-                    trailingText!,
-                    style:
-                        (ios26
-                                ? tokens.textTheme.bodySmall
-                                : tokens.textTheme.bodyMedium)
-                            ?.copyWith(
-                              color: tokens.colorScheme.onSurfaceVariant,
-                            ),
-                    maxLines: 1,
-                  ),
-                ],
                 if (selected) ...[
                   SizedBox(width: themedSpace(context, 8)),
                   Icon(
