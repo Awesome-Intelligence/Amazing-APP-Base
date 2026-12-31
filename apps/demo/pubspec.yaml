@@ -1,6 +1,6 @@
 name: demo
 description: 待办助手示例 app（Flutter 版），演示 skill + agent + 流式 + 审批闸门 + membership 额度。
-version: 0.1.0
+version: 1.0.0+1
 publish_to: none
 
 environment:

@@ -166,7 +166,7 @@ void main() {
 
     expect(find.byType(UpdateRequiredPage), findsOneWidget);
     expect(find.text('需要更新'), findsOneWidget);
-    expect(find.text('当前 1.2.0 → 最新 2.0.0'), findsOneWidget);
+    expect(find.text('当前 1.0.0 → 最新 2.0.0'), findsOneWidget);
     expect(find.text('稍后'), findsNothing);
     expect(find.text('跳过此版本'), findsNothing);
   });
@@ -222,7 +222,7 @@ void main() {
     expect(find.byType(UpdateRequiredPage), findsNothing);
     expect(find.byType(UpdateBanner), findsOneWidget);
 
-    // 注入门槛 1.3.0 > 当前 1.2.0：强制全屏
+    // 注入门槛 1.3.0 > 当前 1.0.0：强制全屏
     await pumpGate(
       tester,
       checker: await checkerFor(manifest),
@@ -242,7 +242,7 @@ void main() {
     await pumpGate(
       tester,
       checker: checker,
-      minSupportedVersion: '1.1.0',
+      minSupportedVersion: '0.9.0',
     );
 
     expect(find.byType(UpdateRequiredPage), findsNothing);

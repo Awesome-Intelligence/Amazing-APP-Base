@@ -51,7 +51,7 @@ class UpdateGate extends StatefulWidget {
     this.minSupportedVersion,
   });
 
-  /// 当前版本号（`1.2.0`）。真实项目从 package_info_plus / 构建注入读。
+  /// 当前版本号（`1.0.0`）。真实项目从 package_info_plus / 构建注入读。
   final String currentVersion;
 
   final Widget child;

@@ -8,7 +8,7 @@ import '../platform/app_storage.dart';
 import '../todo/todo_store.dart';
 
 /// demo 的备份 appId —— 导入时拒绝别的 app 的备份文件。
-const String demoBackupAppId = 'com.androidkit.demo';
+const String demoBackupAppId = 'com.awesomeintelligence.basekit';
 
 /// demo 的备份服务：把已落盘的数据域注册成 codec，底座只负责信封与校验。
 ///

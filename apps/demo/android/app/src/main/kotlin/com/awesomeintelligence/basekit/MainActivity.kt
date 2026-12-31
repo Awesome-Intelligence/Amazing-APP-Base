@@ -1,4 +1,4 @@
-package com.androidkit.demo
+package com.awesomeintelligence.basekit
 
 import android.app.Activity
 import android.content.Intent

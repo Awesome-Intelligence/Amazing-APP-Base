@@ -5,6 +5,18 @@
 
 ## [未发布]
 
+### 变更
+- **demo 首个 TestFlight 构建准备（2026-12-31）**：`apps/demo` 版本定为 `1.0.0+1`
+  （`pubspec.yaml` + `demoAppVersion` 同步，新增版本台账 `apps/demo/RELEASE_LEDGER.md`）；
+  iOS bundle id 与 Android applicationId/namespace 统一为
+  `com.awesomeintelligence.basekit`（含 MainActivity 包路径、计费包名、备份 appId、
+  地图 UA、通知 appUserModelId），系统显示名改为 Amazing-APP-Base；
+  新增 `ios/Runner/PrivacyInfo.xcprivacy` 并接入 Runner target（自有代码不追踪、
+  不收集、未用 Required Reason API，如实为空）；
+  `Info.plist` 声明 `ITSAppUsesNonExemptEncryption=false`（只用系统 HTTPS）；
+  公司 logo 图标生成脚本 `apps/demo/tool/generate_app_icons.py`
+  （iOS 15 个尺寸 + Android 5 个密度，无 alpha）。
+
 ### 新增（向后兼容）
 - **统一应用外壳入口 `KitShell` + Trace 形态侧边栏（2026-12-29）**：
   - **统一入口**（`kit/lib/src/ui/shell/kit_shell.dart`）：`KitShell(settings, themeOptions, appStrings, navigation: KitShellNavigation(...))` 一次声明主题层 + 导航层，底座内部组装 `KitAppShell` + `KitAdaptiveShell`；侧边栏默认可见可开（窄屏 `narrowSidebarMode` 默认 `KitNarrowSidebarMode.push`，关闭需显式声明 `none`）；路由 app 传 `routerConfig` 并在分支里挂 `KitShellRoute`（只绑分支索引，导航配置仍在入口一处声明）。旧两层入口 `KitAppShell` / `KitAdaptiveShell` 保留兼容。

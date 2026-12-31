@@ -8,7 +8,7 @@ plugins {
 }
 
 android {
-    namespace = "com.androidkit.demo"
+    namespace = "com.awesomeintelligence.basekit"
     // flutter_local_notifications 23 要 compileSdk 37（插件自己就是这么编的，
     // 低了 AAR 元数据会拦）。Flutter 默认给的是 36，这里显式抬上去。
     compileSdk = 37
@@ -23,7 +23,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.androidkit.demo"
+        applicationId = "com.awesomeintelligence.basekit"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

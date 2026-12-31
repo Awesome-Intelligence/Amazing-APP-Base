@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  demo 自有代码的隐私清单（2026-12-31 按实际使用填写）：
+  - 不做跨 app/网站追踪，不声明追踪域名；
+  - 自有代码不收集数据：待办/设置/聊天记录只存本机，备份由用户自选位置导出；
+    更新检查、地图瓦片、AI 网关请求只在用户使用对应功能时发出，
+    不把个人数据发给第三方做分析/广告。插件（Firebase 等）各自带隐私清单，
+    启用真 Firebase 配置时按其清单在 ASC 隐私问卷里如实申报；
+  - 自有原生代码（AppDelegate）只读时区标识与「降低透明度」开关、
+    走系统文档选择器/分享面板，未用 UserDefaults、文件时间戳、系统启动时间、
+    磁盘空间、活跃键盘等 Required Reason API，故 AccessedAPI 为空。
+    新增这类 API 时必须同步补理由代码。
+-->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array/>
+</dict>
+</plist>

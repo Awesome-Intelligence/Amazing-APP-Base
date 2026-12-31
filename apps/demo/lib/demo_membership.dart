@@ -91,4 +91,4 @@ StorePlatform get demoStorePlatform =>
 
 /// Android 应用包名（与 `apps/demo/android/app/build.gradle.kts` 的
 /// `applicationId` 对齐）—— Google Play 管理订阅页 URL 要用。
-const String demoAndroidPackageName = 'com.androidkit.demo';
+const String demoAndroidPackageName = 'com.awesomeintelligence.basekit';
