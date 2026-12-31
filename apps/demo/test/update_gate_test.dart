@@ -242,7 +242,7 @@ void main() {
     await pumpGate(
       tester,
       checker: checker,
-      minSupportedVersion: '1.1.0',
+      minSupportedVersion: '0.9.0',
     );
 
     expect(find.byType(UpdateRequiredPage), findsNothing);
