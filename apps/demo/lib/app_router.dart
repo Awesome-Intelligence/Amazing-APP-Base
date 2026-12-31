@@ -36,6 +36,7 @@ import 'platform/share_service.dart';
 import 'platform/update_gate.dart';
 import 'reminder/reminder_page.dart';
 import 'route_transition.dart';
+import 'settings/ai_providers_page.dart';
 import 'settings/demo_settings_page.dart';
 import 'settings/theme_options_page.dart';
 import 'showcase/blank_page.dart';
@@ -252,6 +253,19 @@ GoRouter createDemoRouter(
               }
               await notifications.updateSchedule();
             },
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/settings/ai-providers',
+        parentNavigatorKey: _rootNavigatorKey,
+        pageBuilder: (context, state) => CustomTransitionPage<void>(
+          transitionDuration: motionDuration(context, M3Motion.medium2),
+          reverseTransitionDuration: motionDuration(context, M3Motion.medium2),
+          transitionsBuilder: buildRouteTransition,
+          child: AiProvidersPage(
+            controller: store.aiProviders,
+            onBackClick: () => context.pop(),
           ),
         ),
       ),

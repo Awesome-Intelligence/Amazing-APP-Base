@@ -22,6 +22,7 @@ class DemoStore extends ChangeNotifier {
     mship.MembershipManager? membershipManager,
     AiConsentController? aiConsent,
     LocalAiDemoController? localAiController,
+    AiProviderSettingsController? aiProviderController,
   }) : _settings = initialSettings,
        _themeOptions = initialThemeOptions,
        onboarding = onboarding ?? MemoryOnboardingStore(),
@@ -42,6 +43,7 @@ class DemoStore extends ChangeNotifier {
     aiAvailability = AiAvailabilityController(consent: this.aiConsent);
     localAi =
         localAiController ?? LocalAiDemoController(consent: this.aiConsent);
+    aiProviders = aiProviderController ?? AiProviderSettingsController();
   }
 
   /// 没注入同意门（测试 / 纯内存）时用内存后端接底座控制器。
@@ -94,6 +96,9 @@ class DemoStore extends ChangeNotifier {
   /// 本地 AI 演示控制器（假本地模型 + 假云端；默认关闭、默认仅云端）。
   late final LocalAiDemoController localAi;
 
+  /// 云端模型供应商设置（多凭据、模型目录、自定义端点、连接测试）。
+  late final AiProviderSettingsController aiProviders;
+
   List<AppNotification> _items = const [];
   int _unread = 0;
 
@@ -135,6 +140,7 @@ class DemoStore extends ChangeNotifier {
   @override
   void dispose() {
     localAi.dispose();
+    aiProviders.dispose();
     aiAvailability.dispose();
     membership.dispose();
     aiConsent.dispose();

@@ -99,6 +99,7 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
     store.addListener(_onChanged);
     store.aiConsent.addListener(_onChanged);
     store.localAi.addListener(_onChanged);
+    store.aiProviders.addListener(_onChanged);
     _membershipSub = store.membership.membership.listen((_) => _onChanged());
   }
 
@@ -107,6 +108,7 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
     store.removeListener(_onChanged);
     store.aiConsent.removeListener(_onChanged);
     store.localAi.removeListener(_onChanged);
+    store.aiProviders.removeListener(_onChanged);
     unawaited(_membershipSub.cancel());
     super.dispose();
   }
@@ -312,6 +314,15 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
     if (index != null) store.localAi.setPolicy(policies[index]);
   }
 
+  String _aiProviderSummary(ui.KitStrings strings) {
+    final controller = store.aiProviders;
+    final model =
+        controller.effectiveModelPreset?.displayName ??
+        controller.effectiveModelId;
+    final provider = strings.aiProviderLabel(controller.preset);
+    return model.isEmpty ? provider : '$provider · $model';
+  }
+
   @override
   Widget build(BuildContext context) {
     final canExport = store.membership.has('export');
@@ -335,56 +346,11 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
               onCheckedChange: (enabled) =>
                   store.aiConsent.setUserDisabled(!enabled),
             ),
-          ],
-        ),
-        const ui.SettingsSectionHeader(title: '数据'),
-        ui.SettingsCard(
-          children: [
             ui.AppSettingsRow(
-              icon: Icons.ios_share_outlined,
-              title: '导出备份',
-              value: canExport ? null : '高级版及以上解锁',
-              onClick: _export,
-            ),
-            ui.AppSettingsRow(
-              icon: Icons.file_open_outlined,
-              title: '导入备份',
-              onClick: _import,
-            ),
-          ],
-        ),
-        const ui.SettingsSectionHeader(title: '帮助'),
-        ui.SettingsCard(
-          children: [
-            ui.AppSettingsRow(
-              icon: Icons.tour_outlined,
-              title: '重新查看引导',
-              onClick: _replayOnboarding,
-            ),
-            ui.AppSettingsRow(
-              icon: Icons.alarm_outlined,
-              title: '每日提醒',
-              onClick: () => context.push('/settings/reminders'),
-            ),
-            ui.AppSettingsRow(
-              icon: Icons.share_outlined,
-              title: strings.shareAppTitle,
-              onClick: _shareApp,
-            ),
-            ui.AppSettingsRow(
-              icon: Icons.star_outline,
-              title: strings.rateAppTitle,
-              onClick: _openStoreReview,
-            ),
-          ],
-        ),
-        ui.SettingsSectionHeader(title: strings.themeOptionsSection),
-        ui.SettingsCard(
-          children: [
-            ui.AppSettingsRow(
-              icon: Icons.tune_outlined,
-              title: strings.themeOptionsSection,
-              onClick: () => context.push('/settings/theme-options'),
+              icon: Icons.cloud_outlined,
+              title: strings.aiProvidersSection,
+              value: _aiProviderSummary(strings),
+              onClick: () => context.push('/settings/ai-providers'),
             ),
           ],
         ),
@@ -455,6 +421,57 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
                 title: demoStrings.localAiDeleteModelRow,
                 onClick: () => unawaited(store.localAi.deleteModel()),
               ),
+          ],
+        ),
+        const ui.SettingsSectionHeader(title: '数据'),
+        ui.SettingsCard(
+          children: [
+            ui.AppSettingsRow(
+              icon: Icons.ios_share_outlined,
+              title: '导出备份',
+              value: canExport ? null : '高级版及以上解锁',
+              onClick: _export,
+            ),
+            ui.AppSettingsRow(
+              icon: Icons.file_open_outlined,
+              title: '导入备份',
+              onClick: _import,
+            ),
+          ],
+        ),
+        const ui.SettingsSectionHeader(title: '帮助'),
+        ui.SettingsCard(
+          children: [
+            ui.AppSettingsRow(
+              icon: Icons.tour_outlined,
+              title: '重新查看引导',
+              onClick: _replayOnboarding,
+            ),
+            ui.AppSettingsRow(
+              icon: Icons.alarm_outlined,
+              title: '每日提醒',
+              onClick: () => context.push('/settings/reminders'),
+            ),
+            ui.AppSettingsRow(
+              icon: Icons.share_outlined,
+              title: strings.shareAppTitle,
+              onClick: _shareApp,
+            ),
+            ui.AppSettingsRow(
+              icon: Icons.star_outline,
+              title: strings.rateAppTitle,
+              onClick: _openStoreReview,
+            ),
+          ],
+        ),
+        ui.SettingsSectionHeader(title: strings.themeOptionsSection),
+        ui.SettingsCard(
+          children: [
+            ui.AppSettingsRow(
+              icon: Icons.tune_outlined,
+              title: strings.themeOptionsSection,
+              onClick: () => context.push('/settings/theme-options'),
+            ),
           ],
         ),
         if (devToolsVisible(isDebug: widget.isDebugBuild)) ...[

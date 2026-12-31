@@ -18,7 +18,8 @@ import 'package:kit/kit.dart'
         ReminderSchedule,
         StorageBackend;
 import 'package:kit/kit_ui.dart' show ThemeOptions;
-import 'package:kit_agent/kit_agent.dart' show AgentRuntime, AiConsentController;
+import 'package:kit_agent/kit_agent.dart'
+    show AgentRuntime, AiConsentController, AiProviderSettingsController;
 import 'package:kit_membership/membership.dart' show BillingProvider;
 import 'package:material_ui/material_ui.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -33,6 +34,7 @@ Future<DemoStore> pumpDemoApp(
   StorageBackend? chatStorage,
   DemoStore? store,
   AiConsentController? aiConsent,
+  AiProviderSettingsController? aiProviderController,
   AgentRuntime? agentRuntime,
   BillingProvider? billing,
   AppStorage? storage,
@@ -61,6 +63,7 @@ Future<DemoStore> pumpDemoApp(
         initialThemeOptions: themeOptions ?? const ThemeOptions(),
         onboarding: onboarding,
         aiConsent: aiConsent,
+        aiProviderController: aiProviderController,
       );
   await tester.pumpWidget(
     DemoApp(

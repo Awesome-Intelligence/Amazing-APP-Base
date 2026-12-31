@@ -64,6 +64,10 @@ Future<void> _pumpSettings(
   required AppStorage storage,
   required BackupFileGateway files,
 }) async {
+  // 设置页把本地 AI / 模型供应商分组放在 AI 分组之后，卡片变多；
+  // 加高测试视口让「导出备份」等下行保持懒加载可见，不改断言口径。
+  await tester.binding.setSurfaceSize(const Size(430, 2000));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
   await StorageBackedOnboardingStore(storage.onboarding)
       .complete(demoAppVersion);
   // 固定中文：设置页通用文案来自 KitStrings，跟测试环境 locale 走会变英文。

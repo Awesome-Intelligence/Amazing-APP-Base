@@ -62,6 +62,9 @@ abstract class DemoStrings extends AppStrings {
   String get localAiFakeFailureMessage;
   String get localAiFakePartialReply;
 
+  /// 模型供应商演示页提示（说明连接测试真实请求、key 仅内存）。
+  String get aiProviderDemoHint;
+
   /// 当前作用域的 demo 文案。
   static DemoStrings of(BuildContext context) =>
       AppStringsScope.of<DemoStrings>(context);
@@ -165,6 +168,9 @@ class _ZhDemoStrings extends DemoStrings {
   String get localAiFakeFailureMessage => '（演示）本地假模型失败';
   @override
   String get localAiFakePartialReply => '（演示）本地假模型说到一半';
+  @override
+  String get aiProviderDemoHint =>
+      '演示：连接测试会把假 Key 真实发到所选端点（失败态是真实返回）；API Key 只存内存，真实应用请注入 Keychain / Keystore 实现';
 }
 
 /// 繁中：继承简中，只覆盖用词不同处。
@@ -253,6 +259,9 @@ class _ZhHantDemoStrings extends _ZhDemoStrings {
   String get localAiFakeFailureMessage => '（演示）本機假模型失敗';
   @override
   String get localAiFakePartialReply => '（演示）本機假模型說到一半';
+  @override
+  String get aiProviderDemoHint =>
+      '演示：連線測試會把假 Key 真實送到所選端點（失敗態是真實回應）；API Key 只存記憶體，真實應用請注入 Keychain / Keystore 實作';
 }
 
 class _EnDemoStrings extends DemoStrings {
@@ -350,6 +359,9 @@ class _EnDemoStrings extends DemoStrings {
   @override
   String get localAiFakePartialReply =>
       '(demo) fake local model stopped midway';
+  @override
+  String get aiProviderDemoHint =>
+      'Demo: connection tests send the fake key to the selected endpoint for real (failures are real responses). API keys stay in memory; real apps should inject a Keychain/Keystore SecureKeyStore.';
 }
 
 class _JaDemoStrings extends DemoStrings {
@@ -441,4 +453,7 @@ class _JaDemoStrings extends DemoStrings {
   String get localAiFakeFailureMessage => '（デモ）仮ローカルモデルが失敗';
   @override
   String get localAiFakePartialReply => '（デモ）仮ローカルモデルが途中で停止';
+  @override
+  String get aiProviderDemoHint =>
+      'デモ：接続テストは偽のキーを選択したエンドポイントへ実際に送信します（失敗は実際の応答）。API キーはメモリのみに保存され、実アプリでは Keychain / Keystore の SecureKeyStore を注入してください';
 }
