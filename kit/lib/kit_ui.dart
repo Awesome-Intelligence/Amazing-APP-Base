@@ -51,7 +51,8 @@
 ///   表面层级：`SurfacePanel` / `SurfaceLayer` / `GroupedSection`（禁止卡中套卡）/ 
 ///   `HairlineSeparator` / `QuoteIndent` / `GlassFloatingBar`
 /// - iOS 26 液态玻璃：`LiquidGlass`（含 `LiquidGlassVariant.regular/clear` 与无障碍回退）/
-///   `LiquidGlassBackdrop` / `ScrollEdgeEffect`（玻璃只用于功能浮层）
+///   `LiquidGlassBackdrop` / `KitPageBackdrop`（路由页不透明底衬，转场时不透旧页）/
+///   `ScrollEdgeEffect`（玻璃只用于功能浮层）
 /// - 菜单：`SimpleMenuButton` / `SimpleMenuItem` / `ActionMenuRow` / `SelectDropdown`
 /// - 导航：`AppBottomNavigation` / `BottomNavItem` / `PageIndicator`；
 ///   统一外壳入口 `KitShell`（主题层 `KitAppShell` + 导航层 `KitAdaptiveShell` 一次声明，
@@ -182,6 +183,7 @@ export 'src/ui/components/menu.dart';
 export 'src/ui/components/motion.dart';
 export 'src/ui/components/notification_list.dart';
 export 'src/ui/components/offline_banner.dart';
+export 'src/ui/components/page_backdrop.dart';
 export 'src/ui/components/page_indicator.dart';
 export 'src/ui/components/paper_texture.dart';
 export 'src/ui/components/progress.dart';

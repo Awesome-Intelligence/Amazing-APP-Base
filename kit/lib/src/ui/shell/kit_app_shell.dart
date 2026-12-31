@@ -12,8 +12,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/kit_theme.dart';
 import '../../theme/theme_options.dart';
 import '../../theme/theme_tokens.dart';
-import '../components/liquid_glass.dart';
-import '../components/paper_texture.dart';
+import '../components/page_backdrop.dart';
 
 /// 支持的语言环境。繁体必须用 scriptCode 表达 —— `Locale('zh', 'Hant')`
 /// 会把 Hant 当成 countryCode，匹配不到 material_ui 的 zh_Hant 资源。
@@ -154,7 +153,7 @@ class KitAppShell extends StatelessWidget {
           : language;
 
       var content = child ?? const SizedBox.shrink();
-      final backdrop = _backdrop(resolved, content);
+      final backdrop = _backdrop(content);
       content = contentWrapper?.call(context, backdrop) ?? backdrop;
       content = options.wrapMediaQuery(context, content);
       final appStringsResolver = appStrings;
@@ -244,15 +243,8 @@ class KitAppShell extends StatelessWidget {
   }
 
   /// 外壳统一铺底（壁纸 / 纸纹 / 纯底色），页面 Scaffold 透明透出底纹。
-  Widget _backdrop(ThemeTokens tokens, Widget child) =>
-      switch (tokens.themeStyle) {
-        ThemeStyle.ios26 => LiquidGlassBackdrop(child: child),
-        ThemeStyle.eInk => ColoredBox(
-          color: tokens.extras.background,
-          child: PaperTexture(child: child),
-        ),
-        _ => ColoredBox(color: tokens.extras.background, child: child),
-      };
+  /// 与路由页的 `KitPageBackdrop` 复用同一个组件，保证转场内外观一致。
+  Widget _backdrop(Widget child) => KitPageBackdrop(child: child);
 }
 
 /// 外壳里页面 Scaffold 一律透明：底色与质感由 `_backdrop` 统一铺。

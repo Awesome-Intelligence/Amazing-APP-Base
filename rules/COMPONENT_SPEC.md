@@ -527,7 +527,7 @@ const FieldGroup(title: '环境 / 版本', children: [FieldRow(...)]);
 |---|---|
 | 展开 / 收起 | `CollapsibleSection` —— 高度撑开 + 淡入，收起时反向 |
 | 同位置内容整体替换（无关联） | `AnimatedContentSwitch` —— Fade Through：90ms 淡出 + 210ms 淡入并从 92% 放大 |
-| 层级推进 / 返回（列表 → 详情） | 底座不管路由 —— app 自己写 `PageRouteBuilder`，位移量取 `M3Motion.medium2` |
+| 层级推进 / 返回（列表 → 详情） | 底座不管路由 —— app 自己写 `PageRouteBuilder`，位移量取 `M3Motion.medium2`；iOS 26 取 `Ios26Motion.standard`（320ms），旧页 28% 视差后退、新页从右侧整屏推入；每页必须包 `KitPageBackdrop`（路由不透明底衬），避免页面透明时转场透出旧页/旧玻璃层 |
 
 ### 11.5 减动效
 
@@ -546,7 +546,10 @@ const FieldGroup(title: '环境 / 版本', children: [FieldRow(...)]);
   **过冲曲线只用于纯位移/缩放**（`AnimatedPositioned` / `AnimatedScale` / `AnimatedAlign`），
   透明度与颜色插值必须用单调无过冲的 `Ios26Motion.smooth`，避免颜色插值越界与 opacity 断言失败。
 - **节奏档位**：`press` 110ms（触摸即时响应）、`quick` 180ms（图标/显隐/Toast）、
-  `standard` 320ms（展开/内容替换/进度/键盘避让）、`morph` 420ms（标签栏选中泡跨标签形变）。
+  `standard` 320ms（展开/内容替换/进度/键盘避让/路由转场）、`morph` 420ms（标签栏选中泡跨标签形变）。
+  路由转场：`Ios26PageTransitionsBuilder`（MaterialPageRoute）与 demo `route_transition.dart`
+  （CustomTransitionPage / kitPageRoute）统一 320ms；新页包 `KitPageBackdrop` 不透明底衬并整屏右滑推入，
+  旧页 28% 视差后退；减动效 150ms 无位移溶解（旧页透明度归零）。
   iOS 26 下通过 `ios26MotionDuration(context, Ios26Motion.xxx, fallback: m3)` 分发，其它主题不变。
 - **Liquid Glass 动效原则**：玻璃靠折射/透射变化响应交互，不做整体 alpha 变淡；
   `LiquidGlass` 按压 110ms `interactive` 轻缩放（0.97）且 `AnimatedOpacity` 恒为 1.0；

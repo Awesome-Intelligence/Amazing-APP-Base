@@ -7,8 +7,7 @@ import 'package:kit/kit_ui.dart'
         KitStrings,
         KitStringsScope,
         KitTheme,
-        LiquidGlassBackdrop,
-        PaperTexture,
+        KitPageBackdrop,
         ThemeOptions,
         ThemeTokens,
         appSupportedLocales,
@@ -79,7 +78,7 @@ class Ios26AppShell extends StatelessWidget {
       highContrast: highContrast,
       boldText: boldText,
     );
-    final content = _backdrop(tokens, child ?? const SizedBox.shrink());
+    final content = _backdrop(child ?? const SizedBox.shrink());
     final wrapped = contentWrapper?.call(context, content) ?? content;
     // Material 控件也跟随粗体文本 / 增强对比度（不只 Kit 组件）。
     // 页面 Scaffold 统一透明：底色与质感（流光壁纸）由外层 _backdrop 铺，
@@ -109,16 +108,8 @@ class Ios26AppShell extends StatelessWidget {
   }
 
   /// 页面底色统一在这里铺，页面自己全部透明 —— 风格相关的质感（流光壁纸 / 纸纹）
-  /// 才透得出来。普通风格就是一块主题底色。
-  Widget _backdrop(ThemeTokens tokens, Widget child) =>
-      switch (tokens.themeStyle) {
-        ThemeStyle.ios26 => LiquidGlassBackdrop(child: child),
-        ThemeStyle.eInk => ColoredBox(
-          color: tokens.extras.background,
-          child: PaperTexture(child: child),
-        ),
-        _ => ColoredBox(color: tokens.extras.background, child: child),
-      };
+  /// 才透得出来。普通风格就是一块主题底色。与路由页 `KitPageBackdrop` 同源。
+  Widget _backdrop(Widget child) => KitPageBackdrop(child: child);
 
   @override
   Widget build(BuildContext context) {

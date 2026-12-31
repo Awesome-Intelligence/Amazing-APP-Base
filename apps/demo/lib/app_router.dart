@@ -8,7 +8,6 @@ import 'package:kit/kit.dart'
         RatingPromptTracker,
         ReminderSchedule,
         StorageBackend;
-import 'package:kit/kit_ui.dart';
 import 'package:kit_agent/kit_agent.dart' show AgentRuntime;
 import 'package:kit_membership/membership.dart' show BillingProvider;
 import 'package:material_ui/material_ui.dart';
@@ -227,8 +226,8 @@ GoRouter createDemoRouter(
         path: '/settings',
         parentNavigatorKey: _rootNavigatorKey,
         pageBuilder: (context, state) => CustomTransitionPage<void>(
-          transitionDuration: motionDuration(context, M3Motion.medium2),
-          reverseTransitionDuration: motionDuration(context, M3Motion.medium2),
+          transitionDuration: routeTransitionDuration(context),
+          reverseTransitionDuration: routeTransitionDuration(context),
           transitionsBuilder: buildRouteTransition,
           child: DemoSettingsPage(
             store: store,
@@ -260,8 +259,8 @@ GoRouter createDemoRouter(
         path: '/settings/ai-providers',
         parentNavigatorKey: _rootNavigatorKey,
         pageBuilder: (context, state) => CustomTransitionPage<void>(
-          transitionDuration: motionDuration(context, M3Motion.medium2),
-          reverseTransitionDuration: motionDuration(context, M3Motion.medium2),
+          transitionDuration: routeTransitionDuration(context),
+          reverseTransitionDuration: routeTransitionDuration(context),
           transitionsBuilder: buildRouteTransition,
           child: AiProvidersPage(
             controller: store.aiProviders,
@@ -273,8 +272,8 @@ GoRouter createDemoRouter(
         path: '/settings/theme-options',
         parentNavigatorKey: _rootNavigatorKey,
         pageBuilder: (context, state) => CustomTransitionPage<void>(
-          transitionDuration: motionDuration(context, M3Motion.medium2),
-          reverseTransitionDuration: motionDuration(context, M3Motion.medium2),
+          transitionDuration: routeTransitionDuration(context),
+          reverseTransitionDuration: routeTransitionDuration(context),
           transitionsBuilder: buildRouteTransition,
           child: ThemeOptionsPage(
             store: store,
@@ -305,11 +304,8 @@ GoRouter createDemoRouter(
           path: '/dev-tools',
           parentNavigatorKey: _rootNavigatorKey,
           pageBuilder: (context, state) => CustomTransitionPage<void>(
-            transitionDuration: motionDuration(context, M3Motion.medium2),
-            reverseTransitionDuration: motionDuration(
-              context,
-              M3Motion.medium2,
-            ),
+            transitionDuration: routeTransitionDuration(context),
+            reverseTransitionDuration: routeTransitionDuration(context),
             transitionsBuilder: buildRouteTransition,
             child: DevToolsPage(
               store: store,

@@ -6,6 +6,15 @@
 ## [未发布]
 
 ### 变更
+- **修复 iOS 26 页面转场旧页残留（2026-12-31）**：新增 `KitPageBackdrop`
+  （`kit/lib/src/ui/components/page_backdrop.dart`，与 `KitAppShell` / `Ios26AppShell` 同源的
+  路由页不透明底衬）；`Ios26PageTransitionsBuilder` 时长由 Cupertino 默认 500ms 改为
+  `Ios26Motion.standard`（320ms），旧页改 28% 视差后退（`Ios26Motion.smooth`），
+  减动效改 150ms 无位移溶解且保留左缘右滑返回；demo `route_transition.dart` iOS 26 分支改为
+  新页不透明整屏右滑推入 + 旧页视差后退（不再透明淡入、不再从新页缝隙透出旧页/旧玻璃层），
+  其它主题旧页在退场段（前 30% ≈ 90ms）淡出；`CustomTransitionPage` / `kitPageRoute` 时长统一走
+  `routeTransitionDuration`。测试：kit 新增 `ios26_page_transition_test.dart`（5 例）、
+  demo 新增 `route_transition_test.dart`（7 例）。
 - **新增通用选区横排菜单 `KitSelectionMenu`（2026-12-31）**：系统选字后的小横排
   胶囊玻璃菜单组件（`kit/lib/src/ui/rich/kit_selection_menu.dart`），`LiquidGlass`
   regular 材质、44pt 触控高度、17pt 字号、项间发丝分隔线；用 Flutter

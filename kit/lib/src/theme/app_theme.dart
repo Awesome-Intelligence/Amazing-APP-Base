@@ -4,14 +4,100 @@ import 'package:material_ui/material_ui.dart';
 
 import '../settings/theme_enums.dart' show ThemeStyle;
 import '../ui/components/liquid_glass.dart';
+import '../ui/components/page_backdrop.dart';
 import 'kit_theme.dart' show KitTheme, LiquidGlassTintLevel;
+import 'motion.dart';
 import 'theme_options.dart';
 import 'theme_tokens.dart';
 
-/// iOS 26 导航转场：直接继承 Cupertino 原生转场（左 1/3 视差、右缘阴影、系统减速曲线），
-/// 并保留 Flutter 对 `CupertinoPageTransitionsBuilder` 的**屏幕左缘右滑返回手势**支持。
+/// iOS 26 导航转场：继承 Cupertino 转场保留**屏幕左缘右滑返回手势**，
+/// 但修正三处会让旧页「留在新页上」的问题：
+/// 1. 页面自带 [KitPageBackdrop] 不透明底衬 —— 外壳把壁纸铺在 Navigator 外侧，
+///    页面 Scaffold 透明；不铺底的话，新页滑动/缩放时透明缝隙会透出旧页和旧页玻璃层；
+/// 2. 节奏取 `Ios26Motion.standard`（320ms）而不是 Cupertino 默认 500ms，避免弹簧尾段
+///    在新页已就位后还长时间拖着旧页；旧页视差用 28% + `Ios26Motion.smooth`；
+/// 3. 减少动态效果时不做位移，改无位移溶解（新旧页同时淡入淡出，旧页透明度归零），
+///    同时保留返回手势检测器。
 class Ios26PageTransitionsBuilder extends CupertinoPageTransitionsBuilder {
   const Ios26PageTransitionsBuilder();
+
+  @override
+  Duration get transitionDuration => Ios26Motion.standard;
+
+  @override
+  Duration get reverseTransitionDuration => Ios26Motion.standard;
+
+  @override
+  DelegatedTransitionBuilder? get delegatedTransition =>
+      _ios26DelegatedTransition;
+
+  static Widget? _ios26DelegatedTransition(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    bool allowSnapshotting,
+    Widget? child,
+  ) {
+    if (motionDisabled(context)) {
+      final opacity = secondaryAnimation
+          .drive(CurveTween(curve: Ios26Motion.smooth))
+          .drive(Tween<double>(begin: 1, end: 0));
+      return FadeTransition(opacity: opacity, child: child);
+    }
+    final offset = secondaryAnimation
+        .drive(CurveTween(curve: Ios26Motion.smooth))
+        .drive(
+          Tween<Offset>(begin: Offset.zero, end: const Offset(-0.28, 0)),
+        );
+    return SlideTransition(
+      position: offset,
+      transformHitTests: false,
+      child: child,
+    );
+  }
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    // 首个路由（外壳首屏）由 KitAppShell / KitApp 外层铺壁纸；只给被推入的
+    // 路由页包底衬，避免两层壁纸重复绘制。
+    final page = route.isFirst ? child : KitPageBackdrop(child: child);
+    if (motionDisabled(context)) {
+      // 用静态动画调 super：保留 `_CupertinoBackGestureDetector`（左缘右滑返回），
+      // 位移归零，由外层真实动画驱动无位移溶解。
+      final gestureLayer = super.buildTransitions(
+        route,
+        context,
+        const AlwaysStoppedAnimation<double>(1),
+        const AlwaysStoppedAnimation<double>(0),
+        page,
+      );
+      return AnimatedBuilder(
+        animation: Listenable.merge([animation, secondaryAnimation]),
+        child: gestureLayer,
+        builder: (context, child) {
+          final enter = Ios26Motion.smooth.transform(animation.value);
+          final exit = Ios26Motion.smooth.transform(secondaryAnimation.value);
+          return Opacity(
+            opacity: (enter * (1 - exit)).clamp(0.0, 1.0),
+            child: child,
+          );
+        },
+      );
+    }
+    return super.buildTransitions(
+      route,
+      context,
+      animation,
+      secondaryAnimation,
+      page,
+    );
+  }
 }
 
 /// iOS 滑块圆钮：28×28 白圆 + 双层柔和投影（原生 UISlider thumb 观感）。
