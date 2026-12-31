@@ -118,7 +118,11 @@ class _KitSelectionMenuButton extends StatelessWidget {
       enabled: enabled,
       label: item.label,
       excludeSemantics: true,
-      child: InkWell(
+      // 选区菜单挂在 Overlay 里，祖先没有 Material；用透明 Material 承载
+      // InkWell 的按压态（HIG：自定义按钮必须有按压反馈）。
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
         key: item.key,
         onTap: enabled ? item.onPressed : null,
         borderRadius: BorderRadius.circular(KitSelectionMenu.pillRadius),
@@ -150,6 +154,7 @@ class _KitSelectionMenuButton extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }
