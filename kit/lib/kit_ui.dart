@@ -111,6 +111,7 @@ export 'src/theme/extended_colors.dart';
 export 'src/theme/ios26_colors.dart';
 export 'src/theme/ios26_palette.dart';
 export 'src/theme/ios26_surfaces.dart';
+export 'src/theme/ios26_text_marks.dart';
 export 'src/theme/ios26_typography.dart';
 export 'src/theme/kit_icons.dart';
 export 'src/theme/kit_symbols.dart';

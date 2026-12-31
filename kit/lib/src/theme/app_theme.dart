@@ -167,6 +167,12 @@ ThemeData kitThemeData(ThemeTokens tokens) {
   );
   return base.copyWith(
     textTheme: tokens.textTheme,
+    // 选字对齐 iOS：选区填充与手柄取底座文字标记 token（品牌强调色派生）。
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: tokens.ios26TextMarks.selectionHandle,
+      selectionColor: tokens.ios26TextMarks.selectionFill,
+      selectionHandleColor: tokens.ios26TextMarks.selectionHandle,
+    ),
     // HIG「SF Symbols」：符号随文字大小一起缩放（Flutter 默认关闭）。
     // iOS 26 分支统一打开；固定尺寸的色块徽章等会显式关掉。
     iconTheme: ios26

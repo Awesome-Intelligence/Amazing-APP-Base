@@ -9,6 +9,7 @@ import 'extended_colors.dart';
 import 'ios26_colors.dart';
 import 'ios26_palette.dart';
 import 'ios26_surfaces.dart';
+import 'ios26_text_marks.dart';
 import 'ios26_typography.dart' show KitTypography;
 import 'kit_shapes.dart';
 import 'kit_spacing.dart';
@@ -106,6 +107,15 @@ class ThemeTokens {
   /// iOS 26 表面层级（分组底 / 分组卡 / 分隔线 / 高亮 / 浮层玻璃）token，
   /// 与 [ios26Chrome] 一样由 token 组装处按色板 + 明暗 + 对比度解析。
   final Ios26Surfaces ios26Surfaces;
+
+  /// 选字 / 标注三态样式 token：按当前强调色（[colorScheme.primary]）+
+  /// 色板 + 明暗解析，跟随 `ThemeOptions.accentColor` 覆盖自动更新。
+  Ios26TextMarks get ios26TextMarks => Ios26TextMarks.resolve(
+    palette: ios26Chrome.palette,
+    accent: colorScheme.primary,
+    isDark: isDark,
+    highContrast: highContrast,
+  );
 
   /// 段落与块间距 token（行高在 [textTheme] 里，段距/标题间距/列表项间距在这里）。
   final KitTypography typography;

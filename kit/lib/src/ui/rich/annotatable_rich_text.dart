@@ -372,11 +372,18 @@ class AnnotatableRichTextState extends State<AnnotatableRichText> {
 
   List<_HighlightRange> _highlightRanges(int length) {
     final tokens = KitTheme.of(context);
-    final surfaces = tokens.ios26Surfaces;
+    final marks = tokens.ios26TextMarks;
     final ranges = <_HighlightRange>[];
     for (final a in widget.annotations) {
       if (a.isActive && a.start >= 0 && a.end <= length && a.end > a.start) {
-        ranges.add(_HighlightRange(a.start, a.end, surfaces.highlight));
+        final focused = a.id == widget.expandedAnnotationId;
+        ranges.add(
+          _HighlightRange(
+            a.start,
+            a.end,
+            focused ? marks.focusedFill : marks.annotatedFill,
+          ),
+        );
       }
     }
     final pending = widget.pendingRange;
@@ -385,7 +392,7 @@ class AnnotatableRichTextState extends State<AnnotatableRichText> {
         pending.start >= 0 &&
         pending.end <= length) {
       ranges.add(
-        _HighlightRange(pending.start, pending.end, surfaces.highlightPending),
+        _HighlightRange(pending.start, pending.end, marks.pendingFill),
       );
     }
     return ranges;
