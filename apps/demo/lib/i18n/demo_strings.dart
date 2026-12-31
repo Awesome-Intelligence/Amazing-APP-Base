@@ -38,6 +38,30 @@ abstract class DemoStrings extends AppStrings {
   String get sidebarSubtitle;
   String get searchResultSubtitle;
 
+  /// 本地 AI 设置分组 / 演示控制 / 本地对话演示页。
+  String get localAiSectionTitle;
+  String get localAiDemoControlsTitle;
+  String get localAiDemoStateRow;
+  String get localAiPolicyRow;
+  String get localAiPolicyLocalOnly;
+  String get localAiPolicyLocalPreferred;
+  String get localAiPolicyCloudOnly;
+  String get localAiOpenChatRow;
+  String get localAiDownloadModelRow;
+  String get localAiDeleteModelRow;
+  String get localAiDemoHint;
+  String get localAiChatTitle;
+  String get localAiChatHint;
+  String get localAiChatSend;
+  String get localAiDemoNotice;
+  String get localAiDisabledHint;
+  String get localAiNextReplyRow;
+  String get localAiNextReplyNormal;
+  String get localAiNextReplyFailBefore;
+  String get localAiNextReplyFailAfter;
+  String get localAiFakeFailureMessage;
+  String get localAiFakePartialReply;
+
   /// 当前作用域的 demo 文案。
   static DemoStrings of(BuildContext context) =>
       AppStringsScope.of<DemoStrings>(context);
@@ -96,6 +120,51 @@ class _ZhDemoStrings extends DemoStrings {
   String get sidebarSubtitle => '底座示例';
   @override
   String get searchResultSubtitle => '页面';
+
+  @override
+  String get localAiSectionTitle => '本地 AI';
+  @override
+  String get localAiDemoControlsTitle => '本地 AI 演示控制';
+  @override
+  String get localAiDemoStateRow => '模拟本地模型状态';
+  @override
+  String get localAiPolicyRow => '路由策略';
+  @override
+  String get localAiPolicyLocalOnly => '仅本地';
+  @override
+  String get localAiPolicyLocalPreferred => '本地优先';
+  @override
+  String get localAiPolicyCloudOnly => '仅云端';
+  @override
+  String get localAiOpenChatRow => '本地对话演示';
+  @override
+  String get localAiDownloadModelRow => '下载模型';
+  @override
+  String get localAiDeleteModelRow => '删除模型';
+  @override
+  String get localAiDemoHint => '演示用假本地模型与假云端，不调用真实模型；真模型推理未接入';
+  @override
+  String get localAiChatTitle => '本地对话演示';
+  @override
+  String get localAiChatHint => '说点什么…';
+  @override
+  String get localAiChatSend => '发送';
+  @override
+  String get localAiDemoNotice => '演示：假本地模型 + 假云端，不调用真实模型';
+  @override
+  String get localAiDisabledHint => '本地 AI 已关闭：请先在设置页开启本地 AI';
+  @override
+  String get localAiNextReplyRow => '下一轮本地回复';
+  @override
+  String get localAiNextReplyNormal => '正常';
+  @override
+  String get localAiNextReplyFailBefore => '首字前失败（回退云端）';
+  @override
+  String get localAiNextReplyFailAfter => '首字后失败（报错不拼）';
+  @override
+  String get localAiFakeFailureMessage => '（演示）本地假模型失败';
+  @override
+  String get localAiFakePartialReply => '（演示）本地假模型说到一半';
 }
 
 /// 繁中：继承简中，只覆盖用词不同处。
@@ -139,6 +208,51 @@ class _ZhHantDemoStrings extends _ZhDemoStrings {
   String get sidebarSubtitle => '底座範例';
   @override
   String get searchResultSubtitle => '頁面';
+
+  @override
+  String get localAiSectionTitle => '本機 AI';
+  @override
+  String get localAiDemoControlsTitle => '本機 AI 演示控制';
+  @override
+  String get localAiDemoStateRow => '模擬本機模型狀態';
+  @override
+  String get localAiPolicyRow => '路由策略';
+  @override
+  String get localAiPolicyLocalOnly => '僅本機';
+  @override
+  String get localAiPolicyLocalPreferred => '本機優先';
+  @override
+  String get localAiPolicyCloudOnly => '僅雲端';
+  @override
+  String get localAiOpenChatRow => '本機對話演示';
+  @override
+  String get localAiDownloadModelRow => '下載模型';
+  @override
+  String get localAiDeleteModelRow => '刪除模型';
+  @override
+  String get localAiDemoHint => '演示用假本機模型與假雲端，不呼叫真實模型；真模型推理未接入';
+  @override
+  String get localAiChatTitle => '本機對話演示';
+  @override
+  String get localAiChatHint => '說點什麼…';
+  @override
+  String get localAiChatSend => '傳送';
+  @override
+  String get localAiDemoNotice => '演示：假本機模型 + 假雲端，不呼叫真實模型';
+  @override
+  String get localAiDisabledHint => '本機 AI 已關閉：請先在設定頁開啟本機 AI';
+  @override
+  String get localAiNextReplyRow => '下一輪本機回覆';
+  @override
+  String get localAiNextReplyNormal => '正常';
+  @override
+  String get localAiNextReplyFailBefore => '首字前失敗（回退雲端）';
+  @override
+  String get localAiNextReplyFailAfter => '首字後失敗（報錯不拼）';
+  @override
+  String get localAiFakeFailureMessage => '（演示）本機假模型失敗';
+  @override
+  String get localAiFakePartialReply => '（演示）本機假模型說到一半';
 }
 
 class _EnDemoStrings extends DemoStrings {
@@ -185,6 +299,57 @@ class _EnDemoStrings extends DemoStrings {
   String get sidebarSubtitle => 'Base demo';
   @override
   String get searchResultSubtitle => 'Page';
+
+  @override
+  String get localAiSectionTitle => 'On-device AI';
+  @override
+  String get localAiDemoControlsTitle => 'On-device AI demo controls';
+  @override
+  String get localAiDemoStateRow => 'Simulate local model state';
+  @override
+  String get localAiPolicyRow => 'Routing policy';
+  @override
+  String get localAiPolicyLocalOnly => 'Local only';
+  @override
+  String get localAiPolicyLocalPreferred => 'Local preferred';
+  @override
+  String get localAiPolicyCloudOnly => 'Cloud only';
+  @override
+  String get localAiOpenChatRow => 'On-device chat demo';
+  @override
+  String get localAiDownloadModelRow => 'Download model';
+  @override
+  String get localAiDeleteModelRow => 'Delete model';
+  @override
+  String get localAiDemoHint =>
+      'Uses a fake on-device model and fake cloud for the demo; no real model runs';
+  @override
+  String get localAiChatTitle => 'On-device chat demo';
+  @override
+  String get localAiChatHint => 'Type a message…';
+  @override
+  String get localAiChatSend => 'Send';
+  @override
+  String get localAiDemoNotice =>
+      'Demo: fake on-device model + fake cloud; no real model is called';
+  @override
+  String get localAiDisabledHint =>
+      'On-device AI is off. Turn it on in Settings first.';
+  @override
+  String get localAiNextReplyRow => 'Next local reply';
+  @override
+  String get localAiNextReplyNormal => 'Normal';
+  @override
+  String get localAiNextReplyFailBefore =>
+      'Fail before first token (fall back to cloud)';
+  @override
+  String get localAiNextReplyFailAfter =>
+      'Fail after partial text (error, no splice)';
+  @override
+  String get localAiFakeFailureMessage => '(demo) fake local model failed';
+  @override
+  String get localAiFakePartialReply =>
+      '(demo) fake local model stopped midway';
 }
 
 class _JaDemoStrings extends DemoStrings {
@@ -231,4 +396,49 @@ class _JaDemoStrings extends DemoStrings {
   String get sidebarSubtitle => 'ベースのデモ';
   @override
   String get searchResultSubtitle => 'ページ';
+
+  @override
+  String get localAiSectionTitle => 'オンデバイス AI';
+  @override
+  String get localAiDemoControlsTitle => 'オンデバイス AI デモ操作';
+  @override
+  String get localAiDemoStateRow => 'ローカルモデル状態をシミュレート';
+  @override
+  String get localAiPolicyRow => 'ルーティング方針';
+  @override
+  String get localAiPolicyLocalOnly => 'ローカルのみ';
+  @override
+  String get localAiPolicyLocalPreferred => 'ローカル優先';
+  @override
+  String get localAiPolicyCloudOnly => 'クラウドのみ';
+  @override
+  String get localAiOpenChatRow => 'オンデバイス対話デモ';
+  @override
+  String get localAiDownloadModelRow => 'モデルをダウンロード';
+  @override
+  String get localAiDeleteModelRow => 'モデルを削除';
+  @override
+  String get localAiDemoHint => 'デモ用の仮ローカルモデルと仮クラウドを使用し、実モデルは呼び出しません';
+  @override
+  String get localAiChatTitle => 'オンデバイス対話デモ';
+  @override
+  String get localAiChatHint => 'メッセージを入力…';
+  @override
+  String get localAiChatSend => '送信';
+  @override
+  String get localAiDemoNotice => 'デモ：仮ローカルモデル + 仮クラウド。実モデルは呼び出しません';
+  @override
+  String get localAiDisabledHint => 'オンデバイス AI はオフです。先に設定でオンにしてください';
+  @override
+  String get localAiNextReplyRow => '次のローカル応答';
+  @override
+  String get localAiNextReplyNormal => '通常';
+  @override
+  String get localAiNextReplyFailBefore => '最初の文字の前に失敗（クラウドへフォールバック）';
+  @override
+  String get localAiNextReplyFailAfter => '途中で失敗（エラー、連結しない）';
+  @override
+  String get localAiFakeFailureMessage => '（デモ）仮ローカルモデルが失敗';
+  @override
+  String get localAiFakePartialReply => '（デモ）仮ローカルモデルが途中で停止';
 }

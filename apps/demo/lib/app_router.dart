@@ -21,6 +21,7 @@ import 'dev/dev_tools_page.dart';
 import 'gallery/gallery_page.dart';
 import 'growth/rating_prompt_flow.dart';
 import 'home_shell.dart';
+import 'local_ai/local_ai_chat_page.dart';
 import 'map/map_page.dart';
 import 'notifications/notification_page.dart';
 import 'onboarding/demo_onboarding.dart';
@@ -81,9 +82,11 @@ GoRouter createDemoRouter(
   final effectiveBilling = billing ?? createDemoBilling();
   final effectiveBackupFiles = backupFiles ?? createBackupFileGateway();
   final effectiveRatingPrompt =
-      ratingPrompt ?? RatingPromptTracker(backend: effectiveStorage.ratingPrompt);
+      ratingPrompt ??
+      RatingPromptTracker(backend: effectiveStorage.ratingPrompt);
   final effectiveRequestReview = onRequestReview ?? requestDemoReview;
-  final effectiveRatingCoordinator = ratingCoordinator ??
+  final effectiveRatingCoordinator =
+      ratingCoordinator ??
       RatingPromptCoordinator(
         tracker: effectiveRatingPrompt,
         version: appVersion,
@@ -150,8 +153,8 @@ GoRouter createDemoRouter(
                   billing: effectiveBilling,
                   agentRuntime: agentRuntime,
                   chatStorage: chatStorage,
-                  onTodoCompleted: () => effectiveRatingCoordinator
-                      .onKeyActionCompleted(context),
+                  onTodoCompleted: () =>
+                      effectiveRatingCoordinator.onKeyActionCompleted(context),
                 ),
               ),
             ],
@@ -266,6 +269,14 @@ GoRouter createDemoRouter(
         ),
       ),
       GoRoute(
+        path: '/local-ai',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => LocalAiChatPage(
+          localAi: store.localAi,
+          onBackClick: () => context.pop(),
+        ),
+      ),
+      GoRoute(
         path: '/settings/reminders',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => ReminderPage(
@@ -281,7 +292,10 @@ GoRouter createDemoRouter(
           parentNavigatorKey: _rootNavigatorKey,
           pageBuilder: (context, state) => CustomTransitionPage<void>(
             transitionDuration: motionDuration(context, M3Motion.medium2),
-            reverseTransitionDuration: motionDuration(context, M3Motion.medium2),
+            reverseTransitionDuration: motionDuration(
+              context,
+              M3Motion.medium2,
+            ),
             transitionsBuilder: buildRouteTransition,
             child: DevToolsPage(
               store: store,

@@ -3,6 +3,16 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:kit/kit.dart';
 import 'package:kit/kit_ui.dart' as ui;
+import 'package:kit_agent/kit_agent.dart'
+    show
+        LocalModelDeviceUnsupported,
+        LocalModelDownloading,
+        LocalModelError,
+        LocalModelNotDownloaded,
+        LocalModelReady,
+        LocalModelState,
+        LocalModelThermalThrottled,
+        LocalRoutingPolicy;
 import 'package:kit_membership/membership.dart'
     show BillingProvider, Membership;
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +21,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../backup/demo_backup_service.dart';
 import '../demo_store.dart';
 import '../dev/dev_tools_guard.dart';
+import '../i18n/demo_strings.dart';
+import '../local_ai/local_ai_demo_controller.dart';
 import '../membership/upgrade_flow.dart';
 import '../onboarding/demo_onboarding.dart';
 import '../platform/app_review_service.dart';
@@ -86,6 +98,7 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
     super.initState();
     store.addListener(_onChanged);
     store.aiConsent.addListener(_onChanged);
+    store.localAi.addListener(_onChanged);
     _membershipSub = store.membership.membership.listen((_) => _onChanged());
   }
 
@@ -93,6 +106,7 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
   void dispose() {
     store.removeListener(_onChanged);
     store.aiConsent.removeListener(_onChanged);
+    store.localAi.removeListener(_onChanged);
     unawaited(_membershipSub.cancel());
     super.dispose();
   }
@@ -237,10 +251,72 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
         AppLanguage.system || AppLanguage.chinese => '待办助手',
       };
 
+  LocalAiDemoState _demoStateOf(LocalModelState state) => switch (state) {
+    LocalModelNotDownloaded() => LocalAiDemoState.notDownloaded,
+    LocalModelDownloading() => LocalAiDemoState.downloading,
+    LocalModelReady() => LocalAiDemoState.ready,
+    LocalModelDeviceUnsupported() => LocalAiDemoState.unsupported,
+    LocalModelThermalThrottled() => LocalAiDemoState.thermal,
+    LocalModelError() => LocalAiDemoState.notDownloaded,
+  };
+
+  LocalModelState _demoStatePreview(LocalAiDemoState state) => switch (state) {
+    LocalAiDemoState.notDownloaded => const LocalModelNotDownloaded(),
+    LocalAiDemoState.downloading => const LocalModelDownloading(0.42),
+    LocalAiDemoState.ready => const LocalModelReady(),
+    LocalAiDemoState.unsupported => const LocalModelDeviceUnsupported(
+      'lowMemory',
+    ),
+    LocalAiDemoState.thermal => const LocalModelThermalThrottled(),
+  };
+
+  String _policyLabel(DemoStrings strings, LocalRoutingPolicy policy) =>
+      switch (policy) {
+        LocalRoutingPolicy.localOnly => strings.localAiPolicyLocalOnly,
+        LocalRoutingPolicy.localPreferred =>
+          strings.localAiPolicyLocalPreferred,
+        LocalRoutingPolicy.cloudOnly => strings.localAiPolicyCloudOnly,
+      };
+
+  Future<void> _pickLocalAiDemoState() async {
+    final strings = DemoStrings.of(context);
+    final kit = ui.KitStringsScope.of(context);
+    const states = LocalAiDemoState.values;
+    final index = await ui.SelectDialog.show(
+      context,
+      title: strings.localAiDemoStateRow,
+      options: [
+        for (final s in states)
+          ui.KitStringsLocalAi(kit).localAiStateTitle(_demoStatePreview(s)),
+      ],
+      selectedIndex: states.indexOf(_demoStateOf(store.localAi.state)),
+      immediate: true,
+    );
+    if (index != null) await store.localAi.setDemoState(states[index]);
+  }
+
+  Future<void> _pickLocalAiPolicy() async {
+    final strings = DemoStrings.of(context);
+    const policies = [
+      LocalRoutingPolicy.localOnly,
+      LocalRoutingPolicy.localPreferred,
+      LocalRoutingPolicy.cloudOnly,
+    ];
+    final index = await ui.SelectDialog.show(
+      context,
+      title: strings.localAiPolicyRow,
+      options: [for (final p in policies) _policyLabel(strings, p)],
+      selectedIndex: policies.indexOf(store.localAi.policy),
+      immediate: true,
+    );
+    if (index != null) store.localAi.setPolicy(policies[index]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final canExport = store.membership.has('export');
     final strings = ui.KitStringsScope.of(context);
+    final demoStrings = DemoStrings.of(context);
     return ui.SettingsScreen(
       settings: store.settings,
       onSettingsChange: store.updateSettings,
@@ -310,6 +386,75 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
               title: strings.themeOptionsSection,
               onClick: () => context.push('/settings/theme-options'),
             ),
+          ],
+        ),
+        ui.SettingsSectionHeader(title: demoStrings.localAiSectionTitle),
+        ui.SettingsCard(
+          children: [
+            ui.LocalAiToggleRow(
+              isChecked: store.localAi.enabled,
+              onCheckedChange: store.localAi.setEnabled,
+            ),
+            ui.LocalAiStatusRow(state: store.localAi.state),
+            if (store.localAi.enabled &&
+                store.localAi.state is LocalModelNotDownloaded &&
+                store.localAi.promptDismissed)
+              ui.AppSettingsRow(
+                icon: Icons.cloud_download_outlined,
+                title: demoStrings.localAiDownloadModelRow,
+                onClick: store.localAi.showPrompt,
+              ),
+            ui.AppSettingsRow(
+              icon: Icons.chat_bubble_outline,
+              title: demoStrings.localAiOpenChatRow,
+              onClick: () => context.push('/local-ai'),
+            ),
+          ],
+        ),
+        if (store.localAi.enabled &&
+            store.localAi.state is LocalModelNotDownloaded &&
+            !store.localAi.promptDismissed)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: ui.LocalAiDownloadPrompt(
+              modelName: store.localAi.provider.spec.displayName,
+              modelSizeBytes: store.localAi.provider.spec.sizeBytes,
+              onDownload: () => unawaited(store.localAi.download()),
+              onLater: store.localAi.dismissPrompt,
+            ),
+          ),
+        if (store.localAi.state case final LocalModelDownloading downloading)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: ui.LocalAiDownloadProgress(
+              modelName: store.localAi.provider.spec.displayName,
+              progress: downloading.progress,
+              onCancel: () => unawaited(store.localAi.cancelDownload()),
+            ),
+          ),
+        ui.SettingsSectionHeader(title: demoStrings.localAiDemoControlsTitle),
+        ui.SettingsCard(
+          children: [
+            ui.AppSettingsRow(
+              icon: Icons.tune_outlined,
+              title: demoStrings.localAiDemoStateRow,
+              value: ui.KitStringsLocalAi(ui.KitStringsScope.of(context))
+                  .localAiStateTitle(store.localAi.state),
+              onClick: _pickLocalAiDemoState,
+            ),
+            ui.AppSettingsRow(
+              icon: Icons.alt_route_outlined,
+              title: demoStrings.localAiPolicyRow,
+              value: _policyLabel(demoStrings, store.localAi.policy),
+              onClick: _pickLocalAiPolicy,
+            ),
+            if (store.localAi.state is LocalModelReady ||
+                store.localAi.state is LocalModelThermalThrottled)
+              ui.AppSettingsRow(
+                icon: Icons.delete_outline,
+                title: demoStrings.localAiDeleteModelRow,
+                onClick: () => unawaited(store.localAi.deleteModel()),
+              ),
           ],
         ),
         if (devToolsVisible(isDebug: widget.isDebugBuild)) ...[
