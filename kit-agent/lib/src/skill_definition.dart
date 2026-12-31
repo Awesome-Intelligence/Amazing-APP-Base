@@ -1,3 +1,4 @@
+import 'local_generation_options.dart';
 import 'model_provider.dart';
 import 'skill_tool.dart';
 
@@ -19,6 +20,10 @@ class SkillDefinition {
 
   final int maxTurns;
 
+  /// 可选：单 skill 覆盖本地推理场景参数（仅在本地 / 本地优先链路生效）。
+  /// null = 用 `LocalModelAgentRuntime` 的运行级默认。
+  final LocalGenerationOptions? localOptions;
+
   const SkillDefinition({
     required this.id,
     required this.name,
@@ -28,5 +33,6 @@ class SkillDefinition {
     this.provider,
     this.model,
     this.maxTurns = 20,
+    this.localOptions,
   });
 }
