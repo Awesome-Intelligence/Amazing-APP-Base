@@ -1,6 +1,6 @@
 # 架构决策记录（ADR）
 
-> 18 篇。每一个「为什么不那样做」的决定，都在这里。
+> 19 篇。每一个「为什么不那样做」的决定，都在这里。
 
 ---
 
@@ -74,6 +74,7 @@ ADR 把每个决定单独记一篇，格式固定：
 |---|---|---|
 | [0016](ADR-0016-onboarding-default-half-sheet.md) | 首次启动引导默认半屏 sheet，全屏分页保留不删 | Apple HIG：理想情况用户用着就懂，引导是补救。多页卖点轮播是 Material 模式，Apple 不推荐 |
 | [0017](ADR-0017-product-shell-contract.md) | 产品外壳契约：底座给机制、不给业务 | 让 fork 出去的 app 默认就是好产品，而不是默认是个壳子 |
+| [0019](ADR-0019-on-device-local-ai-contract.md) | 端侧本地 AI 先落纯 Dart 契约，原生实现后置 | 契约/状态机/路由/UI 先冻结让下游能接；iOS MLX 原生与承载位置另排检查点 2；避免与 `AgentMode.local` 语义混淆 |
 
 ---
 
