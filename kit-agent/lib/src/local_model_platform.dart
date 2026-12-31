@@ -35,33 +35,33 @@ sealed class LocalPlatformEvent {
   const LocalPlatformEvent();
 }
 
-final class LocalDownloadProgress extends LocalPlatformEvent {
-  const LocalDownloadProgress(this.progress);
+final class LocalPlatformDownloadProgress extends LocalPlatformEvent {
+  const LocalPlatformDownloadProgress(this.progress);
 
   final double progress;
 }
 
-final class LocalDownloadCompleted extends LocalPlatformEvent {
-  const LocalDownloadCompleted();
+final class LocalPlatformDownloadCompleted extends LocalPlatformEvent {
+  const LocalPlatformDownloadCompleted();
 }
 
-final class LocalDownloadCancelled extends LocalPlatformEvent {
-  const LocalDownloadCancelled();
+final class LocalPlatformDownloadCancelled extends LocalPlatformEvent {
+  const LocalPlatformDownloadCancelled();
 }
 
-final class LocalDownloadFailed extends LocalPlatformEvent {
-  const LocalDownloadFailed(this.message);
+final class LocalPlatformDownloadFailed extends LocalPlatformEvent {
+  const LocalPlatformDownloadFailed(this.message);
 
   final String message;
 }
 
-final class LocalModelDeleted extends LocalPlatformEvent {
-  const LocalModelDeleted();
+final class LocalPlatformModelDeleted extends LocalPlatformEvent {
+  const LocalPlatformModelDeleted();
 }
 
 /// 设备发热状态变化（true = serious / critical，暂停推理；false = 恢复）。
-final class LocalThermalChanged extends LocalPlatformEvent {
-  const LocalThermalChanged(this.throttled);
+final class LocalPlatformThermalChanged extends LocalPlatformEvent {
+  const LocalPlatformThermalChanged(this.throttled);
 
   final bool throttled;
 }
