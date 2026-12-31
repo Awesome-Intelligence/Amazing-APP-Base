@@ -54,7 +54,7 @@ import 'todo/todo_store.dart';
 /// 真实项目从 `package_info_plus` 读（`PackageInfo.fromPlatform().version`），
 /// demo 不想为了一个字符串再引一个平台插件 —— 这个常量就是那个值的替身。
 /// 检查更新只拿它和清单里的 `latestVersion` 比，来源不影响逻辑。
-const String demoAppVersion = '1.2.0';
+const String demoAppVersion = '1.0.0';
 
 /// 下游入口声明：demo 默认开启全部主题特性（与底座默认行为一致）。
 ///

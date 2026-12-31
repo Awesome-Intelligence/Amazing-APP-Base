@@ -91,7 +91,7 @@ class _MapPageState extends State<MapPage> {
             children: [
               TileLayer(
                 urlTemplate: _satellite ? _esriImageryTileUrl : _osmTileUrl,
-                userAgentPackageName: 'com.androidkit.demo',
+                userAgentPackageName: 'com.awesomeintelligence.basekit',
                 tileProvider: widget.tileProvider,
               ),
               MarkerLayer(

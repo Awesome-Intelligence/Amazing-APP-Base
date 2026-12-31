@@ -163,7 +163,7 @@ class PluginLocalNotificationGateway implements LocalNotificationGateway {
       linux: const LinuxInitializationSettings(defaultActionName: '打开'),
       windows: const WindowsInitializationSettings(
         appName: '待办助手',
-        appUserModelId: 'com.androidkit.demo',
+        appUserModelId: 'com.awesomeintelligence.basekit',
         guid: '9f8c2a1e-6b3d-4f5a-9c8e-1d2b3a4c5d6e',
       ),
     );
