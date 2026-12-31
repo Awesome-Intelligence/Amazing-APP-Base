@@ -129,6 +129,7 @@ export 'src/i18n/kit_strings_extra.dart';
 export 'src/i18n/kit_strings_sidebar.dart';
 export 'src/i18n/kit_strings_ai.dart';
 export 'src/i18n/kit_strings_local_ai.dart';
+export 'src/i18n/kit_strings_ai_providers.dart';
 export 'src/i18n/theme_options_strings.dart';
 export 'src/i18n/theme_style_labels.dart';
 
@@ -195,6 +196,7 @@ export 'src/ui/components/text_fields.dart';
 export 'src/ui/components/today_brief_card.dart';
 export 'src/ui/components/toggle_row.dart';
 export 'src/ui/components/local_ai.dart';
+export 'src/ui/components/ai_providers.dart';
 export 'src/ui/components/scroll_to_top.dart';
 export 'src/ui/components/undo_history.dart';
 export 'src/ui/components/update_banner.dart';
@@ -223,6 +225,7 @@ export 'src/ui/membership/upgrade_sheet.dart';
 
 // 设置页
 export 'src/ui/settings/settings_screen.dart';
+export 'src/ui/settings/ai_provider_settings_panel.dart';
 
 // 模板屏
 export 'src/ui/templates/form_screen.dart';
