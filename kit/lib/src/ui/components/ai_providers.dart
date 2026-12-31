@@ -223,8 +223,8 @@ class AiModelCatalog extends StatelessWidget {
           _AiSelectableRow(
             icon: Icons.auto_awesome_outlined,
             title: models[i].displayName,
-            subtitle: models[i].id,
-            trailingText: aiModelContextText(s, models[i]),
+            // 上下文放副标题：窄弹窗（284pt）里标题不再被尾随值挤成省略号。
+            subtitle: '${models[i].id} · ${aiModelContextText(s, models[i])}',
             selected: models[i].id == selectedModelId,
             onTap: () => onSelected(models[i].id),
           ),

@@ -95,7 +95,7 @@ void main() {
     await tester.tap(find.text('模型'));
     await tester.pumpAndSettle();
     expect(find.text('选择模型'), findsOneWidget);
-    expect(find.text('上下文 1M'), findsWidgets);
+    expect(find.textContaining('上下文 1M'), findsWidgets);
     await tester.tap(find.text('DeepSeek V4 Pro'));
     await tester.pumpAndSettle();
     expect(controller.effectiveModelId, 'deepseek-v4-pro');

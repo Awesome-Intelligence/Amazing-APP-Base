@@ -98,9 +98,9 @@ void main() {
         ),
       );
       expect(find.text('DeepSeek Flash'), findsOneWidget);
-      expect(find.text('deepseek-flash'), findsOneWidget);
-      expect(find.text('上下文 1M'), findsNWidgets(2));
-      expect(find.text('上下文待核实'), findsOneWidget);
+      expect(find.textContaining('deepseek-flash'), findsOneWidget);
+      expect(find.textContaining('上下文 1M'), findsNWidgets(2));
+      expect(find.textContaining('上下文待核实'), findsOneWidget);
       await tester.tap(find.text('DeepSeek V4 Pro'));
       await tester.pumpAndSettle();
       expect(picked, 'deepseek-v4-pro');
@@ -312,7 +312,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('选择模型'), findsOneWidget);
       expect(find.text('GLM-4.5 Air'), findsOneWidget);
-      expect(find.text('上下文 128K'), findsOneWidget);
+      expect(find.textContaining('上下文 128K'), findsOneWidget);
       await tester.tap(find.text('GLM-5.3'));
       await tester.pumpAndSettle();
       expect(result, 'glm-5.3');
