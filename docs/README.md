@@ -41,6 +41,7 @@
 | [`STORE-LAUNCH-CHECKLIST.md`](STORE-LAUNCH-CHECKLIST.md) | 商店上架可勾选清单（Google Play / App Store 踩坑） |
 | [`IOS_THEME_ALIGNMENT_20261228.md`](IOS_THEME_ALIGNMENT_20261228.md) | iOS 27 / Liquid Glass 主题对齐审计：差距清单、已落地改动、未做大改评估 |
 | [`THEME_OPTIONS.md`](THEME_OPTIONS.md) | 主题开关配置 `ThemeOptions`：入口声明、每项默认值/回退/双端一致性、demo 实时预览 |
+| [`AI_PROVIDERS.md`](AI_PROVIDERS.md) | 模型供应商接入：国内五家 + 自定义端点预设与核实来源、多凭据 `SecureKeyStore`、连接测试、设置页组件、合规提示 |
 | [`I18N.md`](I18N.md) | 多语言指南：底座 `KitStrings` 与 app 自有 `AppStrings` 类继承、`AppStringsScope` 泛型注入、加一门语言、数字/货币/相对时间/复数 helper、R10 硬编码门禁与存量清单、RTL 核查 |
 | [`IOS26_RICH_TEXT_AND_SURFACES.md`](IOS26_RICH_TEXT_AND_SURFACES.md) | iOS 26 富文本 / 标注模型与锚定 / 批问契约 / 表面层级 / 11 档字阶 / 语义图标集 / 输入栏与空状态（A–G 回流） |
 | [`DATA-FORMAT-CONTRACT.md`](DATA-FORMAT-CONTRACT.md) | 数据格式跨端契约：CRLF/BOM/转义、未知/私有字段保留、旧库迁移标记、恢复前自动备份与未实现项 |

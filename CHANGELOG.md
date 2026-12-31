@@ -18,6 +18,22 @@
   （iOS 15 个尺寸 + Android 5 个密度，无 alpha）。
 
 ### 新增（向后兼容）
+- **模型供应商扩展：国内五家 + 自定义端点 + 多凭据 + 连接测试（2026-12-31）**：
+  - **kit-agent 预设目录**（`provider_catalog.dart`）：`ProviderModelPreset`（模型 ID + 显示名 + 上下文长度）；
+    `ProviderAuthMethod`（bearer / x-api-key / x-goog-api-key）、`apiKeyEnvVar`、`docsUrl`、`note`；
+    国内五家（DeepSeek / MiniMax / 通义千问 / 智谱 GLM / Kimi）模型目录按 2026-12-31 官方文档核实，
+    国际三家上下文留 `null`（UI 显示「待核实」，不编造）；`models` / `defaultModel` 保留兼容。
+  - **多凭据与连接测试**（`secure_key_store.dart` / `ai_connection_test.dart` / `ai_provider_settings.dart`）：
+    `SecureKeyStore` 契约 + `MemorySecureKeyStore` + `maskApiKey`；`HttpAiConnectionTester`（OpenAI 兼容 /
+    Anthropic / Gemini / Responses 最小请求，状态分类 + 脱敏 + 超时）+ `FakeAiConnectionTester`；
+    `AiProviderSettingsController`（每供应商独立 key 槽位、选择持久化、自定义端点手填、连接测试
+    状态机、`buildRuntimeConfig()`）。
+  - **kit 组件**（`ai_providers.dart` / `ai_provider_settings_panel.dart` / `kit_strings_ai_providers.dart`）：
+    `AiProviderSelector` / `AiModelCatalog` / 选择弹窗 / `AiApiKeyField` / `AiConnectionStatusRow` /
+    `AiConnectionTestButton` / `AiProviderSettingsPanel`；四语言文案 43 条，双配色走 tokens。
+  - **demo**：设置页 AI 分组新增「模型供应商」行（本地 AI 分组紧随其后对齐），新增
+    `/settings/ai-providers` 演示页；`DemoStrings` 四语言加演示提示。测试：kit 788 → 804、
+    kit-agent 114 → 138、apps/demo 205 → 209。文档 `docs/AI_PROVIDERS.md` + CLAUDE.md 阅读表。
 - **统一应用外壳入口 `KitShell` + Trace 形态侧边栏（2026-12-29）**：
   - **统一入口**（`kit/lib/src/ui/shell/kit_shell.dart`）：`KitShell(settings, themeOptions, appStrings, navigation: KitShellNavigation(...))` 一次声明主题层 + 导航层，底座内部组装 `KitAppShell` + `KitAdaptiveShell`；侧边栏默认可见可开（窄屏 `narrowSidebarMode` 默认 `KitNarrowSidebarMode.push`，关闭需显式声明 `none`）；路由 app 传 `routerConfig` 并在分支里挂 `KitShellRoute`（只绑分支索引，导航配置仍在入口一处声明）。旧两层入口 `KitAppShell` / `KitAdaptiveShell` 保留兼容。
   - **`KitShellScope` / `KitSidebarButton`**（`kit_shell_scope.dart`）：外壳自动向内容区下发侧边栏开关能力，页头入口一行接入（对齐 Trace `SidebarLeadingButton`），独立渲染无作用域时渲染为空。
