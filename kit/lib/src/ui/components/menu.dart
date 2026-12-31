@@ -31,6 +31,7 @@ class SimpleMenuItem {
       isDivider = true,
       destructive = false,
       enabled = true,
+      selected = false,
       subItems = const <SimpleMenuItem>[];
 
   final String title;
