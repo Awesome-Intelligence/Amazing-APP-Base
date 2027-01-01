@@ -123,12 +123,22 @@ class SimpleMenuButton extends StatelessWidget {
     required this.onItemSelected,
     this.contentDescription,
     this.icon = Icons.more_vert,
+    this.label,
+    this.maxLabelWidth = 140,
   });
 
   final List<SimpleMenuItem> items;
   final void Function(int parentIndex, int subIndex) onItemSelected;
   final String? contentDescription;
   final IconData icon;
+
+  /// 文字触发标签（如当前模型名 / 排序方式）：给了就渲染成
+  /// `[标签 + 图标]` 的胶囊菜单钮（iOS 26 为液态玻璃胶囊，与工具栏其它
+  /// 工具钮同层），而不是图标圆钮；null 保持图标按钮。
+  final String? label;
+
+  /// 文字触发时标签的最大宽度（超出省略），避免顶栏被长模型名撑爆。
+  final double maxLabelWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -142,6 +152,65 @@ class SimpleMenuButton extends StatelessWidget {
       builder: (context, controller, _) {
         void toggle() =>
             controller.isOpen ? controller.close() : controller.open();
+        final String? triggerLabel = this.label;
+        if (triggerLabel != null && triggerLabel.isNotEmpty) {
+          final tokens = KitTheme.of(context);
+          final fg = tokens.colorScheme.onSurface;
+          final text = ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: maxLabelWidth),
+            child: Text(
+              triggerLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: tokens.textTheme.bodyMedium?.copyWith(
+                fontSize: 16,
+                fontWeight: accessibleFontWeight(context, FontWeight.w500),
+                color: fg,
+              ),
+            ),
+          );
+          final glyph = Icon(
+            themedIcon(context, icon),
+            size: 18,
+            color: fg,
+          );
+          if (ios26) {
+            return Semantics(
+              button: true,
+              label: contentDescription ?? triggerLabel,
+              child: LiquidGlass(
+                borderRadius: BorderRadius.circular(999),
+                tintOpacity: tokens.isDark ? 0.22 : 0.30,
+                blurSigma: 28,
+                shadow: true,
+                onTap: toggle,
+                semanticLabel: contentDescription ?? triggerLabel,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        text,
+                        const SizedBox(width: 4),
+                        glyph,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
+          // ui:allow-raw: 菜单文字触发器非 iOS 26 主题回退 Material TextButton
+          return TextButton(
+            onPressed: toggle,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [text, const SizedBox(width: 4), glyph],
+            ),
+          );
+        }
         if (ios26) {
           // iOS 26 工具栏菜单：横向三点（ellipsis）收在圆形液态玻璃钮里，
           // 中性玻璃保持通透（tintOpacity 与 Header 玻璃钮一致，不刷成不透明白漆）。

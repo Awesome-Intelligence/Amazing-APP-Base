@@ -140,6 +140,20 @@ Header(
 - 覆盖式 `KitNarrowSidebarMode.drawer`：`Scaffold.drawer`（`Drawer` 去圆角/投影、底色交给 `KitSidebar` 的 token 背景），点遮罩/条目收起；与推挤式共用同一份 `KitSidebar` 内容；
 - 系统返回键在推挤式打开时先收起侧栏（`PopScope`）。
 
+### 3.5 自定义侧栏主体（`sidebarContentBuilder`）
+
+侧栏不一定只放「目的地导航」：下游可用 `KitShellNavigation.sidebarContentBuilder`
+（或 `KitAdaptiveShell.sidebarContentBuilder` / `KitSidebar.contentBuilder`）传入
+`(context, collapsed) => Widget`，**替代**侧栏里的 destinations 列表（例如对话历史
+列表 + 搜索 + 底部固定行）。
+
+- 窄屏底部标签栏仍按 `destinations` 渲染（`showInBottomNavigation` 过滤规则不变）；
+- 顶部 `sidebarHeader` / `footer` / `bottomBar` 等其它槽位照常；
+- `collapsed == true`（宽屏折叠成 72pt 窄 Rail）时由下游渲染紧凑版；
+- 在自定义主体里要收起窄屏推挤/抽屉侧栏：`KitShellScope.maybeOf(context)`
+  → `!scope.isWide` 时调用 `scope.closeSidebar()`（宽屏不要折叠常驻侧栏）；
+- 默认 `null` 完全保持既有 destinations 分组列表（下游零改动）。
+
 ### 3.4 与 Trace iOS 版的差异表
 
 | 方面 | Trace iOS | 底座通用化 | 取舍理由 |

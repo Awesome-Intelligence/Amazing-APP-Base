@@ -6,6 +6,10 @@
 ## [未发布]
 
 ### 变更
+- **侧边栏自定义主体槽位 + 输入框前置槽位 + 文字菜单触发（2027-01-01）**：
+  - **`sidebarContentBuilder`（`KitSidebar.contentBuilder` / `KitAdaptiveShell` / `KitShellNavigation`）**：自定义侧边栏主体构建器 `(context, collapsed) => Widget`，提供时**替代**侧栏里的 destinations 分组列表（顶部 header / footer / bottomBar 等槽位照常；窄屏底部标签栏仍按 `destinations` 渲染），宽屏 / 推挤 / 抽屉三种形态共用；`collapsed` 表示宽屏折叠成 72pt 窄 Rail 供下游渲染紧凑版；默认 `null` 完全保持既有行为（下游零改动）。新增 `kit/test/ui/sidebar_content_slot_test.dart`（4 例）。
+  - **`ComposerField.leading`**：输入框前置槽位（如附件 / 导入按钮），渲染在文本输入框左侧，iOS 26 与其它主题一致；默认 `null` 不占位。
+  - **`SimpleMenuButton.label`**：文字触发胶囊菜单钮（标签 + 图标，iOS 26 为 `LiquidGlass` 胶囊，`maxLabelWidth` 默认 140 超长省略），用于工具栏当前模型名等；`label` 为 null 保持原图标圆钮。新增 `kit/test/ui/composer_menu_slot_test.dart`（2 例）。
 - **iOS 主题组件目录 + 页面模板 HIG 逐项审计修复（2027-01-01）**：
   - **导航**：修复 `Header` iOS 26 自动返回钮被无条件 `removeLast()` 删掉的既有 bug（二级页 `/gallery`、`/templates` 等现在有 44pt 玻璃返回圆钮，图标 20pt 与其它工具钮一致）；`KitSidebarButton` 在 iOS 26 改为 44×44 `LiquidGlass` 圆钮，与页头其它工具钮同层同形。
   - **页面模板（`KitListScreen` / `templates_page`）**：iOS 26 列表屏去掉与 `Header` 内部 `SafeArea` 叠加的第二段 top inset；筛选胶囊行改为撑满宽度左对齐（不再被 Column 居中）；网格视图补 `bottomInset + 104` 底部安全区，最后一行不再被 FAB / Home Indicator 遮住；页面去掉外层重复的 80pt 底部留白与 `AboveFloatingTabBarFabLocation`（模板页压在根导航无底栏）；视图切换菜单改用 `SimpleMenuButton`（iOS 26 统一圆角 20 / 同心 14 / 行高 44 / 选中勾选 / 分隔线，弃用 M3 `PopupMenuButton`）；`KitSearchBar` 新增 `autofocus`，模板页点放大镜直接聚焦并把「取消」移到搜索填充框外右侧（HIG Search fields）。

@@ -56,6 +56,7 @@ class KitAdaptiveShell extends StatefulWidget {
     this.sidebarExpandedWidth = KitSidebar.defaultExpandedWidth,
     this.sidebarCollapsedWidth = KitSidebar.defaultCollapsedWidth,
     this.sidebarBottomBar,
+    this.sidebarContentBuilder,
     this.showBottomNavigation = true,
     this.extendBody,
     this.floatingActionButton,
@@ -97,6 +98,13 @@ class KitAdaptiveShell extends StatefulWidget {
   /// 侧边栏底部固定栏（设置圆钮 + 搜索胶囊 + 新建圆钮，通常传
   /// [KitSidebarBottomBar]）。宽屏 / 推挤 / 抽屉三种侧栏形态共用。
   final Widget? sidebarBottomBar;
+
+  /// 自定义侧边栏主体构建器（参数 `collapsed` 表示宽屏折叠成窄 Rail）：
+  /// 提供时**替代**侧栏里的 destinations 列表（窄屏底部标签栏仍按
+  /// [destinations] 渲染）；宽屏 / 推挤 / 抽屉三种形态共用。默认 `null`
+  /// 保持既有 destinations 列表（下游零改动）。
+  final Widget Function(BuildContext context, bool collapsed)?
+  sidebarContentBuilder;
 
   /// 窄屏是否显示底部标签栏（默认 true）。关掉后手机宽度只保留侧边栏入口，
   /// 适合 Trace 式「手机只有侧边栏」的产品形态；侧边栏本身仍默认可见可开。
@@ -338,6 +346,7 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
                   footer: widget.sidebarFooter,
                   footerActions: widget.sidebarFooterActions,
                   bottomBar: widget.sidebarBottomBar,
+                  contentBuilder: widget.sidebarContentBuilder,
                   expandedWidth: widget.sidebarExpandedWidth,
                   collapsedWidth: widget.sidebarCollapsedWidth,
                 ),
@@ -376,7 +385,10 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
       sidebarController: _sidebarController,
       isWide: isWide,
       sidebarOpen: sidebarOpen,
-      sidebarAvailable: sidebarAvailable && widget.destinations.isNotEmpty,
+      sidebarAvailable:
+          sidebarAvailable &&
+          (widget.destinations.isNotEmpty ||
+              widget.sidebarContentBuilder != null),
       onToggleSidebar: () {
         if (isWide) {
           if (widget.collapsible) _setCollapsed(!_isCollapsed);
@@ -456,6 +468,7 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
           ),
       ],
       bottomBar: widget.sidebarBottomBar,
+      contentBuilder: widget.sidebarContentBuilder,
       expandedWidth: widget.sidebarExpandedWidth,
     );
   }
@@ -495,6 +508,7 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
                 ),
             ],
             bottomBar: widget.sidebarBottomBar,
+            contentBuilder: widget.sidebarContentBuilder,
             expandedWidth: widget.sidebarExpandedWidth,
           ),
         );

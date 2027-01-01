@@ -36,6 +36,7 @@ class KitShellNavigation {
     this.sidebarFooter,
     this.sidebarFooterActions = const [],
     this.bottomBar,
+    this.sidebarContentBuilder,
     this.narrowSidebarMode = KitNarrowSidebarMode.push,
     this.showBottomNavigation = true,
     this.sidebarExpandedWidth = KitSidebar.defaultExpandedWidth,
@@ -70,6 +71,12 @@ class KitShellNavigation {
 
   /// 侧边栏底部栏（`KitSidebarBottomBar`：设置圆钮 + 搜索胶囊 + 新建圆钮）。
   final Widget? bottomBar;
+
+  /// 自定义侧边栏主体构建器（参数 `collapsed` 表示宽屏折叠成窄 Rail）：
+  /// 提供时**替代**侧栏里的 destinations 列表（窄屏底部标签栏仍按
+  /// [destinations] 渲染）；默认 null 保持既有 destinations 列表，下游零改动。
+  final Widget Function(BuildContext context, bool collapsed)?
+  sidebarContentBuilder;
 
   /// 窄屏侧栏形态。**默认 [KitNarrowSidebarMode.push] —— 侧边栏默认可见可开**；
   /// 不要侧边栏必须显式写 [KitNarrowSidebarMode.none]。
@@ -306,6 +313,7 @@ class KitShellNavigationView extends StatelessWidget {
       sidebarExpandedWidth: navigation.sidebarExpandedWidth,
       sidebarCollapsedWidth: navigation.sidebarCollapsedWidth,
       sidebarBottomBar: navigation.bottomBar,
+      sidebarContentBuilder: navigation.sidebarContentBuilder,
       showBottomNavigation: navigation.showBottomNavigation,
       extendBody: navigation.extendBody,
       floatingActionButton: navigation.floatingActionButton,

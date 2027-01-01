@@ -326,6 +326,7 @@ class ComposerField extends StatefulWidget {
     this.enabled = true,
     this.showMic = true,
     this.semanticLabel,
+    this.leading,
   });
 
   final String value;
@@ -345,6 +346,10 @@ class ComposerField extends StatefulWidget {
 
   /// 读屏描述（可选）。
   final String? semanticLabel;
+
+  /// 输入框前置槽位（如附件 / 导入按钮）：放在文本输入框左侧、与发送/语音键
+  /// 同一行；由调用方给完整按钮（含 tooltip / 禁用态）。默认 null 不占位。
+  final Widget? leading;
 
   /// 语音键的无障碍描述（必需，纯图标按钮没有文字标签）。
   final String micContentDescription;
@@ -401,13 +406,14 @@ class _ComposerFieldState extends State<ComposerField> {
         tintOpacity: tokens.isDark ? 0.24 : 0.42,
         shadow: true,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 2, 4, 2),
+          padding: EdgeInsets.fromLTRB(widget.leading != null ? 6 : 16, 2, 4, 2),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),
             child: Row(
               // 多行输入框撑高时按钮贴底对齐（与 iOS Messages 一致），不悬在中间。
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
+                if (widget.leading != null) widget.leading!,
                 Expanded(
                   child: TextField(
                     controller: _controller,
@@ -517,10 +523,14 @@ class _ComposerFieldState extends State<ComposerField> {
         color: scheme.surfaceContainerHigh,
         borderRadius: tokens.shapes.extraLarge,
       ),
-      padding: themedInsets(context, const EdgeInsets.fromLTRB(20, 4, 4, 4)),
+      padding: themedInsets(
+        context,
+        EdgeInsets.fromLTRB(widget.leading != null ? 8 : 20, 4, 4, 4),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
+          if (widget.leading != null) widget.leading!,
           Expanded(
             child: Padding(
               padding: themedInsets(

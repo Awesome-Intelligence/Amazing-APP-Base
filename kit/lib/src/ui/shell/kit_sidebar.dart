@@ -98,6 +98,7 @@ class KitSidebar extends StatelessWidget {
     this.footer,
     this.footerActions = const [],
     this.bottomBar,
+    this.contentBuilder,
     this.expandedWidth = 256,
     this.collapsedWidth = 72,
   });
@@ -135,6 +136,15 @@ class KitSidebar extends StatelessWidget {
   /// 由 [KitSidebarBottomBar] 提供；固定在列表下方，不随列表滚动。
   /// 折叠成窄 Rail 时不渲染（72pt 宽放不下三槽位）。
   final Widget? bottomBar;
+
+  /// 自定义侧栏主体构建器：**替代**按 [items] 渲染的分组目的地列表
+  /// （顶部 [header] / 底部 [footer] / [footerActions] / [bottomBar] 等其余槽位照常）。
+  ///
+  /// 参数 `collapsed` 表示当前是否为宽屏折叠后的窄 Rail（72pt），下游按需
+  /// 渲染紧凑版（如只留图标）。`items` 仍须提供：窄屏底部标签栏仍按它渲染。
+  ///
+  /// 默认 `null` —— 按 [items] 渲染分组目的地列表（既有行为，向后兼容，下游零改动）。
+  final Widget Function(BuildContext context, bool collapsed)? contentBuilder;
 
   final double expandedWidth;
   final double collapsedWidth;
@@ -236,18 +246,20 @@ class KitSidebar extends StatelessWidget {
                 child: effectiveHeader,
               ),
             Expanded(
-              child: ListView(
-                padding: themedInsets(
-                  context,
-                  EdgeInsets.fromLTRB(
-                    collapsed ? 8 : edgeInset,
-                    8,
-                    collapsed ? 8 : edgeInset,
-                    8,
-                  ),
-                ),
-                children: _buildEntries(context),
-              ),
+              child: contentBuilder != null
+                  ? contentBuilder!(context, collapsed)
+                  : ListView(
+                      padding: themedInsets(
+                        context,
+                        EdgeInsets.fromLTRB(
+                          collapsed ? 8 : edgeInset,
+                          8,
+                          collapsed ? 8 : edgeInset,
+                          8,
+                        ),
+                      ),
+                      children: _buildEntries(context),
+                    ),
             ),
             if (!collapsed && footer != null)
               Padding(
