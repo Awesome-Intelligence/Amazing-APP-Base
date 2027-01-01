@@ -144,8 +144,10 @@ class _GalleryPageState extends State<GalleryPage> {
           ),
           GallerySection(
             title: '卡片',
+            // AppCard / SmallCard 自带白卡表面：不再套一层外层 AppCard（禁止卡中套卡）。
+            framed: false,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 AppCard(
                   child: Column(
@@ -284,19 +286,17 @@ class _GalleryPageState extends State<GalleryPage> {
                   progress: 0.6,
                   onTap: () {},
                 ),
-                if (ios26)
-                  const Divider(
-                    height: 0.5,
-                    thickness: 0.5,
-                    indent: 16,
-                    endIndent: 16,
-                  ),
+                // 分隔线走 1 物理像素 HairlineSeparator，左缩进对齐该行文字起点
+                // （HIG Lists and tables：分组行用分隔线表达归属）。
+                if (ios26) const HairlineSeparator(inset: 72, endInset: 16),
                 AppListItem(
                   headlineText: '带尾部文字的条目',
                   trailingText: '今天',
                   onTap: () {},
                 ),
+                if (ios26) const HairlineSeparator(inset: 16, endInset: 16),
                 AddListItem(text: '添加一条', onTap: () {}),
+                if (ios26) const HairlineSeparator(inset: 40, endInset: 16),
                 SizedBox(height: themedSpace(context, ios26 ? 0 : 8)),
                 AppSettingsRow(
                   icon: Icons.palette_outlined,
@@ -304,13 +304,7 @@ class _GalleryPageState extends State<GalleryPage> {
                   value: '示例值',
                   onClick: widget.onOpenSettings,
                 ),
-                if (ios26)
-                  const Divider(
-                    height: 0.5,
-                    thickness: 0.5,
-                    indent: 57,
-                    endIndent: 16,
-                  ),
+                if (ios26) const HairlineSeparator(inset: 57, endInset: 16),
                 ToggleRow(
                   title: '开关行',
                   subtitle: '整行可点',
@@ -318,6 +312,7 @@ class _GalleryPageState extends State<GalleryPage> {
                   isChecked: _toggle,
                   onCheckedChange: (v) => setState(() => _toggle = v),
                 ),
+                if (ios26) const HairlineSeparator(inset: 16, endInset: 16),
                 Padding(
                   padding: EdgeInsets.fromLTRB(16, 4, 16, ios26 ? 12 : 0),
                   child: Wrap(
@@ -341,9 +336,13 @@ class _GalleryPageState extends State<GalleryPage> {
           ),
           GallerySection(
             title: '日历',
+            // AppCalendar 自带白卡表面，不再套外层卡（禁止卡中套卡）。
+            framed: false,
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 380),
+                // 手机屏（内容宽 408）占满与其它分组卡同宽；iPad / 宽屏封顶
+                // 440 居中，不拉成超宽日历。
+                constraints: const BoxConstraints(maxWidth: 440),
                 child: AppCalendar(
                   selectedDate: _selectedDate,
                   onDateSelected: (d) => setState(() => _selectedDate = d),
@@ -356,30 +355,56 @@ class _GalleryPageState extends State<GalleryPage> {
           ),
           GallerySection(
             title: '骨架屏',
+            cardPadding: ios26 ? EdgeInsets.zero : null,
             child: Column(
               children: [
-                SkeletonTextLine(width: 160),
-                SizedBox(height: themedSpace(context, 8)),
-                SkeletonTextLine(),
-                SizedBox(height: themedSpace(context, 8)),
-                SkeletonTextLine(width: 200, lineHeight: 12),
+                // iOS 26 卡片零内边距 → 文本行自己缩进 16 对齐 SkeletonListItem
+                // 的行内边距（两者文字起点都落在 32pt，不互相错位）。
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    ios26 ? 16 : 0,
+                    ios26 ? 16 : 0,
+                    ios26 ? 16 : 0,
+                    0,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SkeletonTextLine(width: 160),
+                      SizedBox(height: themedSpace(context, 8)),
+                      SkeletonTextLine(),
+                      SizedBox(height: themedSpace(context, 8)),
+                      SkeletonTextLine(width: 200, lineHeight: 12),
+                    ],
+                  ),
+                ),
                 SizedBox(height: themedSpace(context, 16)),
                 SkeletonListItem(),
                 SkeletonListItem(showAvatar: false),
+                if (ios26) SizedBox(height: 8),
               ],
             ),
           ),
           GallerySection(
             title: '空状态',
+            framed: false,
             child: Column(
               children: [
-                EmptyStates.goals(),
-                const Divider(),
-                EmptyStates.noSearchResults('关键词'),
-                const Divider(),
-                EmptyStates.noFilterResults(),
-                const Divider(),
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      EmptyStates.goals(),
+                      const HairlineSeparator(inset: 16, endInset: 16),
+                      EmptyStates.noSearchResults('关键词'),
+                      const HairlineSeparator(inset: 16, endInset: 16),
+                      EmptyStates.noFilterResults(),
+                    ],
+                  ),
+                ),
+                SizedBox(height: themedSpace(context, 12)),
                 SettingsCard(
+                  margin: EdgeInsets.zero,
                   children: const [EmptyHintRow(text: '分组内空态：一行次级提示')],
                 ),
               ],
@@ -387,7 +412,12 @@ class _GalleryPageState extends State<GalleryPage> {
           ),
           GallerySection(
             title: '字段行',
+            framed: false,
             child: SettingsCard(
+              // 列表已自带 16pt 页面边距，这里不再叠第二层 16pt 外边距。
+              margin: EdgeInsets.zero,
+              // 字段行没有前置图标砖，分隔线缩进对齐文字起点 16。
+              dividerIndent: 16,
               children: const [
                 FieldRow(label: '名称', value: '值'),
                 FieldRow(label: '主题风格', value: 'iOS 26'),
@@ -424,6 +454,13 @@ class _GalleryPageState extends State<GalleryPage> {
                       ],
                       onItemSelected: (p, s) => _toast('选第 $p 项（子索引 $s）'),
                     ),
+                  ],
+                ),
+                SizedBox(height: themedSpace(context, 8)),
+                Row(
+                  children: [
+                    Text('ActionMenuRow', style: tokens.textTheme.bodyMedium),
+                    const Spacer(),
                     ActionMenuRow(
                       onEdit: () => _toast('编辑'),
                       onDelete: () => _toast('删除'),
@@ -517,6 +554,8 @@ class _GalleryPageState extends State<GalleryPage> {
           ),
           GallerySection(
             title: '今日摘要',
+            // TodayBriefCard 自带 AppCard 表面。
+            framed: false,
             child: TodayBriefCard(
               brief: TodayBrief.from([
                 BriefEntry(
@@ -539,8 +578,7 @@ class _GalleryPageState extends State<GalleryPage> {
             title: '底部导航 + 分页指示器',
             child: Column(
               children: [
-                // HIG Tab bars：标签栏只放导航目的地；「新建」这类动作用独立的右侧
-                // 玻璃圆钮（trailingActionIcon）或工具栏按钮呈现。
+                // HIG Tab bars：标签栏只放导航目的地，动作放工具栏。
                 MediaQuery(
                   data: MediaQuery.of(context).copyWith(
                     padding: MediaQuery.paddingOf(context).copyWith(bottom: 0),
@@ -567,9 +605,6 @@ class _GalleryPageState extends State<GalleryPage> {
                     ],
                     selectedIndex: _navIndex,
                     onItemSelected: (i) => setState(() => _navIndex = i),
-                    trailingActionIcon: ios26 ? Icons.add : null,
-                    onTrailingAction: ios26 ? () => _toast('新建') : null,
-                    trailingActionTooltip: ios26 ? '新建' : null,
                   ),
                 ),
                 SizedBox(height: themedSpace(context, 8)),
@@ -688,6 +723,8 @@ class _GalleryPageState extends State<GalleryPage> {
           ),
           GallerySection(
             title: '工具审批',
+            // ToolApprovalCard 自带白卡与描边。
+            framed: false,
             child: ToolApprovalCard(
               tool: 'delete_todo',
               args: '{"id":"abc"}',
@@ -704,7 +741,8 @@ class _GalleryPageState extends State<GalleryPage> {
               children: [
                 for (final lang in AppLanguage.values)
                   SecondaryButton(
-                    text: lang.name,
+                    // 用本地化语言名（跟随系统 / 简体中文…），不显示枚举名。
+                    text: KitStringsScope.of(context).languageName(lang),
                     onPressed: () =>
                         _toast('语言示例：${KitStrings.forLanguage(lang).cancel}'),
                   ),

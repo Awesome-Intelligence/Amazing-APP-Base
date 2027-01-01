@@ -37,6 +37,21 @@ class TodayBriefCard extends StatelessWidget {
 
     final upcoming = brief.upcoming.take(maxUpcoming).toList();
 
+    // 时间列宽按「00:00」在当前字号/缩放下的实测宽度算：固定 44pt 在
+    // 「19:04」这类数字上会折成两行（HIG Typography：按字号自适应、避免折行/截断）。
+    final timeStyle = tokens.textTheme.labelLarge?.copyWith(
+      color: tokens.colorScheme.onSurfaceVariant,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final painter = TextPainter(
+      text: TextSpan(text: '00:00', style: timeStyle),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final timeWidth = painter.width.ceilToDouble() + 8;
+    painter.dispose();
+
     return AppCard(
       padding: themedInsets(context, const EdgeInsets.fromLTRB(16, 14, 16, 12)),
       child: Column(
@@ -56,6 +71,7 @@ class TodayBriefCard extends StatelessWidget {
                 ),
                 child: _BriefRow(
                   entry: entry,
+                  timeWidth: timeWidth,
                   onTap: onEntryTap == null ? null : () => onEntryTap!(entry),
                 ),
               ),
@@ -67,9 +83,10 @@ class TodayBriefCard extends StatelessWidget {
 }
 
 class _BriefRow extends StatelessWidget {
-  const _BriefRow({required this.entry, this.onTap});
+  const _BriefRow({required this.entry, required this.timeWidth, this.onTap});
 
   final BriefEntry entry;
+  final double timeWidth;
   final VoidCallback? onTap;
 
   @override
@@ -81,11 +98,14 @@ class _BriefRow extends StatelessWidget {
     final row = Row(
       children: [
         SizedBox(
-          width: 44,
+          width: timeWidth,
           child: Text(
             time,
+            maxLines: 1,
+            softWrap: false,
             style: tokens.textTheme.labelLarge?.copyWith(
               color: tokens.colorScheme.onSurfaceVariant,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ),

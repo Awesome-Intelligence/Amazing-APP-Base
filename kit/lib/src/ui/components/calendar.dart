@@ -401,7 +401,11 @@ class _CalendarDayCell extends StatelessWidget {
               : tokens.colorScheme.onSecondaryContainer)
         : day.isCurrentMonth
         ? tokens.colorScheme.onSurface
-        : tokens.colorScheme.onSurfaceVariant.withValues(alpha: 0.5);
+        // 相邻月份日期也要满足 4.5:1：onSurfaceVariant 在白/黑底约 5:1，
+        // 旧实现再叠 50% 透明度只剩 ~2:1（HIG Accessibility 对比度表）。
+        : (ios26
+              ? tokens.colorScheme.onSurfaceVariant
+              : tokens.colorScheme.onSurfaceVariant.withValues(alpha: 0.5));
 
     // 读屏要能听出「几月几号 + 今天 / 已选中 / 本周已选中」，
     // 光念一个「15」是没用的。
@@ -434,7 +438,7 @@ class _CalendarDayCell extends StatelessWidget {
               day.dayNumber,
               style: tokens.textTheme.bodyMedium?.copyWith(
                 fontWeight: (isSelected || day.isToday)
-                    ? FontWeight.w600
+                    ? accessibleFontWeight(context, FontWeight.w600)
                     : null,
                 color: foreground,
               ),

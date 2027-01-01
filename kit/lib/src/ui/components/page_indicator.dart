@@ -35,14 +35,20 @@ class PageIndicator extends StatelessWidget {
     final tokens = KitTheme.of(context);
     final s = KitStringsScope.of(context);
     final ios26 = tokens.themeStyle == ThemeStyle.ios26;
-    // 未选中点用足够可见的中性灰（outlineVariant 在浅底几乎看不见）。
-    final inactiveColor = ios26
-        ? tokens.colorScheme.onSurfaceVariant.withValues(
-            alpha: tokens.isDark ? 0.50 : 0.45,
-          )
-        : tokens.colorScheme.outlineVariant;
-
     final horizontal = axis == Axis.horizontal;
+    // HIG Page controls：指示点始终等距且等大，实心点表示当前页；
+    // 不自定义染色（系统自动着色）。iOS 26 横向页面控制用单色前景：
+    // 当前页 = label（solid），其余 = secondaryLabel，两者对比度均 ≥4.5:1。
+    final inactiveColor = ios26
+        ? (horizontal
+              ? tokens.colorScheme.onSurfaceVariant
+              : tokens.colorScheme.onSurfaceVariant.withValues(
+                  alpha: tokens.isDark ? 0.50 : 0.45,
+                ))
+        : tokens.colorScheme.outlineVariant;
+    final activeColor = ios26 && horizontal
+        ? tokens.colorScheme.onSurface
+        : tokens.colorScheme.primary;
     return Semantics(
       label: s.pageIndicator(currentPage + 1, pageCount),
       excludeSemantics: true,
@@ -72,13 +78,11 @@ class PageIndicator extends StatelessWidget {
                 ),
                 curve: motionCurve(context, Curves.easeOut),
                 constraints: BoxConstraints.tightFor(
-                  width: horizontal && i == currentPage ? 16 : 6,
-                  height: !horizontal && i == currentPage ? 16 : 6,
+                  width: 6,
+                  height: horizontal ? 6 : (i == currentPage ? 16 : 6),
                 ),
                 decoration: BoxDecoration(
-                  color: i == currentPage
-                      ? tokens.colorScheme.primary
-                      : inactiveColor,
+                  color: i == currentPage ? activeColor : inactiveColor,
                   borderRadius: themedCorner(context, 3),
                 ),
               ),

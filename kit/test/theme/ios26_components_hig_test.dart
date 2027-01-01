@@ -270,7 +270,7 @@ void main() {
       expect(sent, 1);
     });
 
-    testWidgets('PageIndicator 支持横向页面控制且未选中圆点可见', (tester) async {
+    testWidgets('PageIndicator 横向页面控制：等距等大圆点，当前页实心、未选可见', (tester) async {
       await pumpIos(
         tester,
         const Center(
@@ -287,10 +287,15 @@ void main() {
           .widgetList<AnimatedContainer>(find.byType(AnimatedContainer))
           .toList();
       expect(dots.length, 4);
-      expect(dots[1].constraints?.maxWidth, 16);
-      expect(dots[0].constraints?.maxWidth, 6);
-      final dotColor = (dots[0].decoration! as BoxDecoration).color!;
-      expect(contrast(dotColor, Colors.white), greaterThan(1.2));
+      // HIG Page controls：圆点始终等距（大小一致），实心点表示当前页。
+      for (final dot in dots) {
+        expect(dot.constraints?.maxWidth, 6);
+        expect(dot.constraints?.maxHeight, 6);
+      }
+      final activeColor = (dots[1].decoration! as BoxDecoration).color!;
+      final inactiveColor = (dots[0].decoration! as BoxDecoration).color!;
+      expect(activeColor, isNot(inactiveColor));
+      expect(contrast(inactiveColor, Colors.white), greaterThan(4.5));
     });
 
     testWidgets('窄屏 320pt 下日历点击区高度 ≥44pt 且不溢出', (tester) async {

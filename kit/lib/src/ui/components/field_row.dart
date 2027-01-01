@@ -48,7 +48,19 @@ class FieldRow extends StatelessWidget {
               Expanded(child: Text(label, style: labelStyle)),
               SizedBox(width: themedSpace(context, 12)),
               Flexible(
-                child: Text(value, style: valueStyle, textAlign: TextAlign.end),
+                // Align 把列撑满并靠右：Row 里裸 Text 会按自然宽度紧贴左侧，
+                // textAlign.end 不生效，值会停在卡片中间而不是右缘。
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  // 宽度撑满自己的那一半（把文字推到右缘），高度只取文字高度，
+                  // 不要在 Row 里纵向铺满被居中。
+                  heightFactor: 1,
+                  child: Text(
+                    value,
+                    style: valueStyle,
+                    textAlign: TextAlign.end,
+                  ),
+                ),
               ),
             ],
           );

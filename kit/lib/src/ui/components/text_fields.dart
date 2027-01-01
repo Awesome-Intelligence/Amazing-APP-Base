@@ -27,6 +27,7 @@ InputDecoration themedInputDecoration(
   String? error,
   Widget? suffix,
   Widget? prefix,
+  bool forceError = false,
 }) {
   final tokens = KitTheme.of(context);
   final scheme = tokens.colorScheme;
@@ -62,11 +63,16 @@ InputDecoration themedInputDecoration(
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: iosCorner,
-        borderSide: BorderSide.none,
+        borderSide: forceError
+            ? BorderSide(color: scheme.error)
+            : BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: iosCorner,
-        borderSide: BorderSide(color: scheme.primary, width: 1.5),
+        borderSide: BorderSide(
+          color: forceError ? scheme.error : scheme.primary,
+          width: 1.5,
+        ),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: iosCorner,
@@ -185,6 +191,8 @@ class _SimpleTextFieldState extends State<SimpleTextField> {
     }
   }
 
+  bool get _hasHelperText => (widget.helperText ?? '').trim().isNotEmpty;
+
   @override
   void dispose() {
     _controller.removeListener(_onTextChanged);
@@ -242,8 +250,13 @@ class _SimpleTextFieldState extends State<SimpleTextField> {
         context,
         label: widget.label,
         hint: widget.hint,
-        helper: widget.helperText,
-        error: widget.isError ? (widget.helperText ?? ' ') : null,
+        // iOS 26 的辅助/错误文案由外层按标签同一条左对齐线绘制（InputDecoration
+        // 自带的 helper/error 会被 contentPadding 缩进 16pt，与标签错位）。
+        helper: ios26 ? null : widget.helperText,
+        error: ios26
+            ? null
+            : (widget.isError ? (widget.helperText ?? ' ') : null),
+        forceError: ios26 && widget.isError,
         suffix: clearSuffix,
       ),
     );
@@ -251,24 +264,41 @@ class _SimpleTextFieldState extends State<SimpleTextField> {
     if (widget.contentDescription != null) {
       field = Semantics(label: widget.contentDescription, child: field);
     }
-    if (tokens.themeStyle == ThemeStyle.ios26 && widget.label.isNotEmpty) {
-      // MergeSemantics 让外置 label 与输入框合并成一个读屏节点，不会念两遍或失联。
+    if (ios26 && (widget.label.isNotEmpty || _hasHelperText)) {
+      // MergeSemantics 让外置 label / 辅助文案与输入框合并成一个读屏节点。
       return MergeSemantics(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 4, bottom: 6),
-              child: Text(
-                widget.label,
-                style: tokens.textTheme.bodySmall?.copyWith(
-                  fontSize: 13,
-                  color: tokens.colorScheme.onSurfaceVariant,
+            if (widget.label.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(left: 4, bottom: 6),
+                child: Text(
+                  widget.label,
+                  style: tokens.textTheme.bodySmall?.copyWith(
+                    fontSize: 13,
+                    color: tokens.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
-            ),
             field,
+            if (_hasHelperText)
+              Padding(
+                padding: const EdgeInsets.only(left: 4, top: 6),
+                child: Semantics(
+                  liveRegion: widget.isError,
+                  child: Text(
+                    widget.helperText!,
+                    style: tokens.textTheme.bodySmall?.copyWith(
+                      fontSize: 13,
+                      color: widget.isError
+                          ? tokens.colorScheme.error
+                          : tokens.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       );

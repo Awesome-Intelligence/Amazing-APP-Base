@@ -203,6 +203,7 @@ class KitListScreen<T> extends StatelessWidget {
 
   Widget _body(BuildContext context, ThemeTokens tokens) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // 搜索 + 筛选区：底色用 surface，和列表区的 background 拉开一层，
         // 滚动时列表从下面穿过去也不会粘在一起。
@@ -212,6 +213,7 @@ class KitListScreen<T> extends StatelessWidget {
               ? Colors.transparent
               : tokens.colorScheme.surface,
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
                 padding: themedInsets(
@@ -219,6 +221,7 @@ class KitListScreen<T> extends StatelessWidget {
                   const EdgeInsets.symmetric(horizontal: 16),
                 ),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     CollapsibleSection(
                       isVisible: isSearchActive,
@@ -244,24 +247,27 @@ class KitListScreen<T> extends StatelessWidget {
                         // 用 Row 而不是横向 ListView：筛选标签一般 3–6 个，
                         // 建一份懒列表不划算，还会因为拿不到确定高度而需要写死行高
                         // （写死就会把 Chip 的 48 触控区裁掉）。
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              for (
-                                var i = 0;
-                                i < filterOptions.length;
-                                i++
-                              ) ...[
-                                if (i > 0)
-                                  SizedBox(width: themedSpace(context, 8)),
-                                KitFilterChip(
-                                  title: filterOptions[i],
-                                  isSelected: selectedFilterIndex == i,
-                                  onTap: () => onFilterSelected(i),
-                                ),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                for (
+                                  var i = 0;
+                                  i < filterOptions.length;
+                                  i++
+                                ) ...[
+                                  if (i > 0)
+                                    SizedBox(width: themedSpace(context, 8)),
+                                  KitFilterChip(
+                                    title: filterOptions[i],
+                                    isSelected: selectedFilterIndex == i,
+                                    onTap: () => onFilterSelected(i),
+                                  ),
+                                ],
                               ],
-                            ],
+                            ),
                           ),
                         ),
                       ),
@@ -380,7 +386,6 @@ class _Ios26ListLayoutState<T> extends State<_Ios26ListLayout<T>> {
     final screen = widget.screen;
     final tokens = KitTheme.of(context);
     final strings = KitStringsScope.of(context);
-    final topInset = MediaQuery.paddingOf(context).top;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final isDefaultPadding = screen.listPadding == const EdgeInsets.all(16);
     final effectivePadding = isDefaultPadding
@@ -390,8 +395,10 @@ class _Ios26ListLayoutState<T> extends State<_Ios26ListLayout<T>> {
     return ColoredBox(
       color: screen.backgroundColor ?? tokens.extras.background,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(height: topInset),
+          // Header 自身通过 SafeArea 处理状态栏/灵动岛安全区，这里不再额外垫
+          // 一段 topInset（旧实现叠加两遍，页头与标题整体被顶下去 ~59pt）。
           Header(
             title: screen.isSearchActive || !_scrolled ? '' : screen.title,
             leading1: screen.isSearchActive
@@ -429,6 +436,7 @@ class _Ios26ListLayoutState<T> extends State<_Ios26ListLayout<T>> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 CollapsibleSection(
                   isVisible: screen.isSearchActive,
@@ -438,6 +446,7 @@ class _Ios26ListLayoutState<T> extends State<_Ios26ListLayout<T>> {
                       query: screen.searchQuery,
                       onQueryChange: screen.onSearchQueryChange,
                       onSearch: () {},
+                      autofocus: true,
                     ),
                   ),
                 ),
@@ -446,23 +455,26 @@ class _Ios26ListLayoutState<T> extends State<_Ios26ListLayout<T>> {
                     isVisible: !screen.isSearchActive,
                     child: Padding(
                       padding: const EdgeInsets.only(top: 2, bottom: 8),
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            for (
-                              var i = 0;
-                              i < screen.filterOptions.length;
-                              i++
-                            ) ...[
-                              if (i > 0) const SizedBox(width: 8),
-                              KitFilterChip(
-                                title: screen.filterOptions[i],
-                                isSelected: screen.selectedFilterIndex == i,
-                                onTap: () => screen.onFilterSelected(i),
-                              ),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              for (
+                                var i = 0;
+                                i < screen.filterOptions.length;
+                                i++
+                              ) ...[
+                                if (i > 0) const SizedBox(width: 8),
+                                KitFilterChip(
+                                  title: screen.filterOptions[i],
+                                  isSelected: screen.selectedFilterIndex == i,
+                                  onTap: () => screen.onFilterSelected(i),
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
                       ),
                     ),
@@ -511,11 +523,19 @@ class _Ios26ListLayoutState<T> extends State<_Ios26ListLayout<T>> {
       );
     }
     if (screen.viewMode == ListViewMode.gallery) {
+      final bottomInset = MediaQuery.paddingOf(context).bottom;
       return LayoutBuilder(
         builder: (context, constraints) {
           final spacing = gridSpacingFor(constraints.maxWidth);
           return GridView.builder(
-            padding: EdgeInsets.all(spacing.margin),
+            // 网格视图同样要给 Home Indicator 与悬浮主按钮留出底部安全距离，
+            // 否则最后一行会被 FAB / 底部安全区压住（HIG Layout：Safe area）。
+            padding: EdgeInsets.fromLTRB(
+              spacing.margin,
+              spacing.margin,
+              spacing.margin,
+              bottomInset + 104,
+            ),
             gridDelegate: adaptiveGridDelegate(
               width: constraints.maxWidth,
               minColumns: screen.galleryColumns,

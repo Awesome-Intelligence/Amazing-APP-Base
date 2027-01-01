@@ -145,7 +145,13 @@ class _AvatarStackState extends State<AvatarStack> {
 
     final overflow = contacts.length > widget.maxVisible;
     final expanded = _expanded && overflow;
-    final step = widget.avatarSize / 3; // 相邻圆心距 = 1/3 直径 → 重叠 2/3
+    final tokens = KitTheme.of(context);
+    // 重叠 25%（旧实现 2/3 重叠把首字母盖成残字）。收起态叠放头像加一圈
+    // 卡片底色描边，让相邻圆有清晰边界（HIG Layout：不能遮住可读内容）。
+    final step = widget.avatarSize * 0.75;
+    final ringColor = tokens.themeStyle == ThemeStyle.ios26
+        ? tokens.ios26Surfaces.cardBackground
+        : tokens.colorScheme.surface;
 
     final Widget content;
     if (expanded) {
@@ -201,6 +207,7 @@ class _AvatarStackState extends State<AvatarStack> {
                 child: _AvatarItem(
                   contact: visible[i],
                   size: widget.avatarSize,
+                  ringColor: ringColor,
                   onTap: () => widget.onContactClick(visible[i]),
                 ),
               ),
@@ -209,6 +216,7 @@ class _AvatarStackState extends State<AvatarStack> {
               child: _OverflowBadge(
                 count: hidden,
                 size: widget.avatarSize,
+                ringColor: ringColor,
                 onTap: () => setState(() => _expanded = true),
               ),
             ),
@@ -253,6 +261,7 @@ class _AvatarItem extends StatelessWidget {
     this.onRemove,
     this.selected = false,
     this.showRemove = false,
+    this.ringColor,
   });
 
   final ContactItem contact;
@@ -261,6 +270,9 @@ class _AvatarItem extends StatelessWidget {
   final VoidCallback? onRemove;
   final bool selected;
   final bool showRemove;
+
+  /// 叠放收起态的底色描边色（null 不描边）。
+  final Color? ringColor;
 
   @override
   Widget build(BuildContext context) {
@@ -293,6 +305,9 @@ class _AvatarItem extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: tokens.colorScheme.primaryContainer,
                       shape: BoxShape.circle,
+                      border: ringColor == null
+                          ? null
+                          : Border.all(color: ringColor!, width: 2),
                     ),
                     clipBehavior: Clip.antiAlias,
                     alignment: Alignment.center,
@@ -398,11 +413,13 @@ class _OverflowBadge extends StatelessWidget {
     required this.count,
     required this.size,
     required this.onTap,
+    this.ringColor,
   });
 
   final int count;
   final double size;
   final VoidCallback onTap;
+  final Color? ringColor;
 
   @override
   Widget build(BuildContext context) {
@@ -431,8 +448,8 @@ class _OverflowBadge extends StatelessWidget {
                     color: tokens.colorScheme.secondaryContainer,
                     shape: BoxShape.circle,
                     border: Border.all(
-                      // 描边用页面底色，让「+N」从被盖住的头像里跳出来。
-                      color: tokens.extras.background,
+                      // 描边用卡片底色，让「+N」从被盖住的头像里跳出来。
+                      color: ringColor ?? tokens.extras.background,
                       width: 2,
                     ),
                   ),

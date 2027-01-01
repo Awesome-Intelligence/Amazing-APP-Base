@@ -32,6 +32,7 @@ class KitSearchBar extends StatefulWidget {
     this.onFilterClick,
     this.filterActive = false,
     this.inToolbar = false,
+    this.autofocus = false,
   });
 
   final String query;
@@ -54,6 +55,10 @@ class KitSearchBar extends StatefulWidget {
   /// iOS 26 专属：true 表示搜索框位于工具栏（玻璃材质）；false 表示内联在内容区
   /// （标准灰填充内容样式）。其余主题忽略。
   final bool inToolbar;
+
+  /// 出现时是否自动聚焦（模板页点放大镜进入搜索态时用：直接弹键盘可输入，
+  /// 聚焦后右侧出现「取消」按钮，符合 HIG Search fields / Searching）。
+  final bool autofocus;
 
   @override
   State<KitSearchBar> createState() => _KitSearchBarState();
@@ -131,6 +136,7 @@ class _KitSearchBarState extends State<KitSearchBar> {
           child: TextField(
             controller: _controller,
             focusNode: _focusNode,
+            autofocus: widget.autofocus,
             enabled: widget.enabled,
             onChanged: widget.onQueryChange,
             onSubmitted: (_) => _submit(),
@@ -194,23 +200,7 @@ class _KitSearchBarState extends State<KitSearchBar> {
                   : tokens.colorScheme.onSurfaceVariant,
             ),
           ),
-        if (showCancel)
-          TextButton(
-            onPressed: _cancel,
-            style: TextButton.styleFrom(
-              foregroundColor: themedAccentTextColor(context, smallText: true),
-              minimumSize: const Size(44, 44),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              textStyle: TextStyle(
-                fontSize: 16,
-                fontWeight: accessibleFontWeight(context, FontWeight.w400),
-              ),
-            ),
-            child: Text(strings.cancel),
-          )
-        else
-          SizedBox(width: themedSpace(context, ios26 ? 4 : 4)),
+        SizedBox(width: themedSpace(context, 4)),
       ],
     );
 
@@ -240,35 +230,31 @@ class _KitSearchBarState extends State<KitSearchBar> {
           child: inputRow,
         );
       }
-      if (!hasFilter) return searchField;
 
-      final filterColor = widget.filterActive
-          ? themedAccentTextColor(context, smallText: true)
-          : tokens.colorScheme.onSurfaceVariant;
-      if (!widget.inToolbar) {
-        return Row(
-          children: [
-            Expanded(child: searchField),
-            const SizedBox(width: 4),
-            IconButton(
-              onPressed: widget.enabled ? widget.onFilterClick : null,
-              tooltip: strings.filter,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-              icon: Icon(
-                themedIcon(context, Icons.swap_vert),
-                size: 22,
-                color: filterColor,
-              ),
+      // 聚焦态：右侧出现「取消」（HIG Search fields：搜索框 + 取消在框外右侧，
+      // 不应嵌在灰色填充框内部）；此时筛选钮让位给取消。
+      Widget? trailing;
+      if (showCancel) {
+        trailing = TextButton(
+          onPressed: _cancel,
+          style: TextButton.styleFrom(
+            foregroundColor: themedAccentTextColor(context, smallText: true),
+            minimumSize: const Size(44, 44),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            textStyle: TextStyle(
+              fontSize: 16,
+              fontWeight: accessibleFontWeight(context, FontWeight.w400),
             ),
-          ],
+          ),
+          child: Text(strings.cancel),
         );
-      }
-      return Row(
-        children: [
-          Expanded(child: searchField),
-          const SizedBox(width: 8),
-          Tooltip(
+      } else if (hasFilter) {
+        final filterColor = widget.filterActive
+            ? themedAccentTextColor(context, smallText: true)
+            : tokens.colorScheme.onSurfaceVariant;
+        if (widget.inToolbar) {
+          trailing = Tooltip(
             message: strings.filter,
             child: LiquidGlass(
               borderRadius: const BorderRadius.all(Radius.circular(999)),
@@ -293,7 +279,27 @@ class _KitSearchBarState extends State<KitSearchBar> {
                 ),
               ),
             ),
-          ),
+          );
+        } else {
+          trailing = IconButton(
+            onPressed: widget.enabled ? widget.onFilterClick : null,
+            tooltip: strings.filter,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+            icon: Icon(
+              themedIcon(context, Icons.swap_vert),
+              size: 22,
+              color: filterColor,
+            ),
+          );
+        }
+      }
+      if (trailing == null) return searchField;
+      return Row(
+        children: [
+          Expanded(child: searchField),
+          SizedBox(width: widget.inToolbar && !showCancel ? 8 : 4),
+          trailing,
         ],
       );
     }

@@ -59,6 +59,9 @@ class SelectDropdown<T> extends StatelessWidget {
         borderRadius: iosRadius,
         borderSide: BorderSide.none,
       );
+      final disabledFg = themedDisabledContentColor(context);
+      final fg = enabled ? tokens.colorScheme.onSurface : disabledFg;
+      final iconFg = enabled ? tokens.colorScheme.onSurfaceVariant : disabledFg;
       final field = Container(
         decoration: BoxDecoration(
           color: tokens.extras.surfaceVariant,
@@ -92,21 +95,40 @@ class SelectDropdown<T> extends StatelessWidget {
                 isExpanded: true,
                 isDense: true,
                 borderRadius: BorderRadius.circular(20),
-                // 与 SimpleMenuButton 的 iOS 26 菜单材质一致（常规浮层，不用实心板）。
-                dropdownColor: tokens.colorScheme.surface.withValues(
-                  alpha: 0.94,
-                ),
+                // 与 SimpleMenuButton 的 iOS 26 菜单材质一致：不透明提升面
+                // （0.94 半透明会让底层文字透出来叠字，HIG Color 可读性）。
+                dropdownColor: tokens.ios26Surfaces.cardBackground,
                 elevation: 6,
                 // hint 已由 InputDecorator 绘制，这里不再重复一份（否则未选中时叠字）。
                 icon: Icon(
                   themedIcon(context, Icons.expand_more),
                   size: 20,
-                  color: tokens.colorScheme.onSurfaceVariant,
+                  color: iconFg,
                 ),
                 style: tokens.textTheme.bodyLarge?.copyWith(
                   fontWeight: accessibleFontWeight(context, FontWeight.w400),
-                  color: tokens.colorScheme.onSurface,
+                  color: fg,
                 ),
+                // 收起态只显示当前值（HIG Pop-up buttons / Menus：勾选标记属于
+                // 展开后的菜单项；旧实现把蓝勾也塞进收起态，像多了一个前置图标）。
+                selectedItemBuilder: (_) => [
+                  for (final option in options)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        option.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: tokens.textTheme.bodyLarge?.copyWith(
+                          fontWeight: accessibleFontWeight(
+                            context,
+                            FontWeight.w400,
+                          ),
+                          color: fg,
+                        ),
+                      ),
+                    ),
+                ],
                 items: [
                   for (final option in options)
                     DropdownMenuItem<T>(
@@ -135,7 +157,10 @@ class SelectDropdown<T> extends StatelessWidget {
                                 child: Text(
                                   option.label,
                                   style: tokens.textTheme.bodyLarge?.copyWith(
-                                    fontWeight: accessibleFontWeight(context, FontWeight.w400),
+                                    fontWeight: accessibleFontWeight(
+                                      context,
+                                      FontWeight.w400,
+                                    ),
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),

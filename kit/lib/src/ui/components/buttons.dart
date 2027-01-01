@@ -16,6 +16,7 @@ class PrimaryButton extends StatelessWidget {
     required this.onPressed,
     this.enabled = true,
     this.expand = false,
+    this.compact = false,
   });
 
   final String text;
@@ -24,6 +25,10 @@ class PrimaryButton extends StatelessWidget {
 
   /// 撑满父宽度（表单底部主操作常用）。
   final bool expand;
+
+  /// iOS 26 紧凑档（44pt 高、15pt 字）：与 [SmallSecondaryButton] 并排时
+  /// 用样式（蓝底）而不是尺寸区分主次（HIG Buttons：不要用不同尺寸区分首选）。
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -36,8 +41,8 @@ class PrimaryButton extends StatelessWidget {
       return SizedBox(
         width: expand ? double.infinity : null,
         child: ConstrainedBox(
-          // 最小 50pt；Dynamic Type 放大时随文字长高，避免裁切。
-          constraints: const BoxConstraints(minHeight: 50),
+          // 标准最小 50pt、紧凑档 44pt；Dynamic Type 放大时随文字长高，避免裁切。
+          constraints: BoxConstraints(minHeight: compact ? 44 : 50),
           child: Material(
             color: on
                 ? tokens.colorScheme.primary
@@ -52,7 +57,10 @@ class PrimaryButton extends StatelessWidget {
               child: Padding(
                 padding: themedInsets(
                   context,
-                  const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  EdgeInsets.symmetric(
+                    horizontal: compact ? 16 : 24,
+                    vertical: compact ? 10 : 12,
+                  ),
                 ),
                 child: Center(
                   widthFactor: expand ? null : 1,
@@ -61,8 +69,11 @@ class PrimaryButton extends StatelessWidget {
                     text,
                     textAlign: TextAlign.center,
                     style: tokens.textTheme.labelLarge?.copyWith(
-                      fontSize: 17,
-                      fontWeight: accessibleFontWeight(context, FontWeight.w600),
+                      fontSize: compact ? 15 : 17,
+                      fontWeight: accessibleFontWeight(
+                        context,
+                        FontWeight.w600,
+                      ),
                       color: on
                           ? tokens.colorScheme.onPrimary
                           : tokens.colorScheme.onSurfaceVariant,
@@ -269,10 +280,7 @@ class SmallSecondaryButton extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: tokens.textTheme.bodyMedium?.copyWith(
                     fontSize: 15,
-                    fontWeight: accessibleFontWeight(
-                      context,
-                      FontWeight.w500,
-                    ),
+                    fontWeight: accessibleFontWeight(context, FontWeight.w500),
                     color: on
                         ? scheme.onSurface
                         : themedDisabledContentColor(context),
@@ -353,7 +361,9 @@ class FilledIconButton extends StatelessWidget {
           ),
         ),
       );
-      return tooltip == null ? button : Tooltip(message: tooltip!, child: button);
+      return tooltip == null
+          ? button
+          : Tooltip(message: tooltip!, child: button);
     }
     final background = enabled
         ? tokens.colorScheme.primary

@@ -7,16 +7,18 @@ import '../../theme/kit_theme.dart';
 import '../../theme/theme_tokens.dart';
 import 'liquid_glass.dart';
 
-/// iOS 26 菜单浮层样式：0.94 不透明底 + elevation 6 + 外圆角 20 + 竖向 6 内边距，
+/// iOS 26 菜单浮层样式：不透明提升面 + elevation 6 + 外圆角 20 + 竖向 6 内边距，
 /// 内项圆角 14 与外框同心（`_MenuRow` 里统一用 `themedConcentricRadius`）。
 ///
+/// 底从前几轮的 0.94 半透明改为不透明：浅色下底层文字会透过菜单浮层（截图可见
+/// 底下按钮/标签文字与菜单项叠字），HIG Color / Materials 要求前景始终清晰可读。
 /// [SimpleMenuButton]（工具栏横三点）与 [SimpleMenuAnchor]（设置行下拉）共用，
 /// 保证两种触发器的浮层观感一致。非 iOS 26 返回 null（沿用 M3 默认样式）。
 MenuStyle? _ios26MenuStyle(ThemeTokens tokens) {
   if (tokens.themeStyle != ThemeStyle.ios26) return null;
   return MenuStyle(
     backgroundColor: WidgetStatePropertyAll(
-      tokens.colorScheme.surface.withValues(alpha: 0.94),
+      tokens.ios26Surfaces.cardBackground,
     ),
     surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
     elevation: const WidgetStatePropertyAll(6),
@@ -233,8 +235,8 @@ class _MenuRow extends StatelessWidget {
     final fg = item.destructive
         ? accentRed
         : (ios26 && !item.enabled
-            ? tokens.colorScheme.onSurfaceVariant.withValues(alpha: 0.5)
-            : tokens.colorScheme.onSurface);
+              ? tokens.colorScheme.onSurfaceVariant.withValues(alpha: 0.5)
+              : tokens.colorScheme.onSurface);
     final itemIcon = item.icon;
     // HIG「Menus」：下拉菜单中符号放在标题左侧；尾部只放显式 trailingIcon 或子菜单箭头。
     final check = Icon(
@@ -244,11 +246,7 @@ class _MenuRow extends StatelessWidget {
     );
     final leading = itemIcon == null
         ? (item.selected ? check : null)
-        : Icon(
-            themedIcon(context, itemIcon),
-            size: 20,
-            color: fg,
-          );
+        : Icon(themedIcon(context, itemIcon), size: 20, color: fg);
     final trailing = item.trailingIcon != null
         ? Icon(
             themedIcon(context, item.trailingIcon!),

@@ -225,7 +225,8 @@ class FormSection extends StatelessWidget {
             child: Text(
               title,
               style: tokens.textTheme.bodySmall?.copyWith(
-                fontWeight: accessibleFontWeight(context, FontWeight.w500),
+                // 与 SettingsSectionHeader / GallerySection 统一为 Footnote 常规字重。
+                fontWeight: accessibleFontWeight(context, FontWeight.w400),
                 color: tokens.colorScheme.onSurfaceVariant,
               ),
             ),

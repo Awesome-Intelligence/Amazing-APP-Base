@@ -189,7 +189,7 @@ class Header extends StatelessWidget {
         _ios26GlassIconCircle(
           context,
           iconData: themedIcon(context, Icons.chevron_left),
-          size: 25,
+          size: 20,
           onTap: () => Navigator.maybePop(context),
           tooltip: KitStringsScope.of(context).back,
           fg: fg,
@@ -197,7 +197,10 @@ class Header extends StatelessWidget {
         ),
       );
     }
-    if (leadingChildren.isNotEmpty) {
+    // 只在有尾部间隔占位时移除它 —— 自动补的返回圆钮不是分隔符，
+    // 旧实现无条件 removeLast 会把二级页唯一的返回入口删掉（HIG Toolbars：
+    // 层级导航必须保留标准 Back 按钮）。
+    if (leadingChildren.isNotEmpty && leadingChildren.last is SizedBox) {
       leadingChildren.removeLast();
     }
 

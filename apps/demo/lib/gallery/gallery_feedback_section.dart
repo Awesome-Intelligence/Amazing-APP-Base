@@ -33,9 +33,11 @@ class GallerySection extends StatelessWidget {
             padding: themedInsets(
               context,
               EdgeInsets.fromLTRB(
-                tokens.themeStyle == ThemeStyle.ios26 ? 20 : 4,
+                // iOS 26 分组小标题与 SettingsSectionHeader / FormSection 同一条
+                // 28pt 对齐线（列表本身已有 16 左右边距，这里再缩进 12）。
+                tokens.themeStyle == ThemeStyle.ios26 ? 12 : 4,
                 tokens.themeStyle == ThemeStyle.ios26 ? 10 : 8,
-                4,
+                tokens.themeStyle == ThemeStyle.ios26 ? 12 : 4,
                 8,
               ),
             ),
@@ -44,10 +46,12 @@ class GallerySection extends StatelessWidget {
               style: tokens.themeStyle == ThemeStyle.ios26
                   ? tokens.textTheme.bodySmall?.copyWith(
                       fontSize: 13,
-                      fontWeight: accessibleFontWeight(context, FontWeight.w400),
-                      color: tokens.isDark
-                          ? const Color(0xFF9E9EA4)
-                          : const Color(0xFF6C6C70),
+                      fontWeight: accessibleFontWeight(
+                        context,
+                        FontWeight.w400,
+                      ),
+                      // 走语义 token（secondaryLabel），不写死系统灰（HIG Color）。
+                      color: tokens.colorScheme.onSurfaceVariant,
                     )
                   : tokens.textTheme.labelLarge?.copyWith(
                       color: tokens.colorScheme.onSurfaceVariant,

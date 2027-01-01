@@ -360,9 +360,22 @@ class SettingsSectionHeader extends StatelessWidget {
 
 /// 分组卡片：内容不自带内边距，行自带 padding —— 涟漪能铺到卡片边。
 class SettingsCard extends StatelessWidget {
-  const SettingsCard({super.key, required this.children});
+  const SettingsCard({
+    super.key,
+    required this.children,
+    this.dividerIndent = 57,
+    this.margin = const EdgeInsets.symmetric(horizontal: 16),
+  });
 
   final List<Widget> children;
+
+  /// iOS 26 行间发丝分隔线的左缩进（默认 57 对齐带 27pt 图标砖的设置行；
+  /// 纯文字字段行 / 空态提示等无图标行传 16，分隔线才能对齐文字起点）。
+  final double dividerIndent;
+
+  /// 卡片外边距（设置页自带 16 水平缩进；放进已有 16pt 页面边距的列表里时传
+  /// `EdgeInsets.zero`，否则会叠出 32pt 的双重缩进）。
+  final EdgeInsetsGeometry margin;
 
   @override
   Widget build(BuildContext context) {
@@ -374,7 +387,7 @@ class SettingsCard extends StatelessWidget {
         ? themedCorner(context, 16)
         : tokens.shapes.medium;
     return Card(
-      margin: themedInsets(context, const EdgeInsets.symmetric(horizontal: 16)),
+      margin: themedInsets(context, margin),
       elevation: 0,
       color: ios26
           ? tokens.colorScheme.surface
@@ -383,7 +396,15 @@ class SettingsCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        children: _withDividers(context, children, ios26: ios26),
+        // 行内容默认拉满卡片宽度：EmptyHintRow 这类自然宽度子项才不会被
+        // Column 默认的居中布局挤到中间（HIG Layout：对齐元素）。
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: _withDividers(
+          context,
+          children,
+          ios26: ios26,
+          dividerIndent: dividerIndent,
+        ),
       ),
     );
   }
@@ -394,6 +415,7 @@ class SettingsCard extends StatelessWidget {
     BuildContext context,
     List<Widget> items, {
     required bool ios26,
+    required double dividerIndent,
   }) {
     if (!ios26 || items.length < 2) return items;
     final out = <Widget>[];
@@ -404,7 +426,7 @@ class SettingsCard extends StatelessWidget {
           Divider(
             height: 0.5,
             thickness: 0.5,
-            indent: 57,
+            indent: dividerIndent,
             // 系统设置页实测分隔线右端距卡片右缘 20pt。
             endIndent: 20,
             color: KitTheme.of(context).colorScheme.outlineVariant,

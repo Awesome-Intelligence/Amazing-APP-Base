@@ -362,9 +362,7 @@ class SelectableTag extends StatelessWidget {
     if (tokens.themeStyle == ThemeStyle.ios26) {
       // 单色铬层：未显式指定 selectedColor 时，选中态用墨色反白（不用系统蓝）。
       final monoSelected = selectedColor == null;
-      final bg = isSelected
-          ? (monoSelected ? scheme.onSurface : sel)
-          : unsel;
+      final bg = isSelected ? (monoSelected ? scheme.onSurface : sel) : unsel;
       final fg = isSelected
           ? (monoSelected ? scheme.surface : bestContrastTextColor(sel))
           : scheme.onSurface;
@@ -534,10 +532,11 @@ class KitCheckbox extends StatelessWidget {
         onChanged: (v) => onCheckedChange(v ?? false),
         activeColor: checkedColor ?? scheme.primary,
         checkColor: scheme.onPrimary,
-        // HIG iOS 26 `checkbox-selected` / `checkbox-deselected`：圆角小方块（8 圆角），
+        // HIG Toggles：checkbox 是小方块（radio 才是圆形）。18pt 选框上 8pt 圆角
+        // 会被削成正圆，看起来像单选圆点；收到 5pt 才是圆角方块。
         // 未选浅灰填充无描边、选中系统蓝填充白勾。
         shape: ios26
-            ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))
+            ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(5))
             : null,
         side: ios26
             ? BorderSide.none

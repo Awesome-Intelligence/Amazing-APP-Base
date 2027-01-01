@@ -72,7 +72,10 @@ class ToolApprovalCard extends StatelessWidget {
                   child: Text(
                     title ?? strings.chatApprovalTitle,
                     style: tokens.textTheme.bodyLarge?.copyWith(
-                      fontWeight: accessibleFontWeight(context, FontWeight.w600),
+                      fontWeight: accessibleFontWeight(
+                        context,
+                        FontWeight.w600,
+                      ),
                       color: onSurface,
                     ),
                   ),
@@ -135,6 +138,9 @@ class ToolApprovalCard extends StatelessWidget {
                 PrimaryButton(
                   text: strings.chatApprovalAllowOnce,
                   onPressed: onAllowOnce,
+                  // 与另外两颗 SmallSecondaryButton 同高 44pt：主次靠蓝底样式，
+                  // 不靠尺寸差（HIG Buttons）。
+                  compact: true,
                 ),
               ],
             ),

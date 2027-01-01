@@ -3,7 +3,6 @@ import 'package:kit/kit.dart' show ThemeStyle;
 import 'package:kit/kit_ui.dart';
 
 import '../route_transition.dart';
-import '../theme/fab_location.dart';
 
 /// 模板屏演示：`KitListScreen` + `KitFormScreen`。
 ///
@@ -71,82 +70,71 @@ class _TemplatesPageState extends State<TemplatesPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      // 底部留一截空：右下角的「+」是悬浮在内容上的，不留白会压住最后一张卡片。
-      body: Padding(
-        padding: themedInsets(context, const EdgeInsets.only(bottom: 80)),
-        child: KitListScreen<KitListItem>(
-          title: '模板屏',
-          // 页面透明：底色与质感层（毛玻璃 / 纸纹）由 app 外壳统一铺。
-          backgroundColor: Colors.transparent,
-          isSearchActive: _searchActive,
-          onSearchClick: () => setState(() => _searchActive = true),
-          onSearchActiveChange: (v) => setState(() => _searchActive = v),
-          searchQuery: _query,
-          onSearchQueryChange: (v) => setState(() => _query = v),
-          selectedFilterIndex: _filter,
-          onFilterSelected: (i) => setState(() => _filter = i),
-          filterOptions: _filters,
-          items: _visible,
-          itemKey: (item) => item.id,
-          // 画廊格子里放不下「头像 + 两行字 + 徽标」的列表卡（100px 宽直接溢出），
-          // 所以按视图换一套卡片 —— 真实页面也是这么做的。
-          itemContent: (context, item) => _mode == ListViewMode.gallery
-              ? _ContactTile(
-                  item: item,
-                  onTap: () => _openForm(editing: item),
-                )
-              : KitListItemCard(
-                  item: item,
-                  onTap: () => _openForm(editing: item),
-                ),
-          emptyState: EmptyStates.contacts(),
-          noResultsState: EmptyStates.noSearchResults(_query),
-          noFilterResultsState: EmptyStates.noFilterResults(),
-          viewMode: _mode,
-          action2: _viewModeButton(context),
-          menu: PopupMenuButton<String>(
-            // ui:allow-raw: 视图切换菜单需要当前视图勾选态（CheckedPopupMenuItem），SimpleMenuButton 无勾选项
-            icon: Icon(themedIcon(context, Icons.settings_outlined)),
-            tooltip: '设置',
-            onSelected: (value) {
-              if (value == 'settings') {
-                widget.onOpenSettings();
-              } else {
-                setState(() {
-                  _mode = ListViewMode.values.firstWhere(
-                    (m) => m.name == value,
-                  );
-                });
-              }
-            },
-            itemBuilder: (_) => [
-              for (final m in ListViewMode.values)
-                CheckedPopupMenuItem(
-                  // ui:allow-raw: 同上：需 checked 勾选态
-                  value: m.name,
-                  checked: _mode == m,
-                  child: Text(_modeName(m)),
-                ),
-              const PopupMenuDivider(), // ui:allow-raw: 同上：系统菜单分隔线
-              const PopupMenuItem(
-                value: 'settings',
-                child: Text('设置'),
-              ), // ui:allow-raw: 同上：设置入口
-            ],
-          ),
-          calendarContent: _calendar(context),
-        ),
+    final ios26 = KitTheme.of(context).themeStyle == ThemeStyle.ios26;
+    final listScreen = KitListScreen<KitListItem>(
+      title: '模板屏',
+      // 页面透明：底色与质感层（毛玻璃 / 纸纹）由 app 外壳统一铺。
+      backgroundColor: Colors.transparent,
+      isSearchActive: _searchActive,
+      onSearchClick: () => setState(() => _searchActive = true),
+      onSearchActiveChange: (v) => setState(() => _searchActive = v),
+      searchQuery: _query,
+      onSearchQueryChange: (v) => setState(() => _query = v),
+      selectedFilterIndex: _filter,
+      onFilterSelected: (i) => setState(() => _filter = i),
+      filterOptions: _filters,
+      items: _visible,
+      itemKey: (item) => item.id,
+      // 画廊格子里放不下「头像 + 两行字 + 徽标」的列表卡（100px 宽直接溢出），
+      // 所以按视图换一套卡片 —— 真实页面也是这么做的。
+      itemContent: (context, item) => _mode == ListViewMode.gallery
+          ? _ContactTile(
+              item: item,
+              onTap: () => _openForm(editing: item),
+            )
+          : KitListItemCard(
+              item: item,
+              onTap: () => _openForm(editing: item),
+            ),
+      emptyState: EmptyStates.contacts(),
+      noResultsState: EmptyStates.noSearchResults(_query),
+      noFilterResultsState: EmptyStates.noFilterResults(),
+      viewMode: _mode,
+      action2: _viewModeButton(context),
+      // iOS 26 走底座同一套菜单样式（SimpleMenuButton：圆角 20 / 同心 14 /
+      // 行高 44 / 当前项勾选 / 分隔线），不再用 M3 PopupMenuButton（HIG Menus）。
+      menu: SimpleMenuButton(
+        items: [
+          for (final m in ListViewMode.values)
+            SimpleMenuItem(title: _modeName(m), selected: _mode == m),
+          SimpleMenuItem.divider(),
+          const SimpleMenuItem(title: '设置'),
+        ],
+        onItemSelected: (index, _) {
+          if (index >= 0 && index < ListViewMode.values.length) {
+            setState(() => _mode = ListViewMode.values[index]);
+          } else if (index == ListViewMode.values.length + 1) {
+            widget.onOpenSettings();
+          }
+        },
       ),
+      calendarContent: _calendar(context),
+    );
+    return Scaffold(
+      // 非 iOS 26 的 M3 底栏/外观需要在内容底部给 FAB 留白；iOS 26 的列表模板
+      // 已在滚动内容里按安全区 + 悬浮按钮高度预留，不再叠第二层 80（旧实现两层叠加，
+      // 末尾卡片下面空出 ~160pt）。
+      body: ios26
+          ? listScreen
+          : Padding(
+              padding: themedInsets(context, const EdgeInsets.only(bottom: 80)),
+              child: listScreen,
+            ),
       floatingActionButton: KitFloatingActionButton(
         onPressed: () => _openForm(),
         icon: Icons.add,
         tooltip: '新增',
       ),
-      floatingActionButtonLocation:
-          KitTheme.of(context).themeStyle == ThemeStyle.ios26
-          ? const AboveFloatingTabBarFabLocation()
-          : null,
     );
   }
 

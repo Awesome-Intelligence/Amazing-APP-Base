@@ -398,7 +398,7 @@ void main() {
       expect(picked, 1);
     });
 
-    testWidgets('复选框为圆形勾选圈，下拉框为无边框灰填充', (tester) async {
+    testWidgets('复选框为圆角方块（非单选圆点），下拉框为无边框灰填充', (tester) async {
       await pumpInTheme(
         tester,
         style: ThemeStyle.ios26,
@@ -416,6 +416,10 @@ void main() {
 
       final checkbox = tester.widget<Checkbox>(find.byType(Checkbox));
       expect(checkbox.shape, isA<RoundedRectangleBorder>());
+      final radius =
+          (checkbox.shape! as RoundedRectangleBorder).borderRadius
+              as BorderRadius;
+      expect(radius.topLeft.x, 5, reason: '18pt 选框上 8pt 圆角会被削成正圆（像 radio）');
       final decorator = tester.widget<InputDecorator>(
         find.byType(InputDecorator),
       );

@@ -2,7 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
 import '../../i18n/kit_strings_sidebar.dart';
+import '../../settings/theme_enums.dart';
 import '../../theme/kit_icons.dart';
+import '../../theme/kit_theme.dart';
+import '../components/liquid_glass.dart';
 import 'kit_push_sidebar.dart';
 
 /// 外壳动作作用域：把侧边栏开关能力下发给页面里的入口按钮。
@@ -104,24 +107,66 @@ class KitSidebarButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = KitStringsScope.of(context);
+    final tokens = KitTheme.of(context);
+    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
     final canPop = Navigator.maybeOf(context)?.canPop() ?? false;
+
+    Widget barButton({
+      required IconData iconData,
+      required String label,
+      required VoidCallback? onPressed,
+    }) {
+      if (!ios26) {
+        return IconButton(
+          onPressed: onPressed,
+          icon: Icon(themedIcon(context, iconData)),
+          tooltip: label,
+        );
+      }
+      // iOS 26 工具栏项属于 Liquid Glass 功能层：与 Header 里其它工具钮一致的
+      // 44×44 玻璃圆钮（HIG Toolbars / Materials；Buttons：热区 ≥44×44pt）。
+      return Tooltip(
+        message: label,
+        child: LiquidGlass(
+          borderRadius: BorderRadius.circular(999),
+          tintOpacity: tokens.isDark ? 0.22 : 0.30,
+          blurSigma: 28,
+          shadow: true,
+          enabled: onPressed != null,
+          onTap: onPressed,
+          semanticLabel: label,
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Center(
+              child: Icon(
+                themedIcon(context, iconData),
+                size: 20,
+                color: onPressed == null
+                    ? tokens.colorScheme.onSurfaceVariant
+                    : tokens.colorScheme.onSurface,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     if (canPop && !showOnSecondLevel) {
       // 二级页面：侧边栏入口让位给返回（HIG：导航层级返回优先；
       // 侧栏是顶层导航容器，只在分组的根页面出现）。
-      return IconButton(
+      return barButton(
+        iconData: Icons.arrow_back,
+        label: strings.back,
         onPressed: () => Navigator.maybePop(context),
-        icon: Icon(themedIcon(context, Icons.arrow_back)),
-        tooltip: strings.back,
       );
     }
     final scope = KitShellScope.maybeOf(context);
     if (scope == null) return const SizedBox.shrink();
-    return IconButton(
+    return barButton(
+      iconData: icon ?? Icons.view_sidebar_outlined,
+      label: tooltip ?? strings.navSidebar,
       onPressed: scope.sidebarAvailable ? scope.toggleSidebar : null,
-      icon: Icon(
-        themedIcon(context, icon ?? Icons.view_sidebar_outlined),
-      ),
-      tooltip: tooltip ?? strings.navSidebar,
     );
   }
 }
