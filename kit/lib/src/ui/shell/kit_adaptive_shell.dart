@@ -133,6 +133,24 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
   KitSidebarController? _internalSidebarController;
   GlobalKey<ScaffoldState>? _internalScaffoldKey;
 
+  /// 外壳内容里的嵌套导航器（路由分支 / 下游内嵌 Navigator）是否停在二级页：
+  /// 是则左缘右滑归返回手势，推挤式侧栏的「左缘右滑唤出」让位（不抢返回手势）。
+  bool _nestedRouteCanPop = false;
+
+  bool _onNavigationNotification(NavigationNotification notification) {
+    final canPop = notification.canHandlePop;
+    if (canPop != _nestedRouteCanPop && mounted) {
+      // 导航通知可能在 build/layout 期间派发，推迟到帧后再 setState。
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && canPop != _nestedRouteCanPop) {
+          setState(() => _nestedRouteCanPop = canPop);
+        }
+      });
+    }
+    // 继续向上冒泡，不吞掉别人的监听。
+    return false;
+  }
+
   KitSidebarController get _sidebarController =>
       widget.sidebarController ??
       (_internalSidebarController ??= KitSidebarController());
@@ -330,6 +348,8 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
           ? KitPushSidebar(
               controller: _sidebarController,
               width: widget.sidebarExpandedWidth,
+              // 二级页（嵌套导航可返回）左缘右滑是返回手势，侧栏唤出让位。
+              edgeDragEnabled: !_nestedRouteCanPop,
               sidebar: _buildPushSidebar(),
               // 底栏跟页面放进同一个 child 一起被顶开，避免页面右移而底栏原地不动。
               child: Column(
@@ -405,7 +425,10 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
         child: result,
       );
     }
-    return result;
+    return NotificationListener<NavigationNotification>(
+      onNotification: _onNavigationNotification,
+      child: result,
+    );
   }
 
   /// 推挤态的侧栏：固定展开，点条目 / 底部操作先收回侧栏再执行回调。

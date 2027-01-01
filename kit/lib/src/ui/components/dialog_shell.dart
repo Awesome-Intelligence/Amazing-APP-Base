@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../settings/theme_enums.dart';
 import '../../theme/kit_theme.dart';
-import '../../theme/motion.dart';
 import 'liquid_glass.dart';
 
 /// 弹窗外壳 —— 非 iOS 26 用 `tokens.shapes.extraLarge` 圆角、surface 底、0 阴影；
@@ -26,13 +25,10 @@ Widget kitDialogShell(BuildContext context, Widget child) {
     );
     return Align(
       alignment: Alignment.center,
-      child: AnimatedPadding(
-        duration: ios26MotionDuration(
-          context,
-          Ios26Motion.standard,
-          fallback: const Duration(milliseconds: 200),
-        ),
-        curve: motionCurve(context, Curves.easeOutCubic),
+      // 键盘避让直接跟 `viewInsets` 走：系统键盘本身已逐帧推入（MediaQuery
+      // 同步动画），再套 AnimatedPadding 会叠加第二段 320ms 动画，输入框先冲
+      // 过头再回落，看起来就是「点输入时界面跳一下」。
+      child: Padding(
         padding: EdgeInsets.fromLTRB(32, 32, 32, 32 + media.viewInsets.bottom),
         child: SizedBox(
           width: cardWidth,

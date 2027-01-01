@@ -236,6 +236,9 @@ class _KitPushSidebarState extends State<KitPushSidebar>
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
+    // 上层盖了全屏路由（二级页）时与返回手势/系统边缘手势冲突：不再挂左缘唤出条。
+    final routeIsCurrent = ModalRoute.of(context)?.isCurrent ?? true;
+    final edgeDragEnabled = widget.edgeDragEnabled && routeIsCurrent;
     return LayoutBuilder(
       builder: (context, constraints) {
         // 极窄屏幕留足右侧可点区域，避免侧栏占满整屏关不掉。
@@ -335,7 +338,7 @@ class _KitPushSidebarState extends State<KitPushSidebar>
                               ),
                             ),
                           ),
-                        if (widget.edgeDragEnabled && (t < 0.05 || _dragging))
+                        if (edgeDragEnabled && (t < 0.05 || _dragging))
                           Positioned(
                             key: const ValueKey('kit_push_sidebar_edge_drag'),
                             left: 0,

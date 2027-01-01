@@ -40,6 +40,7 @@
 | [`RELEASING.md`](RELEASING.md) | 版本号、封版流程、fork 怎么对齐 |
 | [`STORE-LAUNCH-CHECKLIST.md`](STORE-LAUNCH-CHECKLIST.md) | 商店上架可勾选清单（Google Play / App Store 踩坑） |
 | [`IOS_THEME_ALIGNMENT_20261228.md`](IOS_THEME_ALIGNMENT_20261228.md) | iOS 27 / Liquid Glass 主题对齐审计：差距清单、已落地改动、未做大改评估 |
+| [`EXPERIENCE_AUDIT_20270101.md`](EXPERIENCE_AUDIT_20270101.md) | 体验规范审计（2027-01-01）：浮层分类（Alert/Action Sheet/Menu/Sheet/Popover）、弹窗 iOS 化、导航/控件/无障碍、输入/标注/动效/布局流畅度、待拍板大改 |
 | [`THEME_OPTIONS.md`](THEME_OPTIONS.md) | 主题开关配置 `ThemeOptions`：入口声明、每项默认值/回退/双端一致性、demo 实时预览 |
 | [`AI_PROVIDERS.md`](AI_PROVIDERS.md) | 模型供应商接入：国内五家 + 自定义端点预设与核实来源、多凭据 `SecureKeyStore`、连接测试、设置页组件、合规提示 |
 | [`I18N.md`](I18N.md) | 多语言指南：底座 `KitStrings` 与 app 自有 `AppStrings` 类继承、`AppStringsScope` 泛型注入、加一门语言、数字/货币/相对时间/复数 helper、R10 硬编码门禁与存量清单、RTL 核查 |

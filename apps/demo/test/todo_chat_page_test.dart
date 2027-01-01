@@ -63,14 +63,12 @@ void main() {
     expect(tokensNow().themeStyle, ThemeStyle.ios26);
     expect(tokensNow().cornerStyle, CornerStyle.rounded);
 
-    // 页头「设置」→ 设置页 → 主题风格 → 瑞士 → 确认
+    // 页头「设置」→ 设置页 → 主题风格：iOS 26 下走下拉菜单，点选即生效
     await tester.tap(find.byTooltip('设置'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('主题风格'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('瑞士'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('确认'));
     await tester.pumpAndSettle();
 
     expect(store.settings.themeStyle, ThemeStyle.swiss);

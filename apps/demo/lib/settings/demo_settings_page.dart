@@ -280,6 +280,12 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
         LocalRoutingPolicy.cloudOnly => strings.localAiPolicyCloudOnly,
       };
 
+  static const _localAiPolicies = [
+    LocalRoutingPolicy.localOnly,
+    LocalRoutingPolicy.localPreferred,
+    LocalRoutingPolicy.cloudOnly,
+  ];
+
   Future<void> _pickLocalAiDemoState() async {
     final strings = DemoStrings.of(context);
     final kit = ui.KitStringsScope.of(context);
@@ -299,19 +305,49 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
 
   Future<void> _pickLocalAiPolicy() async {
     final strings = DemoStrings.of(context);
-    const policies = [
-      LocalRoutingPolicy.localOnly,
-      LocalRoutingPolicy.localPreferred,
-      LocalRoutingPolicy.cloudOnly,
-    ];
     final index = await ui.SelectDialog.show(
       context,
       title: strings.localAiPolicyRow,
-      options: [for (final p in policies) _policyLabel(strings, p)],
-      selectedIndex: policies.indexOf(store.localAi.policy),
+      options: [for (final p in _localAiPolicies) _policyLabel(strings, p)],
+      selectedIndex: _localAiPolicies.indexOf(store.localAi.policy),
       immediate: true,
     );
-    if (index != null) store.localAi.setPolicy(policies[index]);
+    if (index != null) store.localAi.setPolicy(_localAiPolicies[index]);
+  }
+
+  /// 少量互斥选项的设置行：iOS 26 点行弹出下拉菜单、点选即生效（不弹模态选择框）；
+  /// 其它主题保留原 SelectDialog（点选即生效）流程。
+  Widget _pickerRow(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String value,
+    required List<String> options,
+    required int selectedIndex,
+    required ValueChanged<int> onSelected,
+    required VoidCallback onOpenDialog,
+  }) {
+    if (ui.KitTheme.of(context).themeStyle != ThemeStyle.ios26) {
+      return ui.AppSettingsRow(
+        icon: icon,
+        title: title,
+        value: value,
+        onClick: onOpenDialog,
+      );
+    }
+    return ui.SimpleMenuAnchor(
+      items: [
+        for (var i = 0; i < options.length; i++)
+          ui.SimpleMenuItem(title: options[i], selected: i == selectedIndex),
+      ],
+      onItemSelected: (parentIndex, _) => onSelected(parentIndex),
+      builder: (context, toggle) => ui.AppSettingsRow(
+        icon: icon,
+        title: title,
+        value: value,
+        onClick: toggle,
+      ),
+    );
   }
 
   String _aiProviderSummary(ui.KitStrings strings) {
@@ -401,18 +437,42 @@ class _DemoSettingsPageState extends State<DemoSettingsPage> {
         ui.SettingsSectionHeader(title: demoStrings.localAiDemoControlsTitle),
         ui.SettingsCard(
           children: [
-            ui.AppSettingsRow(
+            _pickerRow(
+              context,
               icon: Icons.tune_outlined,
               title: demoStrings.localAiDemoStateRow,
               value: ui.KitStringsLocalAi(ui.KitStringsScope.of(context))
                   .localAiStateTitle(store.localAi.state),
-              onClick: _pickLocalAiDemoState,
+              options: [
+                for (final s in LocalAiDemoState.values)
+                  ui.KitStringsLocalAi(ui.KitStringsScope.of(context))
+                      .localAiStateTitle(_demoStatePreview(s)),
+              ],
+              selectedIndex: LocalAiDemoState.values.indexOf(
+                _demoStateOf(store.localAi.state),
+              ),
+              onSelected: (i) {
+                if (i < 0 || i >= LocalAiDemoState.values.length) return;
+                unawaited(
+                  store.localAi.setDemoState(LocalAiDemoState.values[i]),
+                );
+              },
+              onOpenDialog: _pickLocalAiDemoState,
             ),
-            ui.AppSettingsRow(
+            _pickerRow(
+              context,
               icon: Icons.alt_route_outlined,
               title: demoStrings.localAiPolicyRow,
               value: _policyLabel(demoStrings, store.localAi.policy),
-              onClick: _pickLocalAiPolicy,
+              options: [
+                for (final p in _localAiPolicies) _policyLabel(demoStrings, p),
+              ],
+              selectedIndex: _localAiPolicies.indexOf(store.localAi.policy),
+              onSelected: (i) {
+                if (i < 0 || i >= _localAiPolicies.length) return;
+                store.localAi.setPolicy(_localAiPolicies[i]);
+              },
+              onOpenDialog: _pickLocalAiPolicy,
             ),
             if (store.localAi.state is LocalModelReady ||
                 store.localAi.state is LocalModelThermalThrottled)

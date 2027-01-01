@@ -115,6 +115,8 @@ trailing 相邻多个 `IconButton` 自动合并进同一颗玻璃胶囊分组（
 `AppNotice` 浮动模式用单块玻璃胶囊 + 语义色 SF 图标（错误用 `redTextLight`、信息用 `themedAccentTextColor`）+ 正文，非浮动用低透明语义色底（SnackBar margin 底部 92 避让悬浮底栏）；`ActionToast` 用玻璃胶囊 + 44pt 撤销文字钮并底部避让 `92 + safeBottom`；
 菜单按钮是圆形玻璃横三点 `ellipsis`，下拉/弹出菜单**符号放标题左侧**（`leadingIcon`）、尾部只放显式 `trailingIcon` 或子菜单箭头，
 破坏性项红字红图标（`colorScheme.error` 浅底已为高对比红），行高 ≥44、内项圆角 `tokens.shapes.small`（12）与菜单外框 20 圆角同心，内边距左右 6。
+菜单式设置行（2027-01-01）：少量互斥选项（主题风格 / 深浅模式 / 语言 / 演示开关）用 `SimpleMenuAnchor` 包住 `AppSettingsRow`（行即触发器、当前项带勾选、点选即生效），不要弹带「取消 / 确认」的 `SelectDialog`；`SelectDialog` 只留非 iOS 主题与多选清单。
+弹窗 / 输入栏键盘避让直接跟 `MediaQuery.viewInsets` 走，**不叠 `AnimatedPadding`**（系统键盘动画已逐帧推进 inset，叠加会先冲过头再回落）。
 悬浮 chrome 避让：`HomeShell` 在 ios26 下 `extendBody: true`，所以页面里固定在底部的输入条（如聊天输入栏）与 `FloatingActionButton`
 必须给底栏让位——聊天输入胶囊底边留白精确取 `MediaQuery.paddingOf(context).bottom + 86`（在 `safeBottom + 72` 的底栏顶上方再留 14pt 净空气），输入胶囊高 50 与 50×50 发送圆钮垂直居中对齐；自定义 FAB location 上移 76pt；`KitListScreen` 筛选行在 ios26 下铺透明底，
 不铺整条不透明白横条。`PopupMenuButton` 放进 `Header.menu` 也会被包成 44×44 玻璃圆钮。

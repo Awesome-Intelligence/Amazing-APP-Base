@@ -510,6 +510,10 @@ class _TodoChatPageState extends State<TodoChatPage> {
         children: [
           ui.Header(
             title: '待办助手',
+            // 一级页面（分组根页）：显示侧边栏入口；二级页由底座自动换成返回。
+            leading1: const ui.KitSidebarButton(
+              key: ValueKey('demo_todo_sidebar_button'),
+            ),
             // 页头只留「还剩几次」这一个信息（方案名在升级面板里）——
             // 徽章 + 按钮一多，标题就被挤偏，看着像歪的。
             // 点徽章打开方案/升级面板。

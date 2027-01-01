@@ -62,6 +62,8 @@ class _CatalogPageState extends State<CatalogPage> {
           : strings.catalogTitle,
       maxChars: 12,
       glassBackdrop: ios26 && _scrolled,
+      // 一级页面（分组根页）：显示侧边栏入口；推入的二级页由底座自动换成返回。
+      leading1: const KitSidebarButton(key: ValueKey('demo_catalog_sidebar_button')),
       menu: IconButton(
         icon: Icon(themedIcon(context, Icons.settings_outlined)),
         tooltip: strings.settingsTooltip,

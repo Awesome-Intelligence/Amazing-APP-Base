@@ -8,6 +8,7 @@ import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import '../components/dialogs.dart';
 import '../components/header.dart';
+import '../components/menu.dart';
 import '../components/scroll_edge_effect.dart';
 import '../components/settings_rows.dart';
 import '../components/toggle_row.dart';
@@ -73,6 +74,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final ios26 = tokens.themeStyle == ThemeStyle.ios26;
     final options = KitTheme.optionsOf(context);
     final resolvedStyle = options.resolveStyle(settings.themeStyle);
+    final styles = ThemeStyle.values
+        .where(options.themeStyles.contains)
+        .toList();
 
     final header = Header(
       title: ios26 ? (_scrolled ? strings.settings : '') : strings.settings,
@@ -105,20 +109,49 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SettingsSectionHeader(title: strings.appearance),
           SettingsCard(
             children: [
-              AppSettingsRow(
+              _pickerRow(
+                context,
                 icon: Icons.palette_outlined,
                 title: strings.themeStyle,
                 value: strings.themeStyleName(resolvedStyle),
-                onClick: () => _pickStyle(context),
+                options: [
+                  for (final style in styles) strings.themeStyleName(style),
+                ],
+                selectedIndex: styles.indexOf(resolvedStyle),
+                onSelected: (i) {
+                  if (i < 0 || i >= styles.length) return;
+                  widget.onSettingsChange(
+                    settings.copyWith(themeStyle: styles[i]),
+                  );
+                },
+                onOpenDialog: () => _pickStyle(context),
+                canOpen: widget.canChangeThemeStyle,
+                onBlocked: widget.onThemeStyleBlocked,
               ),
               if (options.darkMode)
-                AppSettingsRow(
+                _pickerRow(
+                  context,
                   icon: Icons.dark_mode_outlined,
                   title: strings.appearanceMode,
                   value: strings.appearanceModeName(
                     options.effectiveAppearanceMode(settings.appearanceMode),
                   ),
-                  onClick: () => _pickAppearance(context),
+                  options: [
+                    for (final mode in AppearanceMode.values)
+                      strings.appearanceModeName(mode),
+                  ],
+                  selectedIndex: AppearanceMode.values.indexOf(
+                    settings.appearanceMode,
+                  ),
+                  onSelected: (i) {
+                    if (i < 0 || i >= AppearanceMode.values.length) return;
+                    widget.onSettingsChange(
+                      settings.copyWith(
+                        appearanceMode: AppearanceMode.values[i],
+                      ),
+                    );
+                  },
+                  onOpenDialog: () => _pickAppearance(context),
                 ),
               ToggleRow(
                 icon: Icons.animation_outlined,
@@ -134,11 +167,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SettingsSectionHeader(title: strings.language),
           SettingsCard(
             children: [
-              AppSettingsRow(
+              _pickerRow(
+                context,
                 icon: Icons.language_outlined,
                 title: strings.languageSetting,
                 value: strings.languageName(settings.language),
-                onClick: () => _pickLanguage(context),
+                options: [
+                  for (final lang in AppLanguage.values)
+                    strings.languageName(lang),
+                ],
+                selectedIndex: AppLanguage.values.indexOf(settings.language),
+                onSelected: (i) {
+                  if (i < 0 || i >= AppLanguage.values.length) return;
+                  widget.onSettingsChange(
+                    settings.copyWith(language: AppLanguage.values[i]),
+                  );
+                },
+                onOpenDialog: () => _pickLanguage(context),
               ),
             ],
           ),
@@ -170,6 +215,52 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 Expanded(child: listView),
               ],
             ),
+    );
+  }
+
+  /// 设置行选择器：
+  /// - iOS 26：行内值是下拉菜单触发器（[SimpleMenuAnchor]），点开菜单勾选当前项、
+  ///   点选即生效并收起 —— 少量互斥选项不该弹带「取消/确认」的模态选择框；
+  ///   [canOpen] 返回 false 时不开菜单，走 [onBlocked]（如主题风格权益闸门）；
+  /// - 其它主题：保持 `AppSettingsRow` + 原有 [SelectDialog] 先选后确认流程。
+  Widget _pickerRow(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String value,
+    required List<String> options,
+    required int selectedIndex,
+    required ValueChanged<int> onSelected,
+    required VoidCallback onOpenDialog,
+    bool Function()? canOpen,
+    VoidCallback? onBlocked,
+  }) {
+    if (KitTheme.of(context).themeStyle != ThemeStyle.ios26) {
+      return AppSettingsRow(
+        icon: icon,
+        title: title,
+        value: value,
+        onClick: onOpenDialog,
+      );
+    }
+    return SimpleMenuAnchor(
+      items: [
+        for (var i = 0; i < options.length; i++)
+          SimpleMenuItem(title: options[i], selected: i == selectedIndex),
+      ],
+      onItemSelected: (parentIndex, _) => onSelected(parentIndex),
+      builder: (context, toggle) => AppSettingsRow(
+        icon: icon,
+        title: title,
+        value: value,
+        onClick: () {
+          if (canOpen != null && !canOpen()) {
+            onBlocked?.call();
+            return;
+          }
+          toggle();
+        },
+      ),
     );
   }
 

@@ -102,6 +102,17 @@ Header(
 
 它读 `KitShellScope.maybeOf(context)`（由外壳自动挂载）：窄屏推开/收起推挤式侧栏，宽屏切换常驻侧栏折叠/展开；不再需要下游自己拼「断点判断 + `KitSidebarController.toggle()`」。
 
+**层级规则（默认，2027-01-01 体验规范批）**：侧边栏只属于**一级页面**（各分组根页面）。
+同样的 `KitSidebarButton` 放进二级及更深的页面时（所在 `Navigator` 可返回，
+`canPop == true`）会自动隐藏侧栏入口、改渲染**返回按钮**（`Icons.arrow_back` +
+「返回」提示，点击 `Navigator.maybePop`）—— 推挤 / 抽屉 / 常驻侧栏三种形态一致，
+页面无需自己判断层级；确实需要二级页保留侧栏入口的下游可显式传
+`KitSidebarButton(showOnSecondLevel: true)`（不推荐，默认必须一级显示、二级隐藏）。
+二级页的左缘右滑归返回手势：推挤式侧栏的左缘唤出条在二级页（嵌套导航可返回，
+或外壳路由被上层全屏路由盖住）自动停用，不再与返回手势抢手势；二级页请把返回
+按钮放进页头（`KitSidebarButton` 自动就是返回，或页面自带的返回钮），左缘右滑是
+系统返回手势的补充而不是唯一入口。
+
 ---
 
 ## 三、Trace 形态侧边栏
@@ -125,7 +136,7 @@ Header(
 
 ### 3.3 开合与手势
 
-- 推挤式 `KitPushSidebar`：左缘 24pt 窄带右拖 **1:1 跟手**，松手按位移 + 速度预测落点（阈值 0.4）；侧栏或右侧露出区域左拖 1:1 跟手关闭（阈值 0.5）；点右侧露出区域关闭；收起后侧栏出可访问树（`Offstage` + `ExcludeFocus`）；动效走 `Ios26Motion.snappy`（0.35s / bounce 0.15 ≈ Trace `interactiveSpring(response: 0.34, dampingFraction: 0.86)`）；左缘手势排除页头区域（`safeAreaTop + 56`），不抢页头入口按钮；
+- 推挤式 `KitPushSidebar`：左缘 24pt 窄带右拖 **1:1 跟手**，松手按位移 + 速度预测落点（阈值 0.4）；侧栏或右侧露出区域左拖 1:1 跟手关闭（阈值 0.5）；点右侧露出区域关闭；收起后侧栏出可访问树（`Offstage` + `ExcludeFocus`）；动效走 `Ios26Motion.snappy`（0.35s / bounce 0.15 ≈ Trace `interactiveSpring(response: 0.34, dampingFraction: 0.86)`）；左缘手势排除页头区域（`safeAreaTop + 56`），不抢页头入口按钮；**二级页保留左缘返回手势、不做侧栏唤出**：外壳路由被上层全屏路由盖住（`ModalRoute.isCurrent == false`）或内容里的嵌套导航器可返回（`NavigationNotification.canHandlePop == true`）时，左缘唤出条不挂载（`edgeDragEnabled: false`）；二级页返回走页头返回钮 / 系统左缘右滑返回；
 - 覆盖式 `KitNarrowSidebarMode.drawer`：`Scaffold.drawer`（`Drawer` 去圆角/投影、底色交给 `KitSidebar` 的 token 背景），点遮罩/条目收起；与推挤式共用同一份 `KitSidebar` 内容；
 - 系统返回键在推挤式打开时先收起侧栏（`PopScope`）。
 

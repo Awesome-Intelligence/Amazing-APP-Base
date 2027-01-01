@@ -120,9 +120,10 @@ class ChatComposerBar extends StatelessWidget {
     );
     if (!liftForKeyboard) return bar;
     final inset = MediaQuery.viewInsetsOf(context).bottom;
-    return AnimatedPadding(
-      duration: Duration(milliseconds: inset == 0 ? 180 : 250),
-      curve: Curves.easeOut,
+    // 键盘高度由系统逐帧推进（`viewInsets` 已带键盘动画曲线），这里直接垫开
+    // 即可；再套一层 AnimatedPadding 会和系统键盘动画叠加，输入栏先冲过头再
+    // 回落（「点输入时界面跳一下」的根因）。
+    return Padding(
       padding: EdgeInsets.only(bottom: inset),
       child: bar,
     );

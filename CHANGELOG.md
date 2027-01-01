@@ -6,6 +6,11 @@
 ## [未发布]
 
 ### 变更
+- **体验规范批（HIG 审计对齐 + 浮层分类 + 侧边栏层级 + 键盘避让，2027-01-01）**：
+  - **侧边栏入口层级**：`KitSidebarButton` 新增 `showOnSecondLevel`（默认 `false`）—— 一级页面（各分组根页）显示侧栏入口；所在导航栈可返回（二级及更深页面）时自动隐藏侧栏入口、改渲染返回按钮（`Icons.arrow_back` + 返回提示 + `Navigator.maybePop`），推挤 / 抽屉 / 常驻侧栏三种形态一致；`KitPushSidebar` 的左缘唤出条在二级页（外壳路由被盖住 `ModalRoute.isCurrent == false`，或内容里的嵌套导航可返回 `NavigationNotification.canHandlePop == true`）自动停用，左缘右滑留给返回手势；demo 三个分组根页（示例 / 对话 / 目录）统一挂侧边栏入口。新增 `kit/test/ui/sidebar_level_test.dart`（2 例）。
+  - **浮层分类纠正（该是菜单的别弹窗）**：新增 `SimpleMenuAnchor`（`kit/lib/src/ui/components/menu.dart`，与 `SimpleMenuButton` 共用 `_ios26MenuStyle` 浮层样式）—— 任意触发器（如设置行）点开下拉菜单，当前项带勾选、点选即生效；iOS 26 下 `SettingsScreen` 的主题风格 / 深浅模式 / 界面语言与 demo 设置页「本地 AI 演示」的状态 / 路由策略改走菜单行（不再弹带「取消 / 确认」的 `SelectDialog`）；其它主题保持原 `SelectDialog` 流程。新增 `kit/test/ui/settings_picker_menu_test.dart`（3 例）；demo `todo_chat_page_test.dart` 的 iOS 26 切主题用例同步改菜单交互。demo 捕获预览弹窗在 iOS 26 下改走 `kitDialogShell` + `Ios26AlertButtonBar`（不再在 iOS 主题里用 M3 `AlertDialog`）。
+  - **键盘避让不再二次动画（体验流畅度）**：`kitDialogShell`（iOS 26 弹窗外壳）与 `ChatComposerBar(liftForKeyboard: true)` 去掉叠加在 `MediaQuery.viewInsets` 之上的 `AnimatedPadding`（系统键盘本身已逐帧推进 inset，再叠一段 250/320ms 动画会让输入框/输入栏先冲过头再回落 —— 即「点输入时界面跳一下」），改为直接跟随 `viewInsets`；`dialog_shell.dart` 不再依赖 `motion.dart`。
+  - **审计清单**：新增 `docs/EXPERIENCE_AUDIT_20270101.md`（浮层分类 / 弹窗视觉 iOS 化 / 导航与控件 / 三类体验流畅度逐项现状 vs HIG vs 改法 + 大改风险待拍板清单），同步 `docs/UNIFIED-SHELL.md`、`rules/KIT-NOTES.md`、`rules/COMPONENT_SPEC.md`。
 - **侧栏专属目的地标记 `KitNavDestination.showInBottomNavigation`（2027-01-01）**：
   默认 `true`（下游零改动）；设为 `false` 的目的地只在侧栏（宽屏 / 推挤 / 抽屉）
   出现，窄屏底栏按标记过滤且点击回调映射回 `destinations` 原始索引；当前页是该
