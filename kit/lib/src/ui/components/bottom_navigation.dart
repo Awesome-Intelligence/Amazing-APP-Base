@@ -52,6 +52,10 @@ class AppBottomNavigation extends StatelessWidget {
   });
 
   final List<BottomNavItem> items;
+
+  /// 当前选中的项；`-1`（或越界）表示**不高亮任何一项** —— 例如当前页是
+  /// 侧栏专属目的地（`KitNavDestination.showInBottomNavigation == false`），
+  /// 底栏仍保持可见，但不该假装选中某个 tab。
   final int selectedIndex;
   final ValueChanged<int> onItemSelected;
 
@@ -85,13 +89,19 @@ class AppBottomNavigation extends StatelessWidget {
       );
     }
 
+    final noneSelected = selectedIndex < 0 || selectedIndex >= items.length;
     final bar = NavigationBarTheme(
       data: NavigationBarThemeData(
         backgroundColor: tokens.colorScheme.surface,
-        indicatorColor: tokens.colorScheme.primary.withValues(alpha: 0.12),
+        // 无选中项时不画选中指示条（M3 NavigationBar 的 selectedIndex 只接受
+        // 合法下标，所以传 0 占位，再用主题覆盖掉选中视觉）。
+        indicatorColor: noneSelected
+            ? Colors.transparent
+            : tokens.colorScheme.primary.withValues(alpha: 0.12),
         elevation: 0,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
-          final selected = states.contains(WidgetState.selected);
+          final selected =
+              !noneSelected && states.contains(WidgetState.selected);
           return tokens.textTheme.labelMedium?.copyWith(
             color: selected
                 ? tokens.colorScheme.primary
@@ -99,7 +109,8 @@ class AppBottomNavigation extends StatelessWidget {
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
-          final selected = states.contains(WidgetState.selected);
+          final selected =
+              !noneSelected && states.contains(WidgetState.selected);
           return IconThemeData(
             size: 24,
             color: selected
@@ -109,7 +120,7 @@ class AppBottomNavigation extends StatelessWidget {
         }),
       ),
       child: NavigationBar(
-        selectedIndex: selectedIndex,
+        selectedIndex: noneSelected ? 0 : selectedIndex,
         onDestinationSelected: onItemSelected,
         height: 80,
         destinations: [
@@ -220,9 +231,10 @@ class _Ios26FloatingTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
-    final safeIndex = selectedIndex < 0 || selectedIndex >= items.length
-        ? 0
-        : selectedIndex;
+    // 越界 / -1 = 不高亮任何一项（如当前页是侧栏专属目的地）：不画选中泡，
+    // 所有 tab 都按未选中渲染。
+    final hasSelection = selectedIndex >= 0 && selectedIndex < items.length;
+    final safeIndex = hasSelection ? selectedIndex : -1;
     // Dynamic Type：标签与 SF Symbol 放大时胶囊跟着长高，不裁切标签、不重叠。
     final scaler = MediaQuery.textScalerOf(context);
     final scaledIcon = scaler.scale(22);
@@ -251,32 +263,38 @@ class _Ios26FloatingTabBar extends StatelessWidget {
             final innerW = constraints.maxWidth - inset * 2;
             final slot = innerW / items.length;
             final bubbleWidth = slot - 6;
-            final bubbleLeft =
-                inset + safeIndex * slot + (slot - bubbleWidth) / 2;
+            final bubbleLeft = hasSelection
+                ? inset + safeIndex * slot + (slot - bubbleWidth) / 2
+                : inset;
 
             return Stack(
               alignment: Alignment.topLeft,
               children: [
                 // Apple HIG「Meet Liquid Glass」：状态切换时控件在单一悬浮平面上
                 // 动态形变（morph），走 spring(duration: 0.42, bounce: 0.2) 且可中断。
-                AnimatedPositioned(
-                  duration: ios26MotionDuration(
-                    context,
-                    Ios26Motion.morph,
-                    fallback: const Duration(milliseconds: 420),
+                if (hasSelection)
+                  AnimatedPositioned(
+                    duration: ios26MotionDuration(
+                      context,
+                      Ios26Motion.morph,
+                      fallback: const Duration(milliseconds: 420),
+                    ),
+                    curve: ios26Spring(
+                      context,
+                      kLiquidGlassSpringCurve,
+                      spring: Ios26Motion.morphCurve,
+                    ),
+                    left: bubbleLeft.clamp(inset, innerW - bubbleWidth + inset),
+                    top: 5,
+                    width: bubbleWidth,
+                    // 高度随 minimized 同步动画，避免选中泡比胶囊高出去。
+                    height: barHeight - 10,
+                    child: const IgnorePointer(
+                      child: _TabSelectionBubble(
+                        key: ValueKey('kit_bottom_nav_indicator'),
+                      ),
+                    ),
                   ),
-                  curve: ios26Spring(
-                    context,
-                    kLiquidGlassSpringCurve,
-                    spring: Ios26Motion.morphCurve,
-                  ),
-                  left: bubbleLeft.clamp(inset, innerW - bubbleWidth + inset),
-                  top: 5,
-                  width: bubbleWidth,
-                  // 高度随 minimized 同步动画，避免选中泡比胶囊高出去。
-                  height: barHeight - 10,
-                  child: const IgnorePointer(child: _TabSelectionBubble()),
-                ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: inset),
                   child: Row(
@@ -352,7 +370,7 @@ class _Ios26FloatingTabBar extends StatelessWidget {
 
 /// 选中项底下的玻璃水珠：白底微磨砂 + 柔投影 + 白色镜面内边。
 class _TabSelectionBubble extends StatelessWidget {
-  const _TabSelectionBubble();
+  const _TabSelectionBubble({super.key});
 
   @override
   Widget build(BuildContext context) {

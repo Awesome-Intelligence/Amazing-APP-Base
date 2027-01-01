@@ -474,4 +474,152 @@ void main() {
     expect(controller.isOpen, isFalse);
     expect(tester.takeException(), isNull);
   });
+
+  group('侧栏专属目的地（showInBottomNavigation: false）', () {
+    const mixedDestinations = [
+      KitNavDestination(
+        label: '工作台',
+        icon: Icons.dashboard_outlined,
+        group: '常用',
+      ),
+      KitNavDestination(
+        label: '设置',
+        icon: Icons.settings_outlined,
+        group: '应用',
+        showInBottomNavigation: false,
+      ),
+      KitNavDestination(
+        label: '对话',
+        icon: Icons.chat_bubble_outline,
+        group: '常用',
+      ),
+    ];
+
+    bool tabSelected(WidgetTester tester, String label) {
+      final matches = tester
+          .widgetList<Semantics>(find.byType(Semantics))
+          .where((s) => s.properties.label == label)
+          .toList();
+      expect(matches, isNotEmpty, reason: '找不到标签为「$label」的 tab 语义节点');
+      return matches.first.properties.selected ?? false;
+    }
+
+    testWidgets('默认兼容：不标 showInBottomNavigation 的目的地照常全部进底栏', (tester) async {
+      await pumpShell(tester, width: 600, selectedIndex: 0);
+      final bar = tester.widget<AppBottomNavigation>(
+        find.byType(AppBottomNavigation),
+      );
+      expect(bar.items.map((e) => e.label).toList(), ['工作台', '对话', '目录']);
+      expect(
+        find.byKey(const ValueKey('kit_bottom_nav_indicator')),
+        findsOneWidget,
+      );
+      expect(tabSelected(tester, '工作台'), isTrue);
+      expect(tabSelected(tester, '对话'), isFalse);
+    });
+
+    testWidgets('窄屏底栏过滤掉侧栏专属项；宽屏侧栏仍列出它', (tester) async {
+      await pumpShell(
+        tester,
+        width: 600,
+        items: mixedDestinations,
+        selectedIndex: 0,
+      );
+      expect(find.byType(AppBottomNavigation), findsOneWidget);
+      expect(find.byType(KitSidebar), findsNothing);
+      expect(find.text('设置'), findsNothing, reason: '设置是侧栏专属项，不进窄屏底栏');
+      expect(find.text('工作台'), findsOneWidget);
+      expect(find.text('对话'), findsOneWidget);
+      final bar = tester.widget<AppBottomNavigation>(
+        find.byType(AppBottomNavigation),
+      );
+      expect(bar.items.map((e) => e.label).toList(), ['工作台', '对话']);
+
+      // 宽屏：侧栏目的地列表原样包含「设置」，底栏不出现。
+      await pumpShell(
+        tester,
+        width: 1024,
+        items: mixedDestinations,
+        selectedIndex: 0,
+      );
+      expect(find.byType(AppBottomNavigation), findsNothing);
+      expect(
+        find.descendant(of: find.byType(KitSidebar), matching: find.text('设置')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('当前页为侧栏专属项时底栏仍在但不高亮任何一项；侧栏选中态正常', (tester) async {
+      await pumpShell(
+        tester,
+        width: 600,
+        items: mixedDestinations,
+        selectedIndex: 1,
+      );
+      expect(find.byType(AppBottomNavigation), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('kit_bottom_nav_indicator')),
+        findsNothing,
+        reason: '设置页打开时底栏不应有选中泡',
+      );
+      expect(tabSelected(tester, '工作台'), isFalse);
+      expect(tabSelected(tester, '对话'), isFalse);
+
+      // 选中普通项时选中泡回来。
+      await pumpShell(
+        tester,
+        width: 600,
+        items: mixedDestinations,
+        selectedIndex: 2,
+      );
+      expect(
+        find.byKey(const ValueKey('kit_bottom_nav_indicator')),
+        findsOneWidget,
+      );
+      expect(tabSelected(tester, '对话'), isTrue);
+      expect(tabSelected(tester, '工作台'), isFalse);
+
+      // 宽屏侧栏：选中态按原始索引指向「设置」。
+      await pumpShell(
+        tester,
+        width: 1024,
+        items: mixedDestinations,
+        selectedIndex: 1,
+      );
+      final sidebar = tester.widget<KitSidebar>(find.byType(KitSidebar));
+      expect(sidebar.selectedIndex, 1);
+      expect(sidebar.items[1].label, '设置');
+    });
+
+    testWidgets('点底栏项回调 destinations 原始索引（过滤后映射正确）', (tester) async {
+      final tapped = <int>[];
+      await pumpShell(
+        tester,
+        width: 600,
+        items: mixedDestinations,
+        selectedIndex: 1,
+        onSelected: tapped.add,
+      );
+      // 底栏只显示 工作台(原 0) / 对话(原 2)。
+      expect(find.text('设置'), findsNothing);
+      await tester.tap(find.text('对话'));
+      expect(tapped, [2]);
+      await tester.tap(find.text('工作台'));
+      expect(tapped, [2, 0]);
+    });
+
+    testWidgets('三套主题下「无选中项」都不抛异常', (tester) async {
+      for (final style in ThemeStyle.values) {
+        await pumpShell(
+          tester,
+          width: 600,
+          items: mixedDestinations,
+          selectedIndex: 1,
+          themeStyle: style,
+        );
+        expect(find.byType(AppBottomNavigation), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: '$style 主题无选中项不应抛异常');
+      }
+    });
+  });
 }

@@ -6,6 +6,12 @@
 ## [未发布]
 
 ### 变更
+- **侧栏专属目的地标记 `KitNavDestination.showInBottomNavigation`（2027-01-01）**：
+  默认 `true`（下游零改动）；设为 `false` 的目的地只在侧栏（宽屏 / 推挤 / 抽屉）
+  出现，窄屏底栏按标记过滤且点击回调映射回 `destinations` 原始索引；当前页是该
+  侧栏专属项时底栏保持可见但不高亮任何一项（`AppBottomNavigation.selectedIndex`
+  传 `-1`，iOS 26 不画选中泡、其它主题隐藏选中指示条；过滤后不足 2 项时不挂底栏）。
+  测试：kit `adaptive_shell_test.dart` 新增 5 例。
 - **修复 iOS 26 页面转场旧页残留（2026-12-31）**：新增 `KitPageBackdrop`
   （`kit/lib/src/ui/components/page_backdrop.dart`，与 `KitAppShell` / `Ios26AppShell` 同源的
   路由页不透明底衬）；`Ios26PageTransitionsBuilder` 时长由 Cupertino 默认 500ms 改为

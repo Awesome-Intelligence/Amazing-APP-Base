@@ -26,7 +26,9 @@ enum KitNarrowSidebarMode {
 /// - **不内置路由**：只给 `selectedIndex` + `onDestinationSelected` 回调，与
 ///   [AppBottomNavigation] 同语义（再点当前项也会回调）。go_router 用户直接接
 ///   `StatefulNavigationShell.goBranch`，其它路由方案也能接。
-/// - **侧栏与底栏共用一份 [destinations]**：分组在底栏忽略；底部固定操作
+/// - **侧栏与底栏共用一份 [destinations]**：分组在底栏忽略；
+///   [KitNavDestination.showInBottomNavigation] 为 false 的目的地（如设置页）只在
+///   侧栏出现，底栏过滤掉且当前页是它时底栏不高亮任何一项；底部固定操作
 ///   [sidebarFooterActions] 只出现在侧栏，不挤占手机底栏那宝贵的 3~5 个位置。
 /// - **折叠状态只由 [collapsed] / 内部状态决定**，断点只决定「侧栏 vs 底栏」：
 ///   断点去抢用户的折叠选择，就会出现「手动展开后被窗口微调整又折回去」的经典打架。
@@ -262,19 +264,28 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
         ? 0
         : widget.selectedIndex.clamp(0, widget.destinations.length - 1);
 
+    // 侧栏专属目的地（showInBottomNavigation == false）不进底栏，但保留原始
+    // 下标：底栏点击回调映射回 destinations 里的真实索引；当前页是侧栏专属项时
+    // 底栏下标为 -1（不高亮任何一项），侧栏选中态仍按 safeIndex 走。
+    final bottomIndices = <int>[
+      for (var i = 0; i < widget.destinations.length; i++)
+        if (widget.destinations[i].showInBottomNavigation) i,
+    ];
+    final bottomSelectedIndex = bottomIndices.indexOf(safeIndex);
     final bottomNav = !isWide &&
             widget.showBottomNavigation &&
-            widget.destinations.length >= 2
+            bottomIndices.length >= 2
         ? AppBottomNavigation(
-            selectedIndex: safeIndex,
-            onItemSelected: widget.onDestinationSelected,
+            selectedIndex: bottomSelectedIndex,
+            onItemSelected: (i) =>
+                widget.onDestinationSelected(bottomIndices[i]),
             items: [
-              for (final item in widget.destinations)
+              for (final i in bottomIndices)
                 BottomNavItem(
-                  label: item.label,
-                  icon: item.icon,
-                  selectedIcon: item.selectedIcon,
-                  badgeCount: item.badgeCount,
+                  label: widget.destinations[i].label,
+                  icon: widget.destinations[i].icon,
+                  selectedIcon: widget.destinations[i].selectedIcon,
+                  badgeCount: widget.destinations[i].badgeCount,
                 ),
             ],
           )

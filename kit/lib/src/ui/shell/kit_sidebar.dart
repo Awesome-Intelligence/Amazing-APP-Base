@@ -23,11 +23,19 @@ class KitNavDestination {
     this.group,
     this.tooltip,
     this.trailingLabel,
+    this.showInBottomNavigation = true,
   });
 
   final String label;
   final IconData icon;
   final IconData? selectedIcon;
+
+  /// 是否出现在窄屏底部标签栏（默认 `true`，保持向后兼容）。
+  ///
+  /// 设为 `false` 表示「侧栏专属」目的地（例如设置页）：宽屏 / 推挤 / 抽屉的
+  /// 侧栏照常列出（索引、选中态不变），窄屏底栏过滤掉它。当前页恰是侧栏专属项时
+  /// 底栏不高亮任何一项；点底栏项仍回调它在这份 [KitNavDestination] 列表里的原始索引。
+  final bool showInBottomNavigation;
 
   /// 未读 / 待办角标；null 或 `<= 0` 不显示，超过 99 显示 `99+`。
   final int? badgeCount;
