@@ -35,7 +35,14 @@ class MethodChannelTtsQueueEngine implements TtsQueueEngine {
   }) : _channel = channel ?? const MethodChannel('kit/tts'),
        _capabilities = capabilities ?? defaultSystemTtsCapabilities() {
     _channel.setMethodCallHandler(_handleNativeCall);
+    _liveEngines[_channel.name] = this;
   }
+
+  /// 同通道名当前活跃的引擎：原生事件处理器在通道上只有一份（按通道名注册），
+  /// 新建引擎会接管；旧引擎随后 dispose 时不得再清掉新引擎的处理器，也不得
+  /// 再向原生发 `engine.stop`（否则会停掉新队列——切节目/重建页面的串播坑）。
+  static final Map<String, MethodChannelTtsQueueEngine> _liveEngines =
+      <String, MethodChannelTtsQueueEngine>{};
 
   /// 按当前平台给默认能力声明（原生可另经 `engine.capabilities` 覆盖，二期）。
   static TtsCapabilities defaultSystemTtsCapabilities() {
@@ -156,10 +163,7 @@ class MethodChannelTtsQueueEngine implements TtsQueueEngine {
   Future<void> speakQueue(TtsQueueRequest request) async {
     if (_disposed) {
       throw TtsEngineException(
-        TtsError.fromCategory(
-          TtsErrorCategory.cancelled,
-          code: 'disposed',
-        ),
+        TtsError.fromCategory(TtsErrorCategory.cancelled, code: 'disposed'),
       );
     }
     _generation = request.generation;
@@ -239,12 +243,16 @@ class MethodChannelTtsQueueEngine implements TtsQueueEngine {
     _disposed = true;
     _gate?.endQueue();
     _gate = null;
-    try {
-      await _channel.invokeMethod<void>('engine.stop');
-    } catch (_) {
-      // 没有原生实现也正常退出。
+    final name = _channel.name;
+    if (identical(_liveEngines[name], this)) {
+      _liveEngines.remove(name);
+      try {
+        await _channel.invokeMethod<void>('engine.stop');
+      } catch (_) {
+        // 没有原生实现也正常退出。
+      }
+      _channel.setMethodCallHandler(null);
     }
-    _channel.setMethodCallHandler(null);
     await _events.close();
   }
 

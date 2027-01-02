@@ -9,6 +9,7 @@
 - **`KitSlider`（kit_ui 滑块封装，2027-01-02，DayGet 播客批 3 回流）**：封装 Material `Slider`（值/范围/分档/起止回调/禁用态/读屏标签与值格式化），外观走底座 `SliderTheme`（iOS 26 圆钮/10pt 圆角轨），作为下游 app 的合规滑块出口（LAYER-GUARD R5）；`kit/lib/src/ui/components/kit_slider.dart` + `kit_ui.dart` 导出 + `kit/test/ui/kit_slider_test.dart` 3 例。
 
 ### 变更
+- **TTS 通道引擎重建守卫（2027-01-02，DayGet 播客批 3 回流）**：`method_channel_tts_queue_engine.dart` 记录同通道名当前活跃引擎；旧引擎晚到 dispose 时不再清掉新引擎的原生事件处理器、也不再向原生发 `engine.stop`（避免切节目/重建页面把新队列串停）；当前活跃引擎 dispose 行为不变；`method_channel_tts_queue_engine_test.dart` 新增 1 例。
 - **DayGet 播客 MVP 批 1：底座播客级 TTS 契约 + 系统 TTS 引擎适配 + 播客脚本/prompt/文本规范化（2027-01-02）**：
   - **TTS 契约扩展（kit 纯 Dart，`kit.dart` 导出；旧 `TtsService`/`TtsPlayer` 行为不变）**：
     - `tts_types.dart`：`TtsVoice`（id/name/languageTag/quality/isOffline）、`TtsCapabilities`（句级/词级回调、后台、真暂停、支持档位、engine）、`TtsRate` 五档 + `TtsRateCalibration`（iOS 校准表 0.75×→0.2 / 1×→0.5 / 1.25×→0.55 / 1.5×→0.6 / 2×→0.65；Android 线性独立映射 0.75/1.0/1.25/1.5/2.0，不复用 iOS 数值）、`TtsDuration`（0.228 秒/字 @1×，5/10/15 分钟 → 目标 1300/2600/3900 字，精确 1316/2632/3947）、9 类 `TtsErrorCategory`（recoverable + `messageKey` + `fromPlatformCode`，原始报错只进 debugDetail）、`TtsRemoteCommand`。

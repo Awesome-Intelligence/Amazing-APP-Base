@@ -56,12 +56,15 @@ void main() {
     final engine = MethodChannelTtsQueueEngine(capabilities: iosCaps);
     final voices = await engine.listVoices();
     expect(calls.single.method, 'engine.listVoices');
-    expect(voices.single, const TtsVoice(
-      id: 'voice-zh',
-      name: 'Tingting',
-      languageTag: 'zh-CN',
-      quality: TtsVoiceQuality.enhanced,
-    ));
+    expect(
+      voices.single,
+      const TtsVoice(
+        id: 'voice-zh',
+        name: 'Tingting',
+        languageTag: 'zh-CN',
+        quality: TtsVoiceQuality.enhanced,
+      ),
+    );
     await engine.dispose();
   });
 
@@ -97,7 +100,10 @@ void main() {
         voice: const TtsVoice(id: 'v1', name: 'V', languageTag: 'zh-CN'),
         languageTag: 'zh-CN',
         title: '节目',
-        engineRate: TtsRateCalibration.engineRateFor(TtsPlatform.ios, TtsRate.x150),
+        engineRate: TtsRateCalibration.engineRateFor(
+          TtsPlatform.ios,
+          TtsRate.x150,
+        ),
         estimatedDurationMs: doc.estimatedDurationMs,
       ),
     );
@@ -257,7 +263,11 @@ void main() {
       ),
       throwsA(
         isA<TtsEngineException>()
-            .having((e) => e.error.category, 'category', TtsErrorCategory.engineUnavailable)
+            .having(
+              (e) => e.error.category,
+              'category',
+              TtsErrorCategory.engineUnavailable,
+            )
             .having((e) => e.error.debugDetail, 'debugDetail', 'init boom'),
       ),
     );
@@ -269,5 +279,42 @@ void main() {
     expect(caps.engine, startsWith('system-'));
     expect(caps.sentenceCallbacks, isTrue);
     expect(caps.supportedRates, TtsRate.values);
+  });
+  test('同通道重建：旧引擎 dispose 不清新引擎处理器、也不发 engine.stop 串停新队列', () async {
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return null;
+    });
+    final oldEngine = MethodChannelTtsQueueEngine(capabilities: iosCaps);
+    final newEngine = MethodChannelTtsQueueEngine(capabilities: iosCaps);
+    final received = <TtsEngineEvent>[];
+    final sub = newEngine.events.listen(received.add);
+    await newEngine.speakQueue(
+      TtsQueueRequest(
+        generation: 7,
+        utterances: const [
+          TtsEngineUtterance(index: 0, text: '第一句。', startOffsetMs: 0),
+        ],
+        rate: TtsRate.x100,
+        engineRate: 0.5,
+        title: '新节目',
+      ),
+    );
+    calls.clear();
+
+    // 旧引擎晚到 dispose：不得清掉新引擎的通道处理器、不得向原生发 stop。
+    await oldEngine.dispose();
+    expect(calls.where((c) => c.method == 'engine.stop'), isEmpty);
+
+    // 新引擎仍能收到原生事件。
+    await emitNative({'type': 'start', 'generation': 7, 'index': 0});
+    await pump();
+    expect(received.whereType<TtsEngineSentenceStart>(), hasLength(1));
+
+    // 当前活跃的新引擎 dispose 才真正 stop + 清处理器。
+    await newEngine.dispose();
+    expect(calls.where((c) => c.method == 'engine.stop'), hasLength(1));
+    await sub.cancel();
   });
 }
