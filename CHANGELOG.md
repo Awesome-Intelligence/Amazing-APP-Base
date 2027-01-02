@@ -5,6 +5,9 @@
 
 ## [未发布]
 
+### 新增
+- **`KitSlider`（kit_ui 滑块封装，2027-01-02，DayGet 播客批 3 回流）**：封装 Material `Slider`（值/范围/分档/起止回调/禁用态/读屏标签与值格式化），外观走底座 `SliderTheme`（iOS 26 圆钮/10pt 圆角轨），作为下游 app 的合规滑块出口（LAYER-GUARD R5）；`kit/lib/src/ui/components/kit_slider.dart` + `kit_ui.dart` 导出 + `kit/test/ui/kit_slider_test.dart` 3 例。
+
 ### 变更
 - **DayGet 播客 MVP 批 1：底座播客级 TTS 契约 + 系统 TTS 引擎适配 + 播客脚本/prompt/文本规范化（2027-01-02）**：
   - **TTS 契约扩展（kit 纯 Dart，`kit.dart` 导出；旧 `TtsService`/`TtsPlayer` 行为不变）**：

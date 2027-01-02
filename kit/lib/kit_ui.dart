@@ -208,6 +208,7 @@ export 'src/ui/components/stats.dart';
 export 'src/ui/components/surfaces.dart';
 export 'src/ui/components/status_mark.dart';
 export 'src/ui/components/swipe_delete.dart';
+export 'src/ui/components/kit_slider.dart';
 export 'src/ui/components/tag_text.dart';
 export 'src/ui/components/text_fields.dart';
 export 'src/ui/components/today_brief_card.dart';
