@@ -122,7 +122,7 @@ Header(
 - **分组导航**：section 标题（小号灰字，大写变换）+ 每组一张 inset-grouped 卡（圆角/卡片底/发丝分隔线走 token）；
 - **行**：29pt 圆角图标砖（中性底 + 符号）+ 标题 + 行尾计数（`badgeCount` 或 `trailingLabel`）；选中态 = 强调色底 tint（12%）+ 加粗 + 强调色文字/图标；
 - **顶部区**：`sidebarHeader` 槽位，推荐 `KitSidebarProfile`（圆形头像/默认头像 + 名称 + 可选说明 + 可选 chevron）；**无 `subtitle` 时自动走紧凑形态**（头像 48→40、纵向内边距 12→8，约 72pt→56pt；有 subtitle 保持标准形态），下游零改动；
-- **底部栏**：`KitSidebarBottomBar`（设置圆钮 48 + 搜索胶囊 + 新建胶囊「加号 + 可见文字标签」），固定在列表下方不随列表滚动，iOS 26 走 `LiquidGlass`，降低透明度/增强对比度自动回退实色；三槽位回调为 null 即隐藏；新建胶囊标签与无障碍名同源（`newTooltip`，默认 `KitStrings.sidebarNew`），可用宽 < 300（360/375 推挤侧栏、宽屏 288 侧栏）自动收一档（字号 `bodyMedium` 15→`labelMedium` 13、内边距 12→10、图标 18、间距 6→4），并给搜索胶囊守住最小可用宽（紧凑 84 / 常规 96）；标签再长只在胶囊内单行省略，不挤压搜索；
+- **底部栏**：`KitSidebarBottomBar`（设置圆钮 48 + 搜索胶囊 + 新建胶囊「加号 + 可见文字标签」），固定在列表下方不随列表滚动，iOS 26 走 `LiquidGlass`，降低透明度/增强对比度自动回退实色；三槽位回调为 null 即隐藏；新建胶囊标签与无障碍名同源（`newTooltip`，默认 `KitStrings.sidebarNew`），可用宽 < 300（360/375 推挤侧栏、宽屏 288 侧栏）自动收一档（字号 `bodyMedium` 15→`labelMedium` 13、内边距 12→10、图标 18、间距 6→4），可用宽 < 240（横屏 iPhone 前沿安全区 62pt 后侧栏内容 226）再收极窄档（外边距 16→12、间距 8→6、新建胶囊内边距 10→8 / 图标 16 / 间距 3、搜索胶囊退化为 48pt 图标胶囊但保留「搜索」tooltip 与无障碍名）；并给搜索胶囊守住最小可用宽（常规 96 / 紧凑 84 / 极窄 48）；标签再长只在胶囊内单行省略，不挤压搜索；
 - **折叠态**：宽屏可折叠成 72pt 窄 Rail，只留图标与悬停提示（底部栏折叠态隐藏；下游自定义主体 `contentBuilder(collapsed: true)` 自己渲染紧凑图标列）。
 - **宽度口径（两态分开，统一由 `KitSidebar` 常量 + resolver 给出）**：
   - 宽屏常驻（`≥ breakpoint` 840）：展开态默认 `KitSidebar.defaultExpandedWidth = 288pt`（建议可调带 min 240 / ideal 288 / max 320；840 断点处内容仍剩 552pt），折叠 rail `defaultCollapsedWidth = 72pt`；

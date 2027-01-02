@@ -48,7 +48,7 @@
 ///   （iOS 26 为 Liquid Glass 浮动主按钮，其它主题回退 M3 FAB）
 /// - 列表行：`AppSettingsRow` / `AppSettingsIcon` / `AppIconTile` / `ToggleRow` / `FieldRow` / `FieldGroup`（字段行范式）
 /// - 卡片：`AppCard` / `SmallCard` / `CardTitle` / `StatsCard` / `StatItem`
-///   表面层级：`SurfacePanel` / `SurfaceLayer` / `GroupedSection`（禁止卡中套卡）/ 
+///   表面层级：`SurfacePanel` / `SurfaceLayer` / `GroupedSection`（禁止卡中套卡）/
 ///   `HairlineSeparator` / `QuoteIndent` / `GlassFloatingBar`
 /// - iOS 26 液态玻璃：`LiquidGlass`（含 `LiquidGlassVariant.regular/clear` 与无障碍回退）/
 ///   `LiquidGlassBackdrop` / `KitPageBackdrop`（路由页不透明底衬，转场时不透旧页）/
@@ -149,6 +149,7 @@ export 'src/ui/shell/kit_shell.dart';
 export 'src/ui/shell/kit_shell_scope.dart';
 export 'src/ui/shell/kit_sidebar.dart';
 export 'src/ui/shell/kit_sidebar_bottom_bar.dart';
+export 'src/ui/shell/kit_sidebar_search_page.dart';
 export 'src/ui/shell/kit_sidebar_profile.dart';
 export 'src/ui/shell/kit_adaptive_shell.dart';
 export 'src/ui/shell/kit_push_sidebar.dart';

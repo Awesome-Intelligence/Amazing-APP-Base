@@ -460,6 +460,57 @@ void main() {
       expect(label.maxLines, 1);
     });
 
+    testWidgets('横屏 iPhone 宽屏（前沿安全区 62 → 侧栏内容 226）：极窄档三槽位不溢出、新建标签可见、搜索可点', (
+      tester,
+    ) async {
+      setView(tester, 956, height: 440);
+      tester.view.padding = const FakeViewPadding(
+        left: 62,
+        right: 62,
+        bottom: 21,
+      );
+      await tester.pumpWidget(
+        shell(
+          width: 956,
+          bottomBar: KitSidebarBottomBar(
+            newTooltip: '新建对话',
+            onSettings: () {},
+            onNew: () {},
+            search: KitSidebarSearch(
+              builder: (context, query) => Center(child: Text('q=$query')),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      final search = find.byKey(const ValueKey('kit_sidebar_bottom_search'));
+      final searchRect = tester.getRect(search);
+      expect(searchRect.width, greaterThanOrEqualTo(48));
+      expect(searchRect.height, closeTo(48, 0.5));
+      final newBtn = find.byKey(const ValueKey('kit_sidebar_bottom_new'));
+      final label = tester.renderObject<RenderParagraph>(
+        find.descendant(of: newBtn, matching: find.text('新建对话')),
+      );
+      expect(label.didExceedMaxLines, isFalse, reason: '极窄档新建标签仍完整显示');
+      final settingsRect = tester.getRect(
+        find.byKey(const ValueKey('kit_sidebar_bottom_settings')),
+      );
+      final newRect = tester.getRect(newBtn);
+      expect(settingsRect.right, lessThanOrEqualTo(searchRect.left + 0.5));
+      expect(searchRect.right, lessThanOrEqualTo(newRect.left + 0.5));
+      expect(newRect.right, lessThanOrEqualTo(KitSidebar.defaultExpandedWidth));
+      // 图标胶囊仍可点开搜索页。
+      await tester.tap(search);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('kit_sidebar_search_page')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('宽屏折叠 rail 72：底部栏不渲染（图标态不溢出，由侧栏主体承载）', (tester) async {
       setView(tester, 1100);
       await tester.pumpWidget(

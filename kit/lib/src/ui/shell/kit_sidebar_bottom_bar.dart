@@ -7,71 +7,7 @@ import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import '../components/liquid_glass.dart';
 import 'kit_shell_scope.dart';
-
-/// 侧边栏搜索展开态的共享状态（可观察：是否展开、当前查询词）。
-///
-/// 下游可传一个实例观察/驱动搜索；不传时底部栏内部自建。
-class KitSidebarSearchController extends ChangeNotifier {
-  bool _isPresented = false;
-  String _query = '';
-
-  bool get isPresented => _isPresented;
-  String get query => _query;
-
-  void present() {
-    if (_isPresented) return;
-    _isPresented = true;
-    notifyListeners();
-  }
-
-  void dismiss() {
-    if (!_isPresented) return;
-    _isPresented = false;
-    notifyListeners();
-  }
-
-  void setQuery(String value) {
-    if (_query == value) return;
-    _query = value;
-    notifyListeners();
-  }
-
-  void clear() => setQuery('');
-}
-
-/// 侧边栏底部栏的搜索槽位配置（Trace 形态）：
-/// 点胶囊 → 全屏搜索页展开（底栏原地，胶囊变输入框，右侧变文字「取消」）；
-/// **底座只提供壳与回调，搜索内容由下游 [builder] 注入**。
-class KitSidebarSearch {
-  const KitSidebarSearch({
-    this.controller,
-    this.title,
-    this.hintText,
-    this.builder,
-    this.onChanged,
-    this.onSubmitted,
-    this.autofocus = true,
-  });
-
-  /// 外部状态；null 时底部栏内部自建并在销毁时释放。
-  final KitSidebarSearchController? controller;
-
-  /// 搜索页大标题 / 胶囊占位字；null 用 `KitStrings.search`。
-  final String? title;
-
-  /// 输入框占位提示；null 用 `KitStrings.searchHint`。
-  final String? hintText;
-
-  /// 搜索内容构建器：接收当前查询词，渲染结果/最近记录/空态。
-  /// 不传时显示居中提示（空查询用 [hintText]，有查询用「无结果」）。
-  final Widget Function(BuildContext context, String query)? builder;
-
-  final ValueChanged<String>? onChanged;
-  final ValueChanged<String>? onSubmitted;
-
-  /// 进入搜索页是否自动聚焦输入框（Trace 默认聚焦）。
-  final bool autofocus;
-}
+import 'kit_sidebar_search_page.dart';
 
 /// 侧边栏底部栏：设置圆钮 + 搜索胶囊 + 新建胶囊（图标 + 可见文字标签）三槽位。
 ///
@@ -175,6 +111,12 @@ class _KitSidebarBottomBarState extends State<KitSidebarBottomBar> {
   /// 宽屏 288 常驻侧栏内宽都落在紧凑档；430+ 与宽屏 360 让到常规档）。
   static const double _compactBelowWidth = 300;
 
+  /// 极窄档阈值：横屏 iPhone 前沿安全区 62pt 后 288 侧栏内容只剩 226。
+  static const double _tightBelowWidth = 240;
+
+  /// 极窄档搜索胶囊最小宽（图标胶囊 48pt ≥ HIG 44pt 热区）。
+  static const double _tightSearchMinWidth = 48;
+
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
@@ -184,30 +126,41 @@ class _KitSidebarBottomBarState extends State<KitSidebarBottomBar> {
     final newTooltip = widget.newTooltip ?? strings.sidebarNew;
     final title = search?.title ?? strings.search;
 
-    return Padding(
-      padding: themedInsets(context, const EdgeInsets.fromLTRB(16, 10, 16, 8)),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final available = constraints.hasBoundedWidth
-              ? constraints.maxWidth
-              : 360.0;
-          final compact = available < _compactBelowWidth;
-          final gap = compact ? 8.0 : 10.0;
-          final hasSettings = widget.onSettings != null;
-          final hasSearch = search != null;
-          final hasNew = widget.onNew != null;
-          // 给搜索胶囊守住最小可用宽：新建胶囊最多让到这个宽，再长就在
-          // 胶囊内单行省略，不把搜索胶囊挤到不可点。
-          final reserveForSearch = compact ? 84.0 : 96.0;
-          var maxNewWidth = double.infinity;
-          if (hasSearch) {
-            final gaps = (hasSettings ? gap : 0) + (hasNew ? gap : 0);
-            maxNewWidth =
-                available - (hasSettings ? 48 : 0) - gaps - reserveForSearch;
-            if (maxNewWidth < 48) maxNewWidth = 48;
-          }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final rawAvailable = constraints.hasBoundedWidth
+            ? constraints.maxWidth
+            : 360.0;
+        final compact = rawAvailable < _compactBelowWidth;
+        // 极窄档（横屏 iPhone 前沿安全区 62pt 后侧栏内容仅 226）：外边距
+        // 16→12、间距 8→6、新建胶囊收一档、搜索胶囊退化为 48pt 图标胶囊
+        // （tooltip / 无障碍仍是「搜索」），三槽位都不被挤没。
+        final tight = rawAvailable < _tightBelowWidth;
+        final hPad = tight ? 12.0 : 16.0;
+        final gap = tight ? 6.0 : (compact ? 8.0 : 10.0);
+        final hasSettings = widget.onSettings != null;
+        final hasSearch = search != null;
+        final hasNew = widget.onNew != null;
+        // 给搜索胶囊守住最小可用宽：新建胶囊最多让到这个宽，再长就在
+        // 胶囊内单行省略，不把搜索胶囊挤到不可点。
+        final reserveForSearch = tight
+            ? _tightSearchMinWidth
+            : (compact ? 84.0 : 96.0);
+        final available = rawAvailable - hPad * 2;
+        var maxNewWidth = double.infinity;
+        if (hasSearch) {
+          final gaps = (hasSettings ? gap : 0) + (hasNew ? gap : 0);
+          final minSearch = hasSettings || hasNew ? reserveForSearch : 0.0;
+          maxNewWidth = available - (hasSettings ? 48 : 0) - gaps - minSearch;
+          if (maxNewWidth < 48) maxNewWidth = 48;
+        }
 
-          return Row(
+        return Padding(
+          padding: themedInsets(
+            context,
+            EdgeInsets.fromLTRB(hPad, 10, hPad, 8),
+          ),
+          child: Row(
             children: [
               if (hasSettings)
                 _GlassCircleButton(
@@ -223,32 +176,40 @@ class _KitSidebarBottomBarState extends State<KitSidebarBottomBar> {
                     key: const ValueKey('kit_sidebar_bottom_search'),
                     tooltip: title,
                     onTap: _openSearch,
-                    horizontalPadding: compact ? 12 : 16,
-                    child: Row(
-                      children: [
-                        Icon(
-                          themedIcon(context, Icons.search),
-                          size: 20,
-                          color: tokens.colorScheme.onSurfaceVariant,
-                        ),
-                        SizedBox(width: themedSpace(context, 8)),
-                        Expanded(
-                          child: Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style:
-                                (compact
-                                        ? tokens.textTheme.bodyMedium
-                                        : tokens.textTheme.bodyLarge)
-                                    ?.copyWith(
-                                      color:
-                                          tokens.colorScheme.onSurfaceVariant,
-                                    ),
+                    horizontalPadding: tight ? 8 : (compact ? 12 : 16),
+                    minWidth: tight ? _tightSearchMinWidth : 0,
+                    child: tight
+                        ? Icon(
+                            themedIcon(context, Icons.search),
+                            size: 20,
+                            color: tokens.colorScheme.onSurfaceVariant,
+                          )
+                        : Row(
+                            children: [
+                              Icon(
+                                themedIcon(context, Icons.search),
+                                size: 20,
+                                color: tokens.colorScheme.onSurfaceVariant,
+                              ),
+                              SizedBox(width: themedSpace(context, 8)),
+                              Expanded(
+                                child: Text(
+                                  title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style:
+                                      (compact
+                                              ? tokens.textTheme.bodyMedium
+                                              : tokens.textTheme.bodyLarge)
+                                          ?.copyWith(
+                                            color: tokens
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                      ],
-                    ),
                   ),
                 )
               else
@@ -265,176 +226,14 @@ class _KitSidebarBottomBarState extends State<KitSidebarBottomBar> {
                     icon: widget.newIcon ?? Icons.add,
                     label: newTooltip,
                     compact: compact,
+                    tight: tight,
                     onTap: _openNew,
                   ),
                 ),
             ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-/// 全屏搜索页（Trace 形态）：顶部大标题 + 下游注入的内容区 + 底栏原地。
-///
-/// 底栏只有搜索输入胶囊（自动聚焦；输入非空时胶囊内出现清除 ×，只清字不退出）
-/// 与右侧文字「取消」按钮（`KitStrings.cancel`，热区 ≥44、与胶囊等高 48、
-/// iOS 26 同款玻璃胶囊；点取消退出搜索回侧栏）。搜索页不渲染设置齿轮——
-/// 设置入口由侧栏底部栏齿轮与首页齿轮双保险承担，搜索态里不抢注意力。
-/// 由 [KitSidebarBottomBar] 点搜索胶囊自动推出；也可以由下游（如 Cmd+K）
-/// 直接 `Navigator.push` 使用。
-class KitSidebarSearchPage extends StatefulWidget {
-  const KitSidebarSearchPage({
-    super.key,
-    required this.search,
-    required this.controller,
-    this.onSettings,
-    this.settingsTooltip,
-  });
-
-  final KitSidebarSearch search;
-  final KitSidebarSearchController controller;
-
-  /// 已弃用：搜索页不再渲染设置入口；参数仅为兼容旧调用保留，传了也不生效。
-  @Deprecated('搜索页不再显示设置入口；保留参数仅为兼容，不生效。')
-  final VoidCallback? onSettings;
-
-  /// 已弃用：设置齿轮已从搜索页移除，此提示不再使用。
-  @Deprecated('搜索页不再显示设置入口；保留参数仅为兼容，不生效。')
-  final String? settingsTooltip;
-
-  @override
-  State<KitSidebarSearchPage> createState() => _KitSidebarSearchPageState();
-}
-
-class _KitSidebarSearchPageState extends State<KitSidebarSearchPage> {
-  late final TextEditingController _text = TextEditingController(
-    text: widget.controller.query,
-  );
-  late final FocusNode _focus = FocusNode();
-
-  @override
-  void initState() {
-    super.initState();
-    widget.controller.addListener(_onControllerChanged);
-    if (widget.search.autofocus) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _focus.requestFocus();
-      });
-    }
-  }
-
-  void _onControllerChanged() {
-    if (!mounted) return;
-    if (_text.text != widget.controller.query) {
-      _text.value = TextEditingValue(
-        text: widget.controller.query,
-        selection: TextSelection.collapsed(
-          offset: widget.controller.query.length,
-        ),
-      );
-    }
-    setState(() {});
-  }
-
-  @override
-  void dispose() {
-    widget.controller.removeListener(_onControllerChanged);
-    _text.dispose();
-    _focus.dispose();
-    super.dispose();
-  }
-
-  void _onChanged(String value) {
-    widget.controller.setQuery(value);
-    widget.search.onChanged?.call(value);
-  }
-
-  void _close() {
-    widget.controller.dismiss();
-    Navigator.of(context).maybePop();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = KitTheme.of(context);
-    final strings = KitStringsScope.of(context);
-    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
-    final title = widget.search.title ?? strings.search;
-    final query = widget.controller.query;
-    final injected = widget.search.builder?.call(context, query);
-    final content =
-        injected ??
-        Center(
-          child: Padding(
-            padding: themedInsets(context, const EdgeInsets.all(24)),
-            child: Text(
-              query.trim().isEmpty
-                  ? (widget.search.hintText ?? strings.searchHint)
-                  : strings.noResultsFound,
-              textAlign: TextAlign.center,
-              style: tokens.textTheme.bodyMedium?.copyWith(
-                color: tokens.colorScheme.onSurfaceVariant,
-              ),
-            ),
           ),
         );
-
-    return Scaffold(
-      key: const ValueKey('kit_sidebar_search_page'),
-      backgroundColor: ios26 ? Colors.transparent : tokens.extras.background,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: themedInsets(
-                context,
-                const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              ),
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: ios26
-                    ? tokens.textTheme.displayLarge
-                    : tokens.textTheme.headlineMedium,
-              ),
-            ),
-            Expanded(child: content),
-            Padding(
-              padding: themedInsets(
-                context,
-                const EdgeInsets.fromLTRB(16, 10, 16, 8),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _SearchInputCapsule(
-                      key: const ValueKey('kit_sidebar_search_field'),
-                      controller: _text,
-                      focusNode: _focus,
-                      hintText: widget.search.hintText ?? strings.searchHint,
-                      clearTooltip: strings.clear,
-                      onChanged: _onChanged,
-                      onSubmitted: (value) {
-                        widget.search.onSubmitted?.call(value);
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  _GlassTextActionButton(
-                    key: const ValueKey('kit_sidebar_search_cancel'),
-                    label: strings.cancel,
-                    onTap: _close,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+      },
     );
   }
 }
@@ -507,19 +306,23 @@ class _GlassNewButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     required this.compact,
+    this.tight = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
   final bool compact;
+  final bool tight;
 
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final ios26 = tokens.themeStyle == ThemeStyle.ios26;
     final textStyle =
-        (compact ? tokens.textTheme.labelMedium : tokens.textTheme.bodyMedium)
+        (compact || tight
+                ? tokens.textTheme.labelMedium
+                : tokens.textTheme.bodyMedium)
             ?.copyWith(
               color: tokens.colorScheme.onSurface,
               fontWeight: accessibleFontWeight(context, FontWeight.w600),
@@ -527,16 +330,18 @@ class _GlassNewButton extends StatelessWidget {
     final content = SizedBox(
       height: 48,
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 12),
+        padding: EdgeInsets.symmetric(
+          horizontal: tight ? 8 : (compact ? 10 : 12),
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               themedIcon(context, icon),
-              size: 18,
+              size: tight ? 16 : 18,
               color: tokens.colorScheme.onSurface,
             ),
-            SizedBox(width: compact ? 4 : 6),
+            SizedBox(width: tight ? 3 : (compact ? 4 : 6)),
             Flexible(
               child: ExcludeSemantics(
                 child: Text(
@@ -578,65 +383,6 @@ class _GlassNewButton extends StatelessWidget {
   }
 }
 
-/// 玻璃文字动作按钮（搜索页「取消」）：可见文字 + 与输入胶囊等高 48、
-/// 最小宽 48（≥ HIG 44pt 热区），iOS 26 走同款 `LiquidGlass` 胶囊。
-/// 无障碍标签来自可见文字本身（不重复设置 label）。
-class _GlassTextActionButton extends StatelessWidget {
-  const _GlassTextActionButton({
-    super.key,
-    required this.label,
-    required this.onTap,
-  });
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = KitTheme.of(context);
-    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
-    final content = Container(
-      height: 48,
-      constraints: const BoxConstraints(minWidth: 48),
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      alignment: Alignment.center,
-      child: ExcludeSemantics(
-        child: Text(
-          label,
-          maxLines: 1,
-          softWrap: false,
-          style: tokens.textTheme.bodyLarge?.copyWith(
-            color: tokens.colorScheme.primary,
-          ),
-        ),
-      ),
-    );
-    final Widget surface;
-    if (ios26) {
-      surface = LiquidGlass(
-        borderRadius: themedPill(context),
-        variant: LiquidGlassVariant.regular,
-        tint: tokens.ios26Surfaces.glassBarTint,
-        tintOpacity: tokens.isDark ? 0.24 : 0.42,
-        onTap: onTap,
-        semanticLabel: label,
-        child: content,
-      );
-    } else {
-      surface = Material(
-        color: tokens.colorScheme.surfaceContainerHigh,
-        borderRadius: themedPill(context),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Semantics(button: true, label: label, child: content),
-        ),
-      );
-    }
-    return surface;
-  }
-}
-
 /// 玻璃搜索胶囊（可点击态：放大镜 + 占位字）。
 class _GlassCapsuleButton extends StatelessWidget {
   const _GlassCapsuleButton({
@@ -645,6 +391,7 @@ class _GlassCapsuleButton extends StatelessWidget {
     required this.onTap,
     required this.child,
     this.horizontalPadding = 16,
+    this.minWidth = 0,
   });
 
   final String tooltip;
@@ -652,17 +399,26 @@ class _GlassCapsuleButton extends StatelessWidget {
   final Widget child;
   final double horizontalPadding;
 
+  /// 最小宽（极窄档搜索胶囊退化成 48pt 图标胶囊时守住热区）。
+  final double minWidth;
+
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final ios26 = tokens.themeStyle == ThemeStyle.ios26;
-    final padded = Padding(
+    final inner = Padding(
       padding: themedInsets(
         context,
         EdgeInsets.symmetric(horizontal: horizontalPadding),
       ),
       child: SizedBox(height: 48, child: Center(child: child)),
     );
+    final padded = minWidth > 0
+        ? ConstrainedBox(
+            constraints: BoxConstraints(minWidth: minWidth),
+            child: inner,
+          )
+        : inner;
     final Widget surface;
     if (ios26) {
       surface = LiquidGlass(
@@ -686,106 +442,5 @@ class _GlassCapsuleButton extends StatelessWidget {
       );
     }
     return Tooltip(message: tooltip, child: surface);
-  }
-}
-
-/// 展开态搜索输入胶囊：放大镜 + 输入框 + 非空时的清除 ×。
-class _SearchInputCapsule extends StatelessWidget {
-  const _SearchInputCapsule({
-    super.key,
-    required this.controller,
-    required this.focusNode,
-    required this.hintText,
-    required this.clearTooltip,
-    required this.onChanged,
-    required this.onSubmitted,
-  });
-
-  final TextEditingController controller;
-  final FocusNode focusNode;
-  final String hintText;
-  final String clearTooltip;
-  final ValueChanged<String> onChanged;
-  final ValueChanged<String> onSubmitted;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = KitTheme.of(context);
-    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
-    final hasQuery = controller.text.isNotEmpty;
-    final row = Row(
-      children: [
-        Icon(
-          themedIcon(context, Icons.search),
-          size: 20,
-          color: tokens.colorScheme.onSurfaceVariant,
-        ),
-        SizedBox(width: themedSpace(context, 8)),
-        Expanded(
-          child: TextField(
-            controller: controller,
-            focusNode: focusNode,
-            onChanged: onChanged,
-            onSubmitted: onSubmitted,
-            textInputAction: TextInputAction.search,
-            style: tokens.textTheme.bodyLarge?.copyWith(
-              color: tokens.colorScheme.onSurface,
-            ),
-            cursorColor: tokens.colorScheme.primary,
-            decoration: InputDecoration(
-              isCollapsed: true,
-              border: InputBorder.none,
-              hintText: hintText,
-              hintStyle: tokens.textTheme.bodyLarge?.copyWith(
-                color: tokens.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ),
-        if (hasQuery)
-          GestureDetector(
-            key: const ValueKey('kit_sidebar_search_clear'),
-            behavior: HitTestBehavior.opaque,
-            onTap: () {
-              controller.clear();
-              onChanged('');
-              focusNode.requestFocus();
-            },
-            child: Tooltip(
-              message: clearTooltip,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-                child: Icon(
-                  themedIcon(context, Icons.close),
-                  size: 16,
-                  color: tokens.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-    final padded = Padding(
-      padding: themedInsets(
-        context,
-        const EdgeInsets.symmetric(horizontal: 16),
-      ),
-      child: SizedBox(height: 48, child: Center(child: row)),
-    );
-    if (ios26) {
-      return LiquidGlass(
-        borderRadius: themedPill(context),
-        variant: LiquidGlassVariant.regular,
-        tint: tokens.ios26Surfaces.glassBarTint,
-        tintOpacity: tokens.isDark ? 0.24 : 0.42,
-        child: padded,
-      );
-    }
-    return Material(
-      color: tokens.colorScheme.surfaceContainerHigh,
-      borderRadius: themedPill(context),
-      clipBehavior: Clip.antiAlias,
-      child: padded,
-    );
   }
 }
