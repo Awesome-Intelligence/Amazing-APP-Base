@@ -159,3 +159,241 @@ class _KitSelectionMenuButton extends StatelessWidget {
     );
   }
 }
+
+/// 锚点横排动作菜单的控制器：`open(anchor: ...)` 在屏幕锚点附近弹出，
+/// `close()` 收起。配合 [KitAnchoredMenu] 使用。
+class KitAnchoredMenuController extends ChangeNotifier {
+  Offset? _anchor;
+  List<KitSelectionMenuItem> _items = const <KitSelectionMenuItem>[];
+
+  /// 弹出锚点（全局坐标，通常是长按落点）；null 表示当前收起。
+  Offset? get anchor => _anchor;
+
+  /// 当前菜单项（只读）。
+  List<KitSelectionMenuItem> get items => _items;
+
+  bool get isOpen => _anchor != null && _items.isNotEmpty;
+
+  void open({
+    required Offset anchor,
+    required List<KitSelectionMenuItem> items,
+  }) {
+    if (items.isEmpty) {
+      close();
+      return;
+    }
+    _anchor = anchor;
+    _items = List<KitSelectionMenuItem>.unmodifiable(items);
+    notifyListeners();
+  }
+
+  void close() {
+    if (_anchor == null && _items.isEmpty) return;
+    _anchor = null;
+    _items = const <KitSelectionMenuItem>[];
+    notifyListeners();
+  }
+}
+
+/// 在任意屏幕锚点弹出的横排胶囊动作菜单（长按消息唤出操作等通用上下文动作）。
+///
+/// 与系统选区菜单 [KitSelectionMenu] 同一视觉：Liquid Glass regular 胶囊、
+/// 44pt 触控高、项间发丝分隔、文字 17pt。区别是它不依赖 TextSelectionToolbar，
+/// 而是用 [OverlayPortal] 挂在最近的 Overlay 上：
+/// - 不进 Navigator 路由栈 —— 不触发 `canPop` / 页头返回钮误判；
+/// - 盖一层全屏透明遮罩：点别处收起（[barrierKey]），点菜单项先收起再执行；
+/// - 位置优先贴在锚点上方，上方空间不足自动翻到锚点下方，水平方向夹在安全区内；
+/// - 宿主销毁时随 [OverlayPortal] 自动移除。
+///
+/// 用法：在页面里放一个 `KitAnchoredMenu(controller: _menu)`，长按回调里
+/// `_menu.open(anchor: details.globalPosition, items: [...])`。
+class KitAnchoredMenu extends StatefulWidget {
+  const KitAnchoredMenu({super.key, required this.controller});
+
+  final KitAnchoredMenuController controller;
+
+  /// 全屏遮罩（点它收起菜单，不执行任何动作）。
+  static const Key barrierKey = ValueKey('kit-anchored-menu-barrier');
+
+  /// 菜单胶囊本体的 Key。
+  static const Key menuKey = ValueKey('kit-anchored-menu');
+
+  @override
+  State<KitAnchoredMenu> createState() => _KitAnchoredMenuState();
+}
+
+class _KitAnchoredMenuState extends State<KitAnchoredMenu> {
+  final OverlayPortalController _portal = OverlayPortalController();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_sync);
+    if (widget.controller.isOpen) _portal.show();
+  }
+
+  @override
+  void didUpdateWidget(KitAnchoredMenu oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_sync);
+      widget.controller.addListener(_sync);
+      _sync();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_sync);
+    super.dispose();
+  }
+
+  void _sync() {
+    if (!mounted) return;
+    setState(() {
+      if (widget.controller.isOpen) {
+        if (!_portal.isShowing) _portal.show();
+      } else if (_portal.isShowing) {
+        _portal.hide();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return OverlayPortal(
+      controller: _portal,
+      overlayChildBuilder: _buildOverlay,
+      child: const SizedBox.shrink(),
+    );
+  }
+
+  Widget _buildOverlay(BuildContext overlayContext) {
+    final anchor = widget.controller.anchor;
+    final items = widget.controller.items;
+    if (anchor == null || items.isEmpty) return const SizedBox.shrink();
+    final media = MediaQuery.of(overlayContext);
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: GestureDetector(
+            key: KitAnchoredMenu.barrierKey,
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.controller.close,
+            child: const SizedBox.expand(),
+          ),
+        ),
+        Positioned.fill(
+          child: CustomSingleChildLayout(
+            delegate: _KitAnchoredMenuLayoutDelegate(
+              anchor: anchor,
+              safeInsets: media.padding,
+              viewInsets: media.viewInsets,
+            ),
+            child: _KitAnchoredMenuBar(
+              key: KitAnchoredMenu.menuKey,
+              items: [
+                for (final item in items)
+                  KitSelectionMenuItem(
+                    key: item.key,
+                    label: item.label,
+                    enabled: item.enabled,
+                    onPressed: item.onPressed == null
+                        ? null
+                        : () {
+                            widget.controller.close();
+                            item.onPressed!.call();
+                          },
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 横排胶囊菜单视觉本体（不依赖选区工具条）：与 [KitSelectionMenu] 同款
+/// Liquid Glass 胶囊 + 44pt 项 + 发丝分隔。
+class _KitAnchoredMenuBar extends StatelessWidget {
+  const _KitAnchoredMenuBar({super.key, required this.items});
+
+  final List<KitSelectionMenuItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    return LiquidGlass(
+      borderRadius: const BorderRadius.all(
+        Radius.circular(KitSelectionMenu.pillRadius),
+      ),
+      padding: EdgeInsets.zero,
+      shadow: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < items.length; i++)
+            _KitSelectionMenuButton(
+              item: items[i],
+              showLeadingSeparator: i > 0,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 锚点菜单布局：贴在锚点上方（水平以锚点居中并夹在安全区内）；上方放不下
+/// 自动翻到锚点下方；垂直方向同样夹在安全区（扣除键盘）内。
+class _KitAnchoredMenuLayoutDelegate extends SingleChildLayoutDelegate {
+  _KitAnchoredMenuLayoutDelegate({
+    required this.anchor,
+    required this.safeInsets,
+    required this.viewInsets,
+  });
+
+  final Offset anchor;
+  final EdgeInsets safeInsets;
+  final EdgeInsets viewInsets;
+
+  static const double _margin = 8;
+  static const double _gap = 10;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
+    final maxWidth =
+        constraints.biggest.width - safeInsets.horizontal - _margin * 2;
+    return BoxConstraints(
+      maxWidth: maxWidth > 0 ? maxWidth : 0,
+      maxHeight: constraints.biggest.height,
+    );
+  }
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final minX = safeInsets.left + _margin;
+    final maxX = size.width - safeInsets.right - _margin - childSize.width;
+    var dx = anchor.dx - childSize.width / 2;
+    dx = maxX < minX ? minX : dx.clamp(minX, maxX).toDouble();
+
+    final topLimit = safeInsets.top + _margin;
+    final bottomLimit =
+        size.height -
+        viewInsets.bottom -
+        safeInsets.bottom -
+        _margin -
+        childSize.height;
+    var dy = anchor.dy - _gap - childSize.height;
+    if (dy < topLimit) dy = anchor.dy + _gap;
+    dy = bottomLimit < topLimit
+        ? topLimit
+        : dy.clamp(topLimit, bottomLimit).toDouble();
+    return Offset(dx, dy);
+  }
+
+  @override
+  bool shouldRelayout(_KitAnchoredMenuLayoutDelegate oldDelegate) =>
+      oldDelegate.anchor != anchor ||
+      oldDelegate.safeInsets != safeInsets ||
+      oldDelegate.viewInsets != viewInsets;
+}

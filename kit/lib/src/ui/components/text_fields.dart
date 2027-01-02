@@ -426,6 +426,9 @@ class _ComposerFieldState extends State<ComposerField> {
     // busy（流式生成中）时提交停用：键盘发送动作与点按都不再触发 onSubmit，
     // 框内原位切停止钮（仅 iOS 26 输入条）。
     final hasSubmit = widget.onSubmit != null && !widget.busy;
+    // 禁用态（如流式生成中）：文字与占位提示统一走底座禁用 token 压暗，
+    // 让人一眼看出「可见但不可输入」；停止钮由 busy 分支独立渲染，不受影响。
+    final disabledColor = themedDisabledContentColor(context);
 
     if (tokens.themeStyle == ThemeStyle.ios26) {
       // iOS 26 消息输入条：液态玻璃胶囊 + 单色麦克风图标（主操作留给右侧蓝色发送钮）。
@@ -457,7 +460,9 @@ class _ComposerFieldState extends State<ComposerField> {
                         : TextInputAction.newline,
                     onSubmitted: hasSubmit ? (_) => widget.onSubmit!() : null,
                     style: tokens.textTheme.bodyLarge?.copyWith(
-                      color: scheme.onSurface,
+                      color: widget.enabled
+                          ? scheme.onSurface
+                          : disabledColor,
                     ),
                     cursorColor: scheme.primary,
                     decoration: InputDecoration(
@@ -470,7 +475,9 @@ class _ComposerFieldState extends State<ComposerField> {
                           context,
                           FontWeight.w400,
                         ),
-                        color: tokens.colorScheme.onSurfaceVariant,
+                        color: widget.enabled
+                            ? tokens.colorScheme.onSurfaceVariant
+                            : disabledColor,
                       ),
                     ),
                   ),
@@ -522,7 +529,9 @@ class _ComposerFieldState extends State<ComposerField> {
                       icon: Icon(
                         themedIcon(context, Icons.mic_none),
                         size: 20,
-                        color: scheme.onSurfaceVariant,
+                        color: widget.enabled
+                            ? scheme.onSurfaceVariant
+                            : disabledColor,
                       ),
                     );
                   },
@@ -566,7 +575,7 @@ class _ComposerFieldState extends State<ComposerField> {
                     : TextInputAction.newline,
                 onSubmitted: hasSubmit ? (_) => widget.onSubmit!() : null,
                 style: tokens.textTheme.bodyLarge?.copyWith(
-                  color: scheme.onSurface,
+                  color: widget.enabled ? scheme.onSurface : disabledColor,
                 ),
                 cursorColor: scheme.primary,
                 decoration: InputDecoration(
@@ -575,7 +584,9 @@ class _ComposerFieldState extends State<ComposerField> {
                   contentPadding: EdgeInsets.zero,
                   hintText: widget.placeholder,
                   hintStyle: tokens.textTheme.bodyLarge?.copyWith(
-                    color: scheme.onSurfaceVariant,
+                    color: widget.enabled
+                        ? scheme.onSurfaceVariant
+                        : disabledColor,
                   ),
                 ),
               ),
@@ -589,7 +600,7 @@ class _ComposerFieldState extends State<ComposerField> {
                 onPressed: widget.enabled ? widget.onMicTap : null,
                 tooltip: widget.micContentDescription,
                 iconSize: 22,
-                color: scheme.primary,
+                color: widget.enabled ? scheme.primary : disabledColor,
                 icon: Icon(themedIcon(context, Icons.mic_none)),
               ),
             ),

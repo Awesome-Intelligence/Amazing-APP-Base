@@ -318,4 +318,89 @@ void main() {
       reason: '其他主题仍是既有不透明导航栏',
     );
   });
+
+  testWidgets('隐藏/恢复底部导航：页面子树不重建（State 保留），底部留白随底栏显隐切换', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    tester.view.viewPadding = const FakeViewPadding(bottom: 34 * 3);
+    tester.view.padding = const FakeViewPadding(bottom: 34 * 3);
+    addTearDown(tester.view.reset);
+    final probeKey = GlobalKey<_OverlayProbeState>();
+    var showBottomNavigation = true;
+    var bodyBottom = -1.0;
+    late StateSetter setOuter;
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) {
+          setOuter = setState;
+          return KitShell(
+            settings: const AppSettings(themeStyle: ThemeStyle.ios26),
+            themeOptions: const ThemeOptions(themeStyles: {ThemeStyle.ios26}),
+            navigation: KitShellNavigation(
+              destinations: destinations,
+              selectedIndex: 0,
+              onDestinationSelected: (_) {},
+              showBottomNavigation: showBottomNavigation,
+              body: _OverlayProbe(
+                key: probeKey,
+                onBottom: (value) => bodyBottom = value,
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(bottomNav(), findsOneWidget);
+    expect(bodyBottom, closeTo(106, 0.5), reason: '有底栏时注入胶囊占用高度');
+    probeKey.currentState!.bump();
+    expect(probeKey.currentState!.count, 1);
+
+    // 隐藏底栏（如对话进入编辑态）：底栏消失、留白回落到系统安全区，页面 State 不重建。
+    setOuter(() => showBottomNavigation = false);
+    await tester.pumpAndSettle();
+    expect(bottomNav(), findsNothing);
+    expect(bodyBottom, closeTo(34, 0.5), reason: '隐藏底栏后还原系统安全区留白');
+    expect(probeKey.currentState, isNotNull);
+    expect(probeKey.currentState!.initCount, 1, reason: '结构稳定，页面未重建');
+    expect(probeKey.currentState!.count, 1, reason: '页面 State 保留');
+
+    // 恢复底栏：回到原样，State 仍不重建。
+    setOuter(() => showBottomNavigation = true);
+    await tester.pumpAndSettle();
+    expect(bottomNav(), findsOneWidget);
+    expect(bodyBottom, closeTo(106, 0.5));
+    expect(probeKey.currentState!.initCount, 1);
+    expect(probeKey.currentState!.count, 1);
+  });
+}
+
+class _OverlayProbe extends StatefulWidget {
+  const _OverlayProbe({super.key, required this.onBottom});
+
+  final ValueChanged<double> onBottom;
+
+  @override
+  State<_OverlayProbe> createState() => _OverlayProbeState();
+}
+
+class _OverlayProbeState extends State<_OverlayProbe> {
+  int count = 0;
+  int initCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    initCount++;
+  }
+
+  void bump() => setState(() => count++);
+
+  @override
+  Widget build(BuildContext context) {
+    widget.onBottom(MediaQuery.paddingOf(context).bottom);
+    return const Center(child: Text('正文内容'));
+  }
 }

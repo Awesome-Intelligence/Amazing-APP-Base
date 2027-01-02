@@ -7,12 +7,16 @@ import 'package:material_ui/material_ui.dart';
 /// - 动作显示 / 显隐 / 禁用 / 激活态、点击回调、44pt 触控热区、无障碍标签；
 /// - 编辑态预填原文、取消回调、空内容禁用保存、保存回传去空白文本。
 void main() {
-  Future<void> pumpInApp(WidgetTester tester, Widget home) async {
+  Future<void> pumpInApp(
+    WidgetTester tester,
+    Widget home, {
+    AlignmentGeometry alignment = Alignment.center,
+  }) async {
     await tester.pumpWidget(
       KitApp(
         style: ThemeStyle.ios26,
         themeOptions: const ThemeOptions(themeStyles: {ThemeStyle.ios26}),
-        home: Scaffold(body: Center(child: home)),
+        home: Scaffold(body: Align(alignment: alignment, child: home)),
       ),
     );
     await tester.pumpAndSettle();
@@ -228,5 +232,114 @@ void main() {
     await tester.tap(find.byKey(KitMessageEditField.saveKey));
     await tester.pump();
     expect(saved, 0);
+  });
+
+  testWidgets('编辑态：主按钮是主操作形态（PrimaryButton）、取消是次要操作（SmallSecondaryButton）', (
+    tester,
+  ) async {
+    await pumpInApp(
+      tester,
+      KitMessageEditField(
+        initialText: '原问题',
+        cancelLabel: '取消',
+        saveLabel: '改好，重新回答',
+        onCancel: () {},
+        onSave: (_) {},
+      ),
+    );
+    final save = find.byKey(KitMessageEditField.saveKey);
+    final cancel = find.byKey(KitMessageEditField.cancelKey);
+    expect(find.byType(PrimaryButton), findsOneWidget, reason: '主按钮走底座主按钮组件');
+    expect(tester.widget(save), isA<PrimaryButton>(), reason: '保存键落在主按钮上');
+    expect(
+      tester.widget(cancel),
+      isA<SmallSecondaryButton>(),
+      reason: '取消保持次要按钮',
+    );
+    expect(find.text('改好，重新回答'), findsOneWidget);
+
+    // 清空 → 主按钮禁用（变灰、不可点）。
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(KitMessageEditField.fieldKey),
+        matching: find.byType(TextField),
+      ),
+      '   ',
+    );
+    await tester.pump();
+    final primary = tester.widget<PrimaryButton>(find.byType(PrimaryButton));
+    expect(primary.enabled, isFalse, reason: '空内容主按钮禁用');
+  });
+
+  testWidgets('操作行：常态与反馈态同尺寸、行高不变（只换图标/颜色，状态文案不撑高不挪位）', (
+    tester,
+  ) async {
+    Widget bar({required bool active, String? status}) => KitMessageActionBar(
+      actions: [
+        KitMessageAction(
+          id: 'copy',
+          label: active ? '已复制' : '复制整答',
+          icon: active ? Icons.check : Icons.content_copy,
+          key: const ValueKey('state-copy'),
+          active: active,
+          onPressed: () {},
+        ),
+        KitMessageAction(
+          id: 'regenerate',
+          label: '重新生成',
+          icon: Icons.refresh,
+          key: const ValueKey('state-regenerate'),
+          onPressed: () {},
+        ),
+        KitMessageAction(
+          id: 'speak',
+          label: active ? '停止朗读' : '朗读',
+          icon: active ? Icons.stop_circle_outlined : Icons.volume_up_outlined,
+          key: const ValueKey('state-speak'),
+          active: active,
+          onPressed: () {},
+        ),
+      ],
+      status: status,
+      statusKey: const ValueKey('state-status'),
+    );
+
+    Future<Map<String, Rect>> capture() async {
+      final barFinder = find.byType(KitMessageActionBar);
+      return <String, Rect>{
+        'bar': tester.getRect(barFinder),
+        'copy': tester.getRect(find.byKey(const ValueKey('state-copy'))),
+        'regen': tester.getRect(find.byKey(const ValueKey('state-regenerate'))),
+        'speak': tester.getRect(find.byKey(const ValueKey('state-speak'))),
+      };
+    }
+
+    // 贴左对齐（与对话消息列一致）：状态文案只占按钮右侧槽位，不挪按钮。
+    await pumpInApp(tester, bar(active: false), alignment: Alignment.topLeft);
+    final normal = await capture();
+    expect(normal['bar']!.height, KitMessageActionBar.tapTarget);
+    expect(normal['copy']!.size, const Size(44, 44));
+
+    // 反馈态：常态 → 复制成功对勾 + 正在朗读…（同一按钮/整行尺寸与位置都不变）。
+    await pumpInApp(
+      tester,
+      bar(active: true, status: '正在朗读…'),
+      alignment: Alignment.topLeft,
+    );
+    final feedback = await capture();
+    expect(feedback['copy'], normal['copy'], reason: '同一按钮常态/反馈态尺寸与位置相等');
+    expect(feedback['regen'], normal['regen']);
+    expect(feedback['speak'], normal['speak'], reason: '播放/停止切换不改变按钮宽高');
+    expect(feedback['bar']!.height, normal['bar']!.height, reason: '行高不变');
+    expect(feedback['bar']!.topLeft, normal['bar']!.topLeft, reason: '整行起点不动');
+    expect(find.byKey(const ValueKey('state-status')), findsOneWidget);
+    expect(find.text('正在朗读…'), findsOneWidget);
+
+    // 反馈消失：尺寸与位置仍与常态一致（消息列表不上下跳）。
+    await pumpInApp(tester, bar(active: false), alignment: Alignment.topLeft);
+    final after = await capture();
+    expect(after['bar'], normal['bar']);
+    expect(after['copy'], normal['copy']);
+    expect(find.byKey(const ValueKey('state-status')), findsNothing);
   });
 }

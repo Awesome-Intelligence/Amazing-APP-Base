@@ -6,6 +6,13 @@
 ## [未发布]
 
 ### 变更
+- **消息操作行/编辑态的反馈与禁用态收口 + 锚点横排动作菜单（2027-01-02）**：
+  - `KitMessageActionBar`：新增 `status` / `statusKey` 短暂状态文案槽位（已复制 / 正在朗读…），整行固定 `tapTarget`（44pt）高、状态文案贴在按钮右侧的行内槽位（单行、不换行），状态切换只换图标/颜色/内部浅底圆——按钮 44×44 槽位、行高与相邻元素位置不变，反馈出现/消失不引起消息列表跳动。
+  - `KitMessageEditField`：提交动作改为主操作形态 `PrimaryButton`（紧凑档 44pt；取消保持 `SmallSecondaryButton`），靠样式而非尺寸区分主次（HIG Buttons）；新增 `WidgetsBindingObserver`，聚焦/键盘弹起收起（`didChangeMetrics`）时把整块编辑区（含主按钮）滚到可见区上方（`keepVisibleAtEnd` 最小滚动，不额外加键盘 padding，不双重避让）。
+  - `ComposerField`：`enabled: false` 时输入文字与占位提示走 `themedDisabledContentColor` 压暗（可见但不可输入）；`busy` 停止钮独立渲染不受禁用影响。
+  - `KitAdaptiveShell`：iOS 26 推挤模式始终保持 `Stack(MediaQuery(body) [+ 悬浮底栏])` 结构——临时隐藏底栏（`showBottomNavigation: false`）只增减 `Positioned` 子节点，页面子树不重建（State/滚动位置保留），底部留白在「胶囊占用高度」与「系统安全区」间切换。
+  - 新增 `KitAnchoredMenu` / `KitAnchoredMenuController`（`kit_selection_menu.dart` 导出）：在任意屏幕锚点弹出与选区菜单同款 Liquid Glass 横排胶囊动作菜单（44pt 热区、发丝分隔），点项先收起再执行、点别处（全屏透明遮罩）收起；上方放不下自动翻到锚点下方、水平夹在安全区；用 `OverlayPortal` 挂 Overlay 不进 Navigator 路由栈（不触发 `canPop`/页头返回钮误判），宿主销毁自动移除。
+  - 测试：`message_action_bar_test` +2（主按钮形态 / 常态与反馈态同尺寸行高不变）、`composer_inline_send_test` +1（禁用态压暗 + 停止钮可用同位）、`floating_tab_bar_overlay_test` +1（底栏显隐 State 保留 / 留白切换）、新增 `kit_action_menu_test.dart` 4 例。
 - **iOS 26 悬浮胶囊底栏真正浮于内容之上（推挤式外壳）+ `ComposerField` 框内发送/停止状态机（2027-01-02）**：
   - `KitAdaptiveShell` 窄屏推挤式侧栏（`KitNarrowSidebarMode.push`，手机默认）在 iOS 26 下把底栏改为 `Stack` 叠放：页面铺满到屏幕底、胶囊底栏贴底悬浮（HIG Tab bars：tab bar floats above content；Materials：Liquid Glass 可透出下层内容），页面 `MediaQuery.paddingOf(context).bottom` 注入胶囊占用高度（`ios26FloatingTabBarExtent` = 胶囊 + 悬浮间距 + 底部安全区），列表最后一项可完整滚到胶囊上方、输入框用 `SafeArea` 自动停在胶囊上方；键盘弹起时胶囊随键盘移出视野（与系统底栏一致）且底部留白归零（不双重避让）。非 iOS 26 主题推挤模式保持原有「页面在上、不透明底栏在下」不回退。
   - `_Ios26FloatingTabBar`：左右悬浮边距 18→20（iOS 27 系统「照片」App 实机截图量测约 20pt）、选中项保持墨色 + 玻璃选中泡 + 实心符号 + 加重字重，未选中项弱化为 `onSurfaceVariant`（仍 ≥4.5:1 对比度）；图标切换加淡入淡出、文字颜色/字重走 `AnimatedDefaultTextStyle`，与选中泡位移一起形成连续过渡。

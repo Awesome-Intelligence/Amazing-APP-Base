@@ -327,15 +327,21 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
     // padding.bottom 注入胶囊占用高度（含安全区与悬浮间距），页面照常用
     // MediaQuery / SafeArea 就能给最后一项留白、让输入框停在胶囊上方。
     final ios26FloatingOverlay =
-        narrowPush && bottomNav != null && tokens.themeStyle == ThemeStyle.ios26;
+        narrowPush && tokens.themeStyle == ThemeStyle.ios26;
     final keyboardInset = mq.viewInsets.bottom;
     final keyboardOpen = keyboardInset > 0;
 
     Widget pushChild;
     if (ios26FloatingOverlay) {
-      final reserved = ios26FloatingTabBarExtent(context);
+      // ios26 推挤模式始终保持 Stack(MediaQuery(body) [+ 悬浮底栏]) 结构：
+      // 底栏被临时隐藏（showBottomNavigation=false，如对话进入编辑态时隐藏
+      // 底栏）只增减 Positioned 子节点，不改外层结构，页面子树不会被重建
+      // （State 保留，编辑态/滚动位置不丢）。
+      final reserved = bottomNav != null ? ios26FloatingTabBarExtent(context) : 0.0;
       final bodyBottom = keyboardOpen
           ? 0.0
+          : bottomNav == null
+          ? mq.padding.bottom
           : (mq.padding.bottom > reserved ? mq.padding.bottom : reserved);
       pushChild = Stack(
         fit: StackFit.expand,
@@ -351,18 +357,19 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
             ),
             child: widget.body,
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Transform.translate(
-              offset: Offset(0, keyboardInset),
-              child: IgnorePointer(
-                ignoring: keyboardOpen,
-                child: bottomNav,
+          if (bottomNav != null)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Transform.translate(
+                offset: Offset(0, keyboardInset),
+                child: IgnorePointer(
+                  ignoring: keyboardOpen,
+                  child: bottomNav,
+                ),
               ),
             ),
-          ),
         ],
       );
     } else if (narrowPush) {

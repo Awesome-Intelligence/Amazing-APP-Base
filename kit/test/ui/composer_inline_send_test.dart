@@ -194,4 +194,73 @@ void main() {
     expect(find.byTooltip('发送'), findsNothing);
     expect(find.byTooltip('语音输入'), findsOneWidget);
   });
+
+  testWidgets('禁用态（enabled=false + busy）：输入框可见但禁用并压暗（底座 token），停止钮仍可用且位置不变', (
+    tester,
+  ) async {
+    var stopped = 0;
+    final controller = TextEditingController(text: '流式生成中');
+    addTearDown(controller.dispose);
+
+    // 常态（可输入）与流式中（禁用 + 停止）对照：停止钮与发送钮同一位置。
+    await pumpComposer(
+      tester,
+      ComposerField(
+        value: controller.text,
+        controller: controller,
+        onValueChange: (_) {},
+        placeholder: '说点什么',
+        onMicTap: () {},
+        micContentDescription: '语音输入',
+        onSubmit: () {},
+        showMic: false,
+        busy: true,
+        enabled: false,
+        onStop: () => stopped++,
+        stopLabel: '停止生成',
+        stopKey: const ValueKey('test-stop'),
+        sendKey: const ValueKey('test-send'),
+      ),
+    );
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.enabled, isFalse, reason: '流式中输入框禁用（可见但不可输入）');
+    expect(find.byKey(const ValueKey('test-send')), findsNothing);
+    final stop = find.byKey(const ValueKey('test-stop'));
+    expect(stop, findsOneWidget);
+    final stopRect = tester.getRect(stop);
+    expect(stopRect.width, greaterThanOrEqualTo(44));
+    expect(stopRect.height, greaterThanOrEqualTo(44));
+    await tester.tap(stop);
+    await tester.pump();
+    expect(stopped, 1, reason: '停止钮不被置灰误伤');
+
+    // 禁用态提示文案走底座禁用 token（不是正常色，也不是直接消失）。
+    final context = tester.element(find.byType(TextField));
+    expect(
+      field.decoration?.hintStyle?.color,
+      themedDisabledContentColor(context),
+    );
+
+    // 恢复可用（非 busy + enabled）：发送钮出现在同一槽位（与停止钮中心一致）。
+    await pumpComposer(
+      tester,
+      ComposerField(
+        value: controller.text,
+        controller: controller,
+        onValueChange: (_) {},
+        placeholder: '说点什么',
+        onMicTap: () {},
+        micContentDescription: '语音输入',
+        onSubmit: () {},
+        showMic: false,
+        sendKey: const ValueKey('test-send'),
+      ),
+    );
+    final send = find.byKey(const ValueKey('test-send'));
+    expect(send, findsOneWidget);
+    final sendCenter = tester.getCenter(send);
+    expect(sendCenter.dx, closeTo(stopRect.center.dx, 0.01));
+    expect(sendCenter.dy, closeTo(stopRect.center.dy, 0.01));
+    expect(tester.widget<TextField>(find.byType(TextField)).enabled, isTrue);
+  });
 }
