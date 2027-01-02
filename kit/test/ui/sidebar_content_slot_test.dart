@@ -125,7 +125,11 @@ void main() {
     final content = find.byKey(const ValueKey('kit_push_sidebar_content'));
     await tester.tap(find.byKey(const ValueKey('open_sidebar')));
     await tester.pumpAndSettle();
-    expect(tester.getTopLeft(content).dx, closeTo(256, 0.5));
+    // 窄屏推挤侧栏宽走底座统一口径（0.82 屏宽，夹 288–360，右侧露出 ≥64）。
+    expect(
+      tester.getTopLeft(content).dx,
+      closeTo(KitSidebar.resolveNarrowWidth(390), 0.5),
+    );
     expect(
       find.descendant(
         of: find.byType(KitSidebar),

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../settings/theme_enums.dart' show ThemeStyle;
@@ -45,7 +43,7 @@ class KitPushSidebar extends StatefulWidget {
     required this.sidebar,
     required this.child,
     this.controller,
-    this.width = KitSidebar.defaultExpandedWidth,
+    this.width,
     this.edgeDragEnabled = true,
     this.edgeDragWidth = 24,
     this.closeOnContentTap = true,
@@ -61,8 +59,12 @@ class KitPushSidebar extends StatefulWidget {
   /// 外部控制器；null 时内部自建（此时只能用手势开合）。
   final KitSidebarController? controller;
 
-  /// 侧栏宽度；屏幕过窄时会自动收窄，保证右侧至少露出 64px 内容供点按关闭。
-  final double width;
+  /// 侧栏宽度；`null`（默认）时按当前可用宽度走 [KitSidebar.resolveNarrowWidth]
+  /// 窄屏口径（比例 × 屏宽，夹 288–360，右侧至少露出 64px）。
+  ///
+  /// 显式传值时保持精确宽度（旧语义），仅在极窄屏按右侧露出 64px 钳制
+  /// （[KitSidebar.resolveExplicitNarrowWidth]）。
+  final double? width;
 
   final bool edgeDragEnabled;
   final double edgeDragWidth;
@@ -104,7 +106,7 @@ class _KitPushSidebarState extends State<KitPushSidebar>
   }
 
   /// 只在「侧栏是否进入可交互/语义树」翻转时 setState，不随动画逐帧重建侧栏。
-  /// 收起动画归零后才 Offstage，避免收起态下屏幕外 -256px 的条目仍被
+  /// 收起动画归零后才 Offstage，避免收起态下屏幕外（负偏移）的条目仍被
   /// 查找命中、Tab 聚焦或被读屏读出（这也是「视觉上关了其实没关干净」）。
   void _onAnimTick() {
     final inTree = _controller.isOpen || _anim.value > 0.001;
@@ -241,10 +243,18 @@ class _KitPushSidebarState extends State<KitPushSidebar>
     final edgeDragEnabled = widget.edgeDragEnabled && routeIsCurrent;
     return LayoutBuilder(
       builder: (context, constraints) {
-        // 极窄屏幕留足右侧可点区域，避免侧栏占满整屏关不掉。
-        final sidebarWidth = constraints.hasBoundedWidth
-            ? math.min(widget.width, math.max(120.0, constraints.maxWidth - 64))
-            : widget.width;
+        // 未显式传宽：按可用宽度走窄屏口径（比例 + 288–360 + 右侧露出 64）。
+        // 显式传宽：保持精确值，仅在极窄屏幕按右侧露出 64px 钳制，避免侧栏
+        // 占满整屏关不掉（旧语义）。
+        final explicitWidth = widget.width;
+        final sidebarWidth = !constraints.hasBoundedWidth
+            ? (explicitWidth ?? KitSidebar.defaultExpandedWidth)
+            : explicitWidth != null
+            ? KitSidebar.resolveExplicitNarrowWidth(
+                explicitWidth,
+                constraints.maxWidth,
+              )
+            : KitSidebar.resolveNarrowWidth(constraints.maxWidth);
         final shadows =
             widget.contentBoxShadow ??
             [

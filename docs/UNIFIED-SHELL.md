@@ -124,6 +124,11 @@ Header(
 - **顶部区**：`sidebarHeader` 槽位，推荐 `KitSidebarProfile`（48pt 头像/默认头像 + 名称 + 可选说明 + 可选 chevron）；
 - **底部栏**：`KitSidebarBottomBar`（设置圆钮 + 搜索胶囊 + 新建圆钮），固定在列表下方不随列表滚动，iOS 26 走 `LiquidGlass`，降低透明度/增强对比度自动回退实色；三槽位回调为 null 即隐藏；
 - **折叠态**：宽屏可折叠成 72pt 窄 Rail，只留图标与悬停提示（底部栏折叠态隐藏）。
+- **宽度口径（两态分开，统一由 `KitSidebar` 常量 + resolver 给出）**：
+  - 宽屏常驻（`≥ breakpoint` 840）：展开态默认 `KitSidebar.defaultExpandedWidth = 288pt`（建议可调带 min 240 / ideal 288 / max 320；840 断点处内容仍剩 552pt），折叠 rail `defaultCollapsedWidth = 72pt`；
+  - 窄屏临时（推挤 / 抽屉，`< 840`）：比例 `defaultNarrowWidthFraction = 0.82`，`KitSidebar.resolveNarrowWidth(availableWidth, {fraction})` = `clamp(availableWidth × fraction, 288, 360)` 再与 `max(120, availableWidth − 64)` 取小（右侧至少露出 64pt 供点按/滑动关闭；极窄屏露出 64 优先于下限 288）；参考值 `320→256 / 360→295.2 / 375→307.5 / 390→319.8 / 393→322.26 / 430→352.6 / 440→360 / 600→360 / 839→360`；
+  - API：`KitShellNavigation.sidebarExpandedWidth` / `KitAdaptiveShell.sidebarExpandedWidth` / `KitPushSidebar.width` 均为 `double?` 默认 `null`（null = 走上面口径）；显式传值 = 旧语义精确宽度（宽屏 / 推挤 / 抽屉三形态共用，推挤仍按右侧露出 64pt 钳制）；新增 `sidebarNarrowWidthFraction`（默认 0.82，显式宽度优先，非法值钳制/回退不崩布局）；推挤容器 / 抽屉 / `KitSidebar.expandedWidth` 三处共用同一个实际宽。
+  - 为什么分开：桌面常驻侧栏的固定宽被原样套到手机临时推挤侧栏上时，手机 393pt 屏宽会占 65%（历史标题行还要扣外边距/内边距/菜单钮，真正可用不足 190pt）；窄屏临时侧栏本质是覆盖内容的历史抽屉，应按屏宽比例留出右侧关闭条。
 
 ### 3.2 搜索展开态
 
@@ -167,7 +172,7 @@ Header(
 | 底部栏 | 设置圆钮 + 搜索胶囊 + 新建菜单，48pt，`glassEffect(.regular.interactive())` | `KitSidebarBottomBar` 同布局 48pt，iOS 26 `LiquidGlass`（含降低透明度/增强对比度/透明度档位回退）；新建只留回调（可选图标/提示） | 菜单内容归下游；玻璃无障碍回退走底座既有 `LiquidGlass` 能力 |
 | 搜索 | 全屏 `GlobalSearchView` 覆盖，底栏原地、胶囊变输入、右侧变 × | `KitSidebarSearchPage` 同形态；内容由 `builder(context, query)` 注入；`KitSidebarSearchController` 观察状态 | 底座只给壳与回调，搜索索引/内容归下游 |
 | 抽屉开合 | `AppDrawer`：iPhone 推挤（全程 1:1 拖拽 + 预测落点 + 弹簧 0.34/0.86），iPad 不推挤，减弱动效只淡入淡出 | `KitPushSidebar` 推挤 1:1 + 预测阈值 + `Ios26Motion.snappy`；覆盖式走 `Scaffold.drawer`；宽屏常驻侧栏 | 底座同时支持宽屏常驻 + 窄屏推挤/覆盖两种模式；减动效走底座 `motionDisabled` 瞬时切换 |
-| 抽屉宽度 | `min(340, 78% 屏宽)` | 默认 `expandedWidth = 256`，可按 `sidebarExpandedWidth` 配置；极窄屏保证右侧至少 64pt 可点 | 兼容既有下游与测试；宽度可调 |
+| 抽屉宽度 | `min(340, 78% 屏宽)` | 窄屏默认 `resolveNarrowWidth`：0.82 屏宽夹 288–360、右侧至少露出 64pt（320 屏 → 256）；宽屏常驻展开 288、折叠 rail 72；显式 `sidebarExpandedWidth` 保持精确值（三形态共用）；`sidebarNarrowWidthFraction` 可调比例 | 宽屏常驻固定宽与窄屏临时按比例分开；显式传宽兼容既有下游与测试 |
 | 打开手势 | 左缘 28pt、起点在导航栏下方 | 左缘 24pt、排除 `safeAreaTop + 56` | 同思路防抢页头入口按钮；宽度参数可配 |
 | 文字 | SwiftUI 字阶 + 本地化 key | 全部走 `KitStrings` 四语言（`navSidebar` / `sidebarNew` / `search` / `searchHint` / `clear` / `close` / `settings`）；业务文案由下游 `AppStrings` 传 | 底座门禁 R10 / i18n 约定 |
 

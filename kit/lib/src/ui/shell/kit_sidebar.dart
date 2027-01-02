@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../i18n/kit_strings.dart';
@@ -82,6 +84,18 @@ class KitSidebarAction {
 ///   新建圆钮，玻璃功能层），固定在列表下方不随列表滚动；
 /// - **折叠态**：宽屏可折叠成 72pt 窄 Rail，只留图标 + 悬停提示。
 ///
+/// 宽度口径分两套（不要把宽屏常驻的固定宽原样套到手机临时侧栏上）：
+/// - **宽屏常驻（≥ 断点）**：展开态固定 [defaultExpandedWidth] = 288pt
+///   （建议可调带 min 240 / ideal 288 / max 320，落在 iPad 侧栏常见 240–320
+///   带内；840 断点处内容仍剩 552pt）；折叠 rail 固定 [defaultCollapsedWidth]
+///   = 72pt（44pt 热区 + 两侧留白，对齐 M3 navigation rail 72–80 带）。显式传
+///   `sidebarExpandedWidth` 时保持精确值（旧语义）。
+/// - **窄屏临时（推挤 / 抽屉，< 断点）**：按可用宽度比例 [defaultNarrowWidthFraction]
+///   = 0.82 计算，并夹在 [narrowMinWidth] 288 ~ [narrowMaxWidth] 360 之间，
+///   再与「右侧至少露出 [narrowMinRevealWidth] 64pt 供点按关闭」取小；统一由
+///   [resolveNarrowWidth] 求出，推挤容器 / 抽屉 / 侧栏本体三处共用同一个数。
+///   窄屏临时侧栏本质是覆盖在内容上的历史抽屉，应与宽屏常驻的固定宽解耦。
+///
 /// 可单独放进任意 `Row` 使用，也可交给 `KitAdaptiveShell` / 统一入口 `KitShell`
 /// 在宽屏自动挂载。所有颜色 / 圆角 / 间距 / 图标 / 动效都从 `KitTheme` 取，
 /// 系统彩与简约黑白（iosPalette）只由 token 层解析，组件不做色板分支。
@@ -99,12 +113,70 @@ class KitSidebar extends StatelessWidget {
     this.footerActions = const [],
     this.bottomBar,
     this.contentBuilder,
-    this.expandedWidth = 256,
-    this.collapsedWidth = 72,
+    this.expandedWidth = defaultExpandedWidth,
+    this.collapsedWidth = defaultCollapsedWidth,
   });
 
-  static const double defaultExpandedWidth = 256;
+  /// 宽屏常驻侧栏展开态默认宽（288，建议可调带 min 240 / ideal 288 / max 320）。
+  static const double defaultExpandedWidth = 288;
+
+  /// 宽屏折叠后的窄 Rail 宽度（72）。
   static const double defaultCollapsedWidth = 72;
+
+  /// 窄屏临时侧栏（推挤 / 抽屉）占可用宽度的默认比例。
+  static const double defaultNarrowWidthFraction = 0.82;
+
+  /// 窄屏临时侧栏宽度下限（288）。
+  static const double narrowMinWidth = 288;
+
+  /// 窄屏临时侧栏宽度上限（360）。
+  static const double narrowMaxWidth = 360;
+
+  /// 窄屏侧栏打开时右侧至少露出的内容宽度（供点按 / 滑动关闭）。
+  static const double narrowMinRevealWidth = 64;
+
+  /// 显式传宽时极窄屏仍保证的侧栏最小宽（与右侧露出钳制取小）。
+  static const double _narrowHardMinWidth = 120;
+
+  /// 把可用宽度换算成窄屏临时侧栏的实际宽度。
+  ///
+  /// `clamp(availableWidth * fraction, narrowMinWidth, narrowMaxWidth)` 再与
+  /// 「右侧至少露出 [narrowMinRevealWidth]」的上限 `max(120, availableWidth - 64)`
+  /// 取小 —— 极窄屏上「露出 64 优先于下限 288」（如 320 宽屏 → 256）。
+  /// [fraction] 非法（非有限 / ≤0 / ≥1）时按 [defaultNarrowWidthFraction] 处理，
+  /// 其余钳制在 (0, 1) 内，绝不抛异常或让布局崩掉。
+  static double resolveNarrowWidth(
+    double availableWidth, {
+    double fraction = defaultNarrowWidthFraction,
+  }) {
+    if (!availableWidth.isFinite || availableWidth <= 0) {
+      return defaultExpandedWidth;
+    }
+    final f = !fraction.isFinite
+        ? defaultNarrowWidthFraction
+        : fraction.clamp(0.05, 0.99).toDouble();
+    final scaled = (availableWidth * f)
+        .clamp(narrowMinWidth, narrowMaxWidth)
+        .toDouble();
+    final revealCap = math.max(
+      _narrowHardMinWidth,
+      availableWidth - narrowMinRevealWidth,
+    );
+    return math.min(scaled, revealCap);
+  }
+
+  /// 显式侧栏宽度在窄屏下的实际生效值：保持精确值，仅在极窄屏按右侧最小露出
+  /// 收窄（旧语义；[KitPushSidebar] 与外壳共用，保证容器宽与内部排版宽一致）。
+  static double resolveExplicitNarrowWidth(
+    double width,
+    double availableWidth,
+  ) {
+    if (!availableWidth.isFinite || availableWidth <= 0) return width;
+    return math.min(
+      width,
+      math.max(_narrowHardMinWidth, availableWidth - narrowMinRevealWidth),
+    );
+  }
 
   final List<KitNavDestination> items;
 

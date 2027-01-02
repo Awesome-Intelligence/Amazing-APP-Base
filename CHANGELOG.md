@@ -6,6 +6,10 @@
 ## [未发布]
 
 ### 变更
+- **侧边栏宽度口径整改：宽屏常驻 288 / 窄屏临时按 0.82 屏宽夹 288–360（2027-01-02）**：
+  - `KitSidebar`：`defaultExpandedWidth` 256 → **288**（建议可调带 min 240 / ideal 288 / max 320；840 断点处内容仍剩 552pt）、`defaultCollapsedWidth` 72 不变；新增 `defaultNarrowWidthFraction = 0.82`、`narrowMinWidth = 288`、`narrowMaxWidth = 360`、`narrowMinRevealWidth = 64` 与静态 resolver `resolveNarrowWidth(availableWidth, {fraction})` / `resolveExplicitNarrowWidth(width, availableWidth)`——`clamp(availableWidth × 0.82, 288, 360)` 再与 `max(120, availableWidth − 64)` 取小（320→256 / 360→295.2 / 375→307.5 / 390→319.8 / 393→322.26 / 430→352.6 / 440→360 / 600→360 / 839→360）；非法 fraction 钳制/回退不崩布局。
+  - `KitAdaptiveShell.sidebarExpandedWidth` / `KitShellNavigation.sidebarExpandedWidth` / `KitPushSidebar.width` 改为 `double?` 默认 `null`：null 走统一口径（宽屏 288 / 窄屏 resolver），显式传值保持旧语义精确宽度（三形态共用；推挤仍按右侧露出 64pt 钳制）；新增 `sidebarNarrowWidthFraction`（默认 0.82）透传 `KitShellNavigation → KitAdaptiveShell`，显式宽度优先。推挤容器 / 抽屉 / `KitSidebar.expandedWidth` 三处共用同一个实际宽。
+  - 文档 `docs/UNIFIED-SHELL.md` 同步口径表与参考值；测试新增 `kit/test/ui/sidebar_width_test.dart`（数值表 / 三形态 / 兼容 / 自定义比例 / 非法值 / 独立 `KitPushSidebar`），既有写死 256 的断言改按 resolver 计算（`sidebar_content_slot_test` / `sidebar_trace_test` / `adaptive_shell_test` / demo `home_shell_adaptive_test`）。
 - **通用控件补充：`KitIconButton` / `KitBottomSheet` / `KitSwipeDelete` / `KitRemovableChip` + 标注组件槽位 + 供应商面板自定义模型（2027-01-02）**：
   - 新增 `KitIconButton`（`kit/lib/src/ui/components/kit_icon_button.dart`）：无底色图标钮，44pt 热区、`tooltip` 必填 + `Semantics(button, enabled, label)`、`themedIcon`、禁用态压暗、只用主题 token；放进 iOS 26 `KitHeader` 槽位时与 raw `IconButton` 同口径套玻璃圆钮。
   - 新增 `KitBottomSheet`（`kit_bottom_sheet.dart`）：`KitBottomSheet.show<T>` 半屏浮层统一封装——顶部圆角 24 + 拖拽把手、实底、最大宽 560、最大高按可用高度（屏高 − 键盘 − 顶安全区）与 0.62 取小、内容内部滚动、键盘贴沿、底部安全区、`scrim` 12% 遮罩、`onHeightChanged` 上报「浮层高 + 键盘高」。
@@ -253,7 +257,7 @@
 ### 新增
 - **自适应导航侧栏与外壳 `KitAdaptiveShell` / `KitSidebar`（kit_ui，纯新增非破坏）**（2026-12-26）：
   - 新增公开类型：`KitNavDestination`（目的地：label / icon / selectedIcon / badgeCount / group / tooltip）、`KitSidebarAction`（侧栏底部固定操作：设置、通知等，带 `onPressed` / `badgeCount` / `selected`）、`KitSidebar`（可独立放进 `Row` 使用的侧栏）、`KitAdaptiveShell`（窄屏 `AppBottomNavigation` 底栏、宽度 `>= breakpoint`（默认 840）时切换为侧栏的外壳）。
-  - 侧栏能力：分组标题（连续同组合并，不跨段合并；折叠态退化为组间留白与细线）、折叠为窄 Rail（默认 256 ↔ 72，内部按目标宽度排版 + 外层裁切，动画过程不挤爆文字也不移动图标列）、角标（>99 显示 `99+`）、底部 `footer`（仅展开态显示，防窄 Rail 溢出）与 `footerActions`、折叠态 Tooltip；`KitStringsExtra` 补 `navCollapseSidebar` / `navExpandSidebar` 四语言词条。
+  - 侧栏能力：分组标题（连续同组合并，不跨段合并；折叠态退化为组间留白与细线）、折叠为窄 Rail（展开态 ↔ 72 窄 Rail，内部按目标宽度排版 + 外层裁切，动画过程不挤爆文字也不移动图标列）、角标（>99 显示 `99+`）、底部 `footer`（仅展开态显示，防窄 Rail 溢出）与 `footerActions`、折叠态 Tooltip；`KitStringsExtra` 补 `navCollapseSidebar` / `navExpandSidebar` 四语言词条。
   - 路由解耦与交互：只回传 `onDestinationSelected(index)`（再点当前项同样回调），不绑 go_router；键盘快捷键 `Cmd/Ctrl+B` 折叠、`Cmd/Ctrl+1..9` 切目的地（`enableNumberShortcuts` 可关），在输入框聚焦（不抢 `Cmd+B` 加粗）或外壳被弹窗/根 Navigator 上层页面盖住（检查 `ModalRoute` 的 `isCurrent` / `offstage` 与 `TickerMode`）时不响应。样式全走 `KitTheme` tokens（圆角 / 间距密度 / 字重 / `themedIcon` / `themedAccentTextColor` / `motionDuration`），支持三套预设与自定义品牌主题。
   - 窄屏侧栏模式与推挤组件：`KitAdaptiveShell` 新增 `narrowSidebarMode`（`KitNarrowSidebarMode.none / drawer / push`，默认 `none` 保持纯底栏）与 `sidebarController`（`KitSidebarController`，`open() / close() / toggle()`）。`drawer` 为覆盖式抽屉（也可配合 `scaffoldKey` 调 `openDrawer()`）；`push` 模式由新公开组件 `KitPushSidebar` 实现——侧栏滑入并把当前页面**连同底栏**整体往右顶开（不盖遮罩），点击右侧露出内容、左滑或在左缘右滑即可开合；平移只改 `Transform`，页面子树不重建。两种模式下点侧栏条目或底部固定操作都会先收回侧栏再执行回调。
   - 接入与测试：`apps/demo` 的 `HomeShell` 改由 `KitAdaptiveShell` 驱动（保留 `StatefulShellRoute` 分支映射、`PopScope` 三段返回与 iOS 26 `extendBody`；宽屏底部新增「设置」入口；窄屏采用 `KitNarrowSidebarMode.push` 且返回键优先收回推开的侧栏）。示例页 Header 左侧新增「侧边栏」按钮：窄屏点击把当前页往右顶开，宽屏点击折叠/展开常驻侧栏。新增 `kit/test/ui/adaptive_shell_test.dart`（13 例）与 `apps/demo/test/home_shell_adaptive_test.dart`（2 例）。

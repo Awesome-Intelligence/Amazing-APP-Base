@@ -105,7 +105,10 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('open_sidebar')));
       await tester.pumpAndSettle();
-      expect(tester.getTopLeft(content).dx, closeTo(256, 0.5));
+      expect(
+        tester.getTopLeft(content).dx,
+        closeTo(KitSidebar.resolveNarrowWidth(402), 0.5),
+      );
       expect(find.text('工作区'), findsOneWidget);
       expect(find.text('资源'), findsOneWidget);
       expect(
@@ -411,13 +414,14 @@ void main() {
       await drag.up();
       await tester.pumpAndSettle();
       expect(controller.isOpen, isTrue);
-      expect(tester.getTopLeft(content).dx, closeTo(256, 0.5));
+      final narrowWidth = KitSidebar.resolveNarrowWidth(400);
+      expect(tester.getTopLeft(content).dx, closeTo(narrowWidth, 0.5));
 
-      // 在侧栏上向左拖 180px 再松手：关闭。
+      // 在侧栏上向左拖约 3/4 侧栏宽再松手：关闭。
       final closeDrag = await tester.startGesture(const Offset(200, 400));
       await closeDrag.moveBy(const Offset(-20, 0));
       await tester.pump();
-      await closeDrag.moveBy(const Offset(-180, 0));
+      await closeDrag.moveBy(Offset(-narrowWidth * 0.75, 0));
       await tester.pump();
       expect(
         tester.getTopLeft(content).dx,

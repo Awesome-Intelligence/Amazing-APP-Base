@@ -53,7 +53,8 @@ class KitAdaptiveShell extends StatefulWidget {
     this.sidebarCollapsedHeader,
     this.sidebarFooter,
     this.sidebarFooterActions = const [],
-    this.sidebarExpandedWidth = KitSidebar.defaultExpandedWidth,
+    this.sidebarExpandedWidth,
+    this.sidebarNarrowWidthFraction = KitSidebar.defaultNarrowWidthFraction,
     this.sidebarCollapsedWidth = KitSidebar.defaultCollapsedWidth,
     this.sidebarBottomBar,
     this.sidebarContentBuilder,
@@ -92,7 +93,21 @@ class KitAdaptiveShell extends StatefulWidget {
   final Widget? sidebarCollapsedHeader;
   final Widget? sidebarFooter;
   final List<KitSidebarAction> sidebarFooterActions;
-  final double sidebarExpandedWidth;
+
+  /// 侧栏展开态宽度；`null`（默认）走底座统一口径：
+  /// - 宽屏常驻（≥ [breakpoint]）：[KitSidebar.defaultExpandedWidth] = 288；
+  /// - 窄屏推挤 / 抽屉（< [breakpoint]）：按 [sidebarNarrowWidthFraction] 的比例
+  ///   口径 [KitSidebar.resolveNarrowWidth]（0.82 屏宽，夹 288–360，右侧露出
+  ///   至少 64pt）。
+  ///
+  /// 显式传值 = 旧语义精确宽度（宽屏 / 推挤 / 抽屉三形态都用它；推挤窄屏仍按
+  /// 右侧至少露出 64pt 钳制，且内部侧栏排版宽与容器同值）。
+  final double? sidebarExpandedWidth;
+
+  /// 窄屏临时侧栏占可用宽度的比例（默认 0.82）。仅在 [sidebarExpandedWidth]
+  /// 为 null 时生效；显式宽度优先。非法值按底座默认值处理。
+  final double sidebarNarrowWidthFraction;
+
   final double sidebarCollapsedWidth;
 
   /// 侧边栏底部固定栏（设置圆钮 + 搜索胶囊 + 新建圆钮，通常传
@@ -385,6 +400,24 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
       pushChild = widget.body;
     }
 
+    // 侧栏宽度统一在底座这一层算一次，三种形态 / 内部排版共用同一个数：
+    // - 宽屏常驻：显式值优先，否则 288 固定宽；
+    // - 窄屏推挤：显式值走旧的精确宽（极窄屏右侧露出 64 钳制），否则 resolver；
+    // - 窄屏抽屉：显式值优先，否则 resolver；与 KitSidebar.expandedWidth 同值。
+    final explicitExpandedWidth = widget.sidebarExpandedWidth;
+    final wideExpandedWidth = explicitExpandedWidth ?? KitSidebar.defaultExpandedWidth;
+    final narrowExpandedWidth = explicitExpandedWidth ??
+        KitSidebar.resolveNarrowWidth(
+          mq.size.width,
+          fraction: widget.sidebarNarrowWidthFraction,
+        );
+    final narrowPushWidth = explicitExpandedWidth != null
+        ? KitSidebar.resolveExplicitNarrowWidth(
+            explicitExpandedWidth,
+            mq.size.width,
+          )
+        : narrowExpandedWidth;
+
     final scaffold = Scaffold(
       key: _effectiveScaffoldKey,
       backgroundColor: widget.backgroundColor,
@@ -392,7 +425,7 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
           widget.extendBody ??
           (!narrowPush && tokens.themeStyle == ThemeStyle.ios26),
       drawer: widget.narrowSidebarMode == KitNarrowSidebarMode.drawer
-          ? _buildDrawerSidebar()
+          ? _buildDrawerSidebar(expandedWidth: narrowExpandedWidth)
           : null,
       floatingActionButton: widget.floatingActionButton,
       floatingActionButtonLocation: widget.floatingActionButtonLocation,
@@ -413,7 +446,7 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
                   footerActions: widget.sidebarFooterActions,
                   bottomBar: widget.sidebarBottomBar,
                   contentBuilder: widget.sidebarContentBuilder,
-                  expandedWidth: widget.sidebarExpandedWidth,
+                  expandedWidth: wideExpandedWidth,
                   collapsedWidth: widget.sidebarCollapsedWidth,
                 ),
                 Expanded(child: widget.body),
@@ -422,10 +455,10 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
           : narrowPush
           ? KitPushSidebar(
               controller: _sidebarController,
-              width: widget.sidebarExpandedWidth,
+              width: narrowPushWidth,
               // 二级页（嵌套导航可返回）左缘右滑是返回手势，侧栏唤出让位。
               edgeDragEnabled: !_nestedRouteCanPop,
-              sidebar: _buildPushSidebar(),
+              sidebar: _buildPushSidebar(expandedWidth: narrowPushWidth),
               child: pushChild,
             )
           : widget.body,
@@ -504,7 +537,7 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
   }
 
   /// 推挤态的侧栏：固定展开，点条目 / 底部操作先收回侧栏再执行回调。
-  Widget _buildPushSidebar() {
+  Widget _buildPushSidebar({required double expandedWidth}) {
     return KitSidebar(
       items: widget.destinations,
       selectedIndex: widget.selectedIndex,
@@ -529,14 +562,14 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
       ],
       bottomBar: widget.sidebarBottomBar,
       contentBuilder: widget.sidebarContentBuilder,
-      expandedWidth: widget.sidebarExpandedWidth,
+      expandedWidth: expandedWidth,
     );
   }
 
   /// 抽屉态的侧栏：固定展开（不给折叠开关，避免抽屉里再缩成一条窄 Rail），
   /// 点条目 / 底部操作先关抽屉再回调，避免回调里 push 新路由后抽屉还悬在上面。
   /// 抽屉底色交给 `KitSidebar` 自己的 token 背景，外框去掉 M3 圆角与投影。
-  Widget _buildDrawerSidebar() {
+  Widget _buildDrawerSidebar({required double expandedWidth}) {
     final tokens = KitTheme.of(context);
     return Builder(
       builder: (drawerContext) {
@@ -546,7 +579,7 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
         }
 
         return Drawer(
-          width: widget.sidebarExpandedWidth,
+          width: expandedWidth,
           backgroundColor: tokens.colorScheme.surface,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
@@ -569,7 +602,7 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
             ],
             bottomBar: widget.sidebarBottomBar,
             contentBuilder: widget.sidebarContentBuilder,
-            expandedWidth: widget.sidebarExpandedWidth,
+            expandedWidth: expandedWidth,
           ),
         );
       },

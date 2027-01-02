@@ -39,7 +39,8 @@ class KitShellNavigation {
     this.sidebarContentBuilder,
     this.narrowSidebarMode = KitNarrowSidebarMode.push,
     this.showBottomNavigation = true,
-    this.sidebarExpandedWidth = KitSidebar.defaultExpandedWidth,
+    this.sidebarExpandedWidth,
+    this.sidebarNarrowWidthFraction = KitSidebar.defaultNarrowWidthFraction,
     this.sidebarCollapsedWidth = KitSidebar.defaultCollapsedWidth,
     this.sidebarController,
     this.extendBody,
@@ -85,7 +86,17 @@ class KitShellNavigation {
   /// 窄屏是否显示底部标签栏（默认 true）。
   final bool showBottomNavigation;
 
-  final double sidebarExpandedWidth;
+  /// 侧栏展开态宽度；`null`（默认）走底座统一口径：宽屏常驻
+  /// [KitSidebar.defaultExpandedWidth] = 288，窄屏推挤 / 抽屉按
+  /// [sidebarNarrowWidthFraction] 比例口径 [KitSidebar.resolveNarrowWidth]
+  /// （0.82 屏宽，夹 288–360，右侧至少露出 64pt）。显式传值 = 旧语义精确宽度
+  /// （三形态共用）。
+  final double? sidebarExpandedWidth;
+
+  /// 窄屏临时侧栏占可用宽度的比例（默认 0.82）；仅在 [sidebarExpandedWidth]
+  /// 为 null 时生效，显式宽度优先。
+  final double sidebarNarrowWidthFraction;
+
   final double sidebarCollapsedWidth;
   final KitSidebarController? sidebarController;
   final bool? extendBody;
@@ -311,6 +322,7 @@ class KitShellNavigationView extends StatelessWidget {
       sidebarFooter: navigation.sidebarFooter,
       sidebarFooterActions: navigation.sidebarFooterActions,
       sidebarExpandedWidth: navigation.sidebarExpandedWidth,
+      sidebarNarrowWidthFraction: navigation.sidebarNarrowWidthFraction,
       sidebarCollapsedWidth: navigation.sidebarCollapsedWidth,
       sidebarBottomBar: navigation.bottomBar,
       sidebarContentBuilder: navigation.sidebarContentBuilder,

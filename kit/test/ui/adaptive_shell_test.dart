@@ -432,18 +432,20 @@ void main() {
       findsOneWidget,
     );
 
-    // 1. 打开：内容往右移动 256px（默认侧栏宽），底栏也跟着移动；左侧露出侧栏。
+    // 1. 打开：内容往右移动窄屏 resolver 宽（400 屏 → 0.82×400 = 328），
+    //    底栏也跟着移动；左侧露出侧栏，三处宽度同一个数。
+    final narrowWidth = KitSidebar.resolveNarrowWidth(400);
     controller.open();
     await tester.pumpAndSettle();
-    expect(tester.getTopLeft(contentKey).dx, closeTo(256, 0.5));
+    expect(tester.getTopLeft(contentKey).dx, closeTo(narrowWidth, 0.5));
     final sidebarRect = tester.getRect(
       find.byWidgetPredicate((w) => w is KitSidebar),
     );
     expect(sidebarRect.left, closeTo(0, 0.5));
-    expect(sidebarRect.right, closeTo(256, 0.5));
+    expect(sidebarRect.right, closeTo(narrowWidth, 0.5));
     expect(
       tester.getTopLeft(find.byType(AppBottomNavigation)).dx,
-      closeTo(256, 0.5),
+      closeTo(narrowWidth, 0.5),
     );
 
     // 2. 点击右侧露出的内容区域：侧栏收回，内容回到原位。

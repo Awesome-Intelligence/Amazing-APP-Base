@@ -70,13 +70,15 @@ void main() {
 
     final contentKey = find.byKey(const ValueKey('kit_push_sidebar_content'));
 
-    // 窄屏：点按钮把当前页面（含底栏）往右顶开 256px，左侧露出侧栏。
+    // 窄屏：点按钮把当前页面（含底栏）往右顶开窄屏 resolver 宽
+    // （402 屏 → 0.82×402），左侧露出侧栏。
+    final narrowWidth = KitSidebar.resolveNarrowWidth(402);
     await tester.tap(sidebarButton);
     await tester.pumpAndSettle();
-    expect(tester.getTopLeft(contentKey).dx, closeTo(256, 0.5));
+    expect(tester.getTopLeft(contentKey).dx, closeTo(narrowWidth, 0.5));
     expect(
       tester.getTopLeft(find.byType(AppBottomNavigation)).dx,
-      closeTo(256, 0.5),
+      closeTo(narrowWidth, 0.5),
     );
     expect(find.text('工作区'), findsOneWidget);
     expect(find.text('Amazing Demo'), findsOneWidget);
