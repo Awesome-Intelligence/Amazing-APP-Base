@@ -206,8 +206,52 @@ class AppBottomNavigation extends StatelessWidget {
   }
 }
 
+/// iOS 26 悬浮胶囊底栏的视觉常量（HIG Tab bars 只规定「悬浮在内容之上、
+/// 液态玻璃底、内容可透过」的形态，没有发布 pt 数值；下列数值来自官方 HIG
+/// 定性规则 + iOS 27 系统 App（照片）实机截图量测，单位 pt）：
+/// - 左右边距 20：系统胶囊/搜索圆钮离屏幕左右边缘各约 20pt；
+/// - 胶囊高度 ≥ 64、搜索圆钮同高：系统实测约 61pt，留 64 保证 Dynamic Type；
+/// - 底距：Home Indicator 安全区之上再抬 8（无安全区 12），不与指示条重叠；
+/// - 圆角：胶囊形（半径 = 高度一半）。
+const double _kIos26TabBarSideMargin = 20;
+const double _kIos26TabBarGapAboveSafeArea = 8;
+const double _kIos26TabBarGapNoSafeArea = 12;
+const double _kIos26TabBarMinHeight = 64;
+
+/// iOS 26 悬浮胶囊底栏离屏幕底边的间距（含 Home Indicator 安全区）。
+double _ios26TabBarBottomGap(BuildContext context) {
+  final viewBottom = MediaQuery.paddingOf(context).bottom;
+  return viewBottom > 0
+      ? viewBottom + _kIos26TabBarGapAboveSafeArea
+      : _kIos26TabBarGapNoSafeArea;
+}
+
+/// iOS 26 悬浮胶囊底栏占用的总高度（胶囊本体 + 悬浮间距 + 底部安全区）。
+///
+/// 推挤式侧栏外壳（`KitAdaptiveShell`）和页面用它给可滚动内容留底部余量：
+/// 页面里读 `MediaQuery.paddingOf(context).bottom` 拿到的就是这个值。
+double ios26FloatingTabBarExtent(
+  BuildContext context, {
+  bool minimized = false,
+}) {
+  return _ios26TabBarHeight(context, minimized: minimized) +
+      _ios26TabBarBottomGap(context);
+}
+
+/// Dynamic Type：标签与 SF Symbol 放大时胶囊跟着长高，不裁切标签、不重叠。
+double _ios26TabBarHeight(BuildContext context, {required bool minimized}) {
+  final scaler = MediaQuery.textScalerOf(context);
+  final scaledIcon = scaler.scale(22);
+  final scaledLabel = scaler.scale(11) * 1.2;
+  final contentHeight = minimized
+      ? scaledIcon + 12
+      : scaledIcon + scaledLabel + 10;
+  return math.max(minimized ? 54.0 : _kIos26TabBarMinHeight, contentHeight);
+}
+
 /// iOS 26 悬浮液态玻璃标签栏：胶囊玻璃岛脱离屏幕左右边缘，内容可从下方滚过；
-/// 选中泡是通透的白玻璃泡（不是蓝色色块），未选中图标/文字为近黑单色，选中才染蓝；
+/// 选中泡是通透的白玻璃泡（不是蓝色色块），选中项用墨色 + 实心符号 + 加重字重，
+/// 未选中项弱化为次级标签灰（HIG：符号与文字默认单色，色彩留给屏幕主操作）；
 /// 可选右侧独立玻璃圆钮（苹果 HIG `search as tab: button appearance` 的标准形态）。
 class _Ios26FloatingTabBar extends StatelessWidget {
   const _Ios26FloatingTabBar({
@@ -235,14 +279,7 @@ class _Ios26FloatingTabBar extends StatelessWidget {
     // 所有 tab 都按未选中渲染。
     final hasSelection = selectedIndex >= 0 && selectedIndex < items.length;
     final safeIndex = hasSelection ? selectedIndex : -1;
-    // Dynamic Type：标签与 SF Symbol 放大时胶囊跟着长高，不裁切标签、不重叠。
-    final scaler = MediaQuery.textScalerOf(context);
-    final scaledIcon = scaler.scale(22);
-    final scaledLabel = scaler.scale(11) * 1.2;
-    final contentHeight = minimized
-        ? scaledIcon + 12
-        : scaledIcon + scaledLabel + 10;
-    final barHeight = math.max(minimized ? 54.0 : 64.0, contentHeight);
+    final barHeight = _ios26TabBarHeight(context, minimized: minimized);
 
     final capsule = LiquidGlass(
       borderRadius: themedPill(context),
@@ -320,12 +357,14 @@ class _Ios26FloatingTabBar extends StatelessWidget {
       ),
     );
 
-    // 底栏胶囊紧贴安全区上缘再抬 8pt（iPhone Home Indicator 34pt 区域时底距屏幕 42pt，
-    // 普通屏底距 12pt），不能把 Home Indicator 区域算进底栏内部高度。
-    final viewBottom = MediaQuery.paddingOf(context).bottom;
-    final bottomGap = viewBottom > 0 ? viewBottom + 8.0 : 12.0;
+    // 底栏胶囊位于 Home Indicator 安全区之上再抬 8pt（iPhone 34pt 安全区时底距
+    // 屏幕 42pt，普通屏底距 12pt），不把安全区算进胶囊内部高度、也不与指示条重叠。
     return Padding(
-      padding: EdgeInsets.only(left: 18, right: 18, bottom: bottomGap),
+      padding: EdgeInsets.only(
+        left: _kIos26TabBarSideMargin,
+        right: _kIos26TabBarSideMargin,
+        bottom: _ios26TabBarBottomGap(context),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -459,10 +498,18 @@ class _TabButtonState extends State<_TabButton> {
     final tokens = KitTheme.of(context);
     final scheme = tokens.colorScheme;
     final item = widget.item;
-    // 单色铬层：选中态用墨色 + 玻璃选中泡 + 实心符号区分，不再渲染系统蓝
-    // （颜色只留给屏幕主操作）。
+    // 单色铬层：选中态用墨色 + 玻璃选中泡 + 实心符号 + 加重字重区分，
+    // 未选中项弱化为次级标签灰（仍满足 4.5:1 对比度）；
+    // 颜色留给屏幕主操作（HIG：符号/文字默认单色）。
     final selectedColor = scheme.onSurface;
-    final color = widget.selected ? selectedColor : scheme.onSurface;
+    final color = widget.selected ? selectedColor : scheme.onSurfaceVariant;
+
+    final transitionDuration = ios26MotionDuration(
+      context,
+      Ios26Motion.quick,
+      fallback: const Duration(milliseconds: 180),
+    );
+    final transitionCurve = motionCurve(context, Curves.easeOutCubic);
 
     // HIG「Tab bars」：标签栏只用于导航，不承载动作按钮。非 iOS 主题里
     // alwaysFilled 的旧调用在这里一律降级为普通导航目的地（图标 + 文字 + 选中泡）。
@@ -470,6 +517,18 @@ class _TabButtonState extends State<_TabButton> {
       themedIcon(context, _preferredTabSymbol(item, widget.selected)),
       size: 22,
       color: color,
+    );
+    // 选中态换符号（线性 ↔ 实心）时淡入淡出，配合选中泡位移形成连续 morph。
+    glyph = AnimatedSwitcher(
+      duration: transitionDuration,
+      switchInCurve: transitionCurve,
+      switchOutCurve: motionCurve(context, Curves.easeInCubic),
+      transitionBuilder: (child, animation) =>
+          FadeTransition(opacity: animation, child: child),
+      child: KeyedSubtree(
+        key: ValueKey('kit_tab_${item.label}_${widget.selected ? 'on' : 'off'}'),
+        child: glyph,
+      ),
     );
     if (item.badgeCount != null && item.badgeCount! > 0) {
       glyph = Badge(
@@ -479,6 +538,20 @@ class _TabButtonState extends State<_TabButton> {
         child: glyph,
       );
     }
+
+    final labelStyle =
+        (tokens.textTheme.labelSmall ??
+                const TextStyle(fontSize: 11, height: 1.2))
+            .copyWith(
+              fontSize: 11,
+              height: 1.2,
+              fontWeight: accessibleFontWeight(
+                context,
+                widget.selected ? FontWeight.w600 : FontWeight.w500,
+              ),
+              letterSpacing: 0,
+              color: color,
+            );
 
     final content = Column(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -490,27 +563,18 @@ class _TabButtonState extends State<_TabButton> {
           child: Center(child: glyph),
         ),
         AnimatedCrossFade(
-          duration: ios26MotionDuration(
-            context,
-            Ios26Motion.quick,
-            fallback: const Duration(milliseconds: 180),
-          ),
+          duration: transitionDuration,
           crossFadeState: widget.minimized
               ? CrossFadeState.showSecond
               : CrossFadeState.showFirst,
-          firstChild: Text(
-            item.label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: tokens.textTheme.labelSmall?.copyWith(
-              fontSize: 11,
-              height: 1.2,
-              fontWeight: accessibleFontWeight(
-                context,
-                widget.selected ? FontWeight.w600 : FontWeight.w500,
-              ),
-              letterSpacing: 0,
-              color: widget.selected ? selectedColor : scheme.onSurface,
+          firstChild: AnimatedDefaultTextStyle(
+            duration: transitionDuration,
+            curve: transitionCurve,
+            style: labelStyle,
+            child: Text(
+              item.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
           secondChild: const SizedBox.shrink(),

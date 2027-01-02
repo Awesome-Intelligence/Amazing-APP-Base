@@ -284,7 +284,10 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
 
   @override
   Widget build(BuildContext context) {
-    final isWide = MediaQuery.sizeOf(context).width >= widget.breakpoint;
+    // 用完整 MediaQuery（而非只订阅 sizeOf）：键盘弹起/收起时 viewInsets 与
+    // padding 变化要驱动推挤式外壳重新计算悬浮底栏与内容底部留白。
+    final mq = MediaQuery.of(context);
+    final isWide = mq.size.width >= widget.breakpoint;
     final tokens = KitTheme.of(context);
     final safeIndex = widget.destinations.isEmpty
         ? 0
@@ -318,6 +321,62 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
         : null;
     final narrowPush =
         !isWide && widget.narrowSidebarMode == KitNarrowSidebarMode.push;
+    // iOS 26 悬浮胶囊底栏必须浮在内容之上、内容可滚过并透过材质可见（HIG
+    // Tab bars / Materials）。推挤式侧栏把底栏放在被顶开的 child 里，因此这里
+    // 用 Stack 叠放：页面铺满、底栏贴底悬浮；同时给页面 MediaQuery 的
+    // padding.bottom 注入胶囊占用高度（含安全区与悬浮间距），页面照常用
+    // MediaQuery / SafeArea 就能给最后一项留白、让输入框停在胶囊上方。
+    final ios26FloatingOverlay =
+        narrowPush && bottomNav != null && tokens.themeStyle == ThemeStyle.ios26;
+    final keyboardInset = mq.viewInsets.bottom;
+    final keyboardOpen = keyboardInset > 0;
+
+    Widget pushChild;
+    if (ios26FloatingOverlay) {
+      final reserved = ios26FloatingTabBarExtent(context);
+      final bodyBottom = keyboardOpen
+          ? 0.0
+          : (mq.padding.bottom > reserved ? mq.padding.bottom : reserved);
+      pushChild = Stack(
+        fit: StackFit.expand,
+        children: [
+          MediaQuery(
+            // 键盘避让已由外层 Scaffold 通过缩小 body 完成（body 槽位本身
+            // 也会去掉 viewInsets.bottom）：这里保持 viewInsets 归零，避免
+            // 内层页面 Scaffold 再避让一次；键盘弹起时胶囊移出视野（被键盘
+            // 盖住，和系统底栏一致），内容底部不再为胶囊留白。
+            data: mq.copyWith(
+              viewInsets: mq.viewInsets.copyWith(bottom: 0),
+              padding: mq.padding.copyWith(bottom: bodyBottom),
+            ),
+            child: widget.body,
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Transform.translate(
+              offset: Offset(0, keyboardInset),
+              child: IgnorePointer(
+                ignoring: keyboardOpen,
+                child: bottomNav,
+              ),
+            ),
+          ),
+        ],
+      );
+    } else if (narrowPush) {
+      // 底栏跟页面放进同一个 child 一起被顶开，避免页面右移而底栏原地不动。
+      // 非 iOS 26 主题保持不透明底栏、页面在其上方（不回退既有行为）。
+      pushChild = Column(
+        children: [
+          Expanded(child: widget.body),
+          if (bottomNav != null) bottomNav,
+        ],
+      );
+    } else {
+      pushChild = widget.body;
+    }
 
     final scaffold = Scaffold(
       key: _effectiveScaffoldKey,
@@ -360,13 +419,7 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
               // 二级页（嵌套导航可返回）左缘右滑是返回手势，侧栏唤出让位。
               edgeDragEnabled: !_nestedRouteCanPop,
               sidebar: _buildPushSidebar(),
-              // 底栏跟页面放进同一个 child 一起被顶开，避免页面右移而底栏原地不动。
-              child: Column(
-                children: [
-                  Expanded(child: widget.body),
-                  if (bottomNav != null) bottomNav,
-                ],
-              ),
+              child: pushChild,
             )
           : widget.body,
       bottomNavigationBar: narrowPush ? null : bottomNav,

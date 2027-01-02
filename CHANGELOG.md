@@ -6,6 +6,11 @@
 ## [未发布]
 
 ### 变更
+- **iOS 26 悬浮胶囊底栏真正浮于内容之上（推挤式外壳）+ `ComposerField` 框内发送/停止状态机（2027-01-02）**：
+  - `KitAdaptiveShell` 窄屏推挤式侧栏（`KitNarrowSidebarMode.push`，手机默认）在 iOS 26 下把底栏改为 `Stack` 叠放：页面铺满到屏幕底、胶囊底栏贴底悬浮（HIG Tab bars：tab bar floats above content；Materials：Liquid Glass 可透出下层内容），页面 `MediaQuery.paddingOf(context).bottom` 注入胶囊占用高度（`ios26FloatingTabBarExtent` = 胶囊 + 悬浮间距 + 底部安全区），列表最后一项可完整滚到胶囊上方、输入框用 `SafeArea` 自动停在胶囊上方；键盘弹起时胶囊随键盘移出视野（与系统底栏一致）且底部留白归零（不双重避让）。非 iOS 26 主题推挤模式保持原有「页面在上、不透明底栏在下」不回退。
+  - `_Ios26FloatingTabBar`：左右悬浮边距 18→20（iOS 27 系统「照片」App 实机截图量测约 20pt）、选中项保持墨色 + 玻璃选中泡 + 实心符号 + 加重字重，未选中项弱化为 `onSurfaceVariant`（仍 ≥4.5:1 对比度）；图标切换加淡入淡出、文字颜色/字重走 `AnimatedDefaultTextStyle`，与选中泡位移一起形成连续过渡。
+  - `ComposerField`（iOS 26 输入条）新增 `busy` / `onStop` / `stopLabel` / `allowEmptySend` / `sendKey` / `stopKey`：流式生成中框内发送位原位切停止钮（同 44pt 热区、同位置），发送钮隐藏、点按与键盘发送动作停用；`allowEmptySend` 允许空文字提交（如附件待发送）；空输入且不可发时沿用既有口径隐藏发送钮；默认值全部保持既有调用方行为不变。
+  - 测试：新增 `kit/test/ui/floating_tab_bar_overlay_test.dart`（6 例：悬浮形态/透出滚动/选中态过渡/键盘/安全区/非 iOS 26 兼容）+ `kit/test/ui/composer_inline_send_test.dart`（5 例：隐藏/可发/附件空文字可发/停止同位/既有调用方不变）。
 - **通用消息操作行 `KitMessageActionBar` + 提问原位编辑态 `KitMessageEditField`（2027-01-02）**：
   - 新增 `kit/lib/src/ui/agent/message_action_bar.dart`（`kit_ui.dart` 导出）：一排小图标动作（`KitMessageAction`：id / 本地化 label / icon / onPressed / enabled / visible / active / key），用于已完成回答的复制 / 重新生成 / 朗读或用户提问的编辑入口。每个按钮 44×44pt 触控热区（HIG Buttons / Accessibility）、图标 18pt 经 `themedIcon` 取主题变体、颜色只用 `KitTheme` token（常态 `onSurfaceVariant` / 激活 `primary` + 浅底圆点 / 禁用 `themedDisabledContentColor`），带 `Semantics(button, label, enabled, selected)` 与 `Tooltip`；`visible: false` 不占位、全部隐藏时收成空；按压反馈走 `ios26PressHighlightColor`。文案由调用方传入（不写死业务词），既有调用方零改动。
   - 新增 `kit/lib/src/ui/agent/message_edit_field.dart`（`kit_ui.dart` 导出）：预填原文的多行编辑框（复用 `SimpleTextField`）+ 取消 / 保存并重答（`SmallSecondaryButton`），空内容（去首尾空白）禁用保存、`busy` 时不可编辑 / 不可提交、`onSave` 回传去空白文本；文案由调用方传入。

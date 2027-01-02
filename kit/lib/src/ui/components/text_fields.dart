@@ -323,6 +323,12 @@ class ComposerField extends StatefulWidget {
     this.focusNode,
     this.controller,
     this.inlineSend = true,
+    this.busy = false,
+    this.onStop,
+    this.stopLabel,
+    this.allowEmptySend = false,
+    this.sendKey,
+    this.stopKey,
     this.enabled = true,
     this.showMic = true,
     this.semanticLabel,
@@ -337,6 +343,27 @@ class ComposerField extends StatefulWidget {
   /// 是否在输入条内部把语音键换成发送键；false 时内部始终保留语音入口，
   /// 发送由外部圆形按钮（如 `ChatComposerBar`）承担。
   final bool inlineSend;
+
+  /// 是否正在生成（流式回复中）。为 true 且给了 [onStop] 时，框内发送位
+  /// 原位切为停止钮（同一位置、同一 44pt 热区），点击调用 [onStop]；
+  /// 此时 [onSubmit] 不响应（点按与键盘发送动作都停用）。
+  final bool busy;
+
+  /// 生成中「停止」回调（配合 [busy]）。
+  final VoidCallback? onStop;
+
+  /// 停止钮的无障碍标签 / 工具提示（如「停止生成」）；busy 时未传则不显示钮。
+  final String? stopLabel;
+
+  /// 文字为空也允许提交（如附件待发送态：只发附件/默认问题）。
+  /// 默认 false 保持既有口径：空文字时框内发送钮隐藏。
+  final bool allowEmptySend;
+
+  /// 框内发送钮的 key（便于调用方测试定位）。
+  final Key? sendKey;
+
+  /// 框内停止钮的 key（便于调用方测试定位）。
+  final Key? stopKey;
 
   /// false 时输入框禁用（忙碌 / 只读）。
   final bool enabled;
@@ -396,7 +423,9 @@ class _ComposerFieldState extends State<ComposerField> {
     final tokens = KitTheme.of(context);
     final scheme = tokens.colorScheme;
     final strings = KitStringsScope.of(context);
-    final hasSubmit = widget.onSubmit != null;
+    // busy（流式生成中）时提交停用：键盘发送动作与点按都不再触发 onSubmit，
+    // 框内原位切停止钮（仅 iOS 26 输入条）。
+    final hasSubmit = widget.onSubmit != null && !widget.busy;
 
     if (tokens.themeStyle == ThemeStyle.ios26) {
       // iOS 26 消息输入条：液态玻璃胶囊 + 单色麦克风图标（主操作留给右侧蓝色发送钮）。
@@ -449,47 +478,34 @@ class _ComposerFieldState extends State<ComposerField> {
                 ValueListenableBuilder<TextEditingValue>(
                   valueListenable: _controller,
                   builder: (context, value, _) {
+                    // 同一框内位置的状态机：生成中 → 停止钮；可发送 → 发送钮；
+                    // 空输入且无附件（不可发）→ 隐藏（沿用底座既有口径）；
+                    // 无内置语音键时占 8pt 空位。
+                    if (widget.busy) {
+                      final stopLabel = widget.stopLabel;
+                      if (widget.onStop == null || stopLabel == null) {
+                        return const SizedBox(width: 8);
+                      }
+                      return _ComposerActionButton(
+                        key: widget.stopKey,
+                        icon: Icons.stop,
+                        iconSize: 16,
+                        label: stopLabel,
+                        onTap: widget.onStop,
+                      );
+                    }
                     final canSend =
                         widget.inlineSend &&
                         hasSubmit &&
-                        value.text.trim().isNotEmpty;
+                        (widget.allowEmptySend ||
+                            value.text.trim().isNotEmpty);
                     if (canSend) {
-                      return Semantics(
-                        button: true,
+                      return _ComposerActionButton(
+                        key: widget.sendKey,
+                        icon: Icons.arrow_upward,
+                        iconSize: 18,
                         label: strings.send,
-                        excludeSemantics: true,
                         onTap: widget.onSubmit,
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            onTap: widget.onSubmit,
-                            customBorder: const CircleBorder(),
-                            // HIG Buttons：自定义发送按钮必须有按压态；iOS 26 关闭水波纹。
-                            highlightColor: ios26PressHighlightColor(context),
-                            splashColor: Colors.transparent,
-                            child: SizedBox(
-                              width: 44,
-                              height: 44,
-                              child: Center(
-                                child: Container(
-                                  width: 32,
-                                  height: 32,
-                                  decoration: BoxDecoration(
-                                    color: scheme.primary,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Icon(
-                                    themedIcon(context, Icons.arrow_upward),
-                                    size: 18,
-                                    color: scheme.onPrimary,
-                                    // 32pt 圆钮内固定视觉尺寸，不随 Dynamic Type 撑爆。
-                                    applyTextScaling: false,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
                       );
                     }
                     if (!widget.showMic) {
@@ -578,6 +594,68 @@ class _ComposerFieldState extends State<ComposerField> {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// 输入条框内动作钮（发送 / 停止共用）：44pt 热区 + 32pt 强调色圆钮，
+/// 同一位置切换图标与无障碍标签，不改变输入条布局。
+class _ComposerActionButton extends StatelessWidget {
+  const _ComposerActionButton({
+    super.key,
+    required this.icon,
+    required this.iconSize,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final double iconSize;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = KitTheme.of(context).colorScheme;
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        onTap: onTap,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            customBorder: const CircleBorder(),
+            // HIG Buttons：自定义发送/停止按钮必须有按压态；iOS 26 关闭水波纹。
+            highlightColor: ios26PressHighlightColor(context),
+            splashColor: Colors.transparent,
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Center(
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: scheme.primary,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    themedIcon(context, icon),
+                    size: iconSize,
+                    color: scheme.onPrimary,
+                    // 32pt 圆钮内固定视觉尺寸，不随 Dynamic Type 撑爆。
+                    applyTextScaling: false,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
