@@ -125,6 +125,7 @@ class SimpleMenuButton extends StatelessWidget {
     this.icon = Icons.more_vert,
     this.label,
     this.maxLabelWidth = 140,
+    this.compact = false,
   });
 
   final List<SimpleMenuItem> items;
@@ -139,6 +140,10 @@ class SimpleMenuButton extends StatelessWidget {
 
   /// 文字触发时标签的最大宽度（超出省略），避免顶栏被长模型名撑爆。
   final double maxLabelWidth;
+
+  /// 紧凑触发器：更小字号 / 更窄内边距 / 更小图标，把顶栏空间让给标题；
+  /// 点击热区仍保底 44pt 高（HIG Buttons 最小可点尺寸），不缩小可点范围。
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -162,18 +167,32 @@ class SimpleMenuButton extends StatelessWidget {
               triggerLabel,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: tokens.textTheme.bodyMedium?.copyWith(
-                fontSize: 16,
-                fontWeight: accessibleFontWeight(context, FontWeight.w500),
-                color: fg,
-              ),
+              style: compact
+                  ? tokens.textTheme.labelMedium?.copyWith(
+                      fontSize: 12,
+                      height: 16 / 12,
+                      fontWeight: accessibleFontWeight(
+                        context,
+                        FontWeight.w600,
+                      ),
+                      color: fg,
+                    )
+                  : tokens.textTheme.bodyMedium?.copyWith(
+                      fontSize: 16,
+                      fontWeight: accessibleFontWeight(
+                        context,
+                        FontWeight.w500,
+                      ),
+                      color: fg,
+                    ),
             ),
           );
           final glyph = Icon(
             themedIcon(context, icon),
-            size: 18,
+            size: compact ? 14 : 18,
             color: fg,
           );
+          final gap = SizedBox(width: compact ? 2 : 4);
           if (ios26) {
             return Semantics(
               button: true,
@@ -186,16 +205,12 @@ class SimpleMenuButton extends StatelessWidget {
                 onTap: toggle,
                 semanticLabel: contentDescription ?? triggerLabel,
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 44),
+                  constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 12),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
-                      children: [
-                        text,
-                        const SizedBox(width: 4),
-                        glyph,
-                      ],
+                      children: [text, gap, glyph],
                     ),
                   ),
                 ),
@@ -207,7 +222,7 @@ class SimpleMenuButton extends StatelessWidget {
             onPressed: toggle,
             child: Row(
               mainAxisSize: MainAxisSize.min,
-              children: [text, const SizedBox(width: 4), glyph],
+              children: [text, gap, glyph],
             ),
           );
         }

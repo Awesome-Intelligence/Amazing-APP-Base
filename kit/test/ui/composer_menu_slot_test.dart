@@ -81,4 +81,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(picked, [1]);
   });
+
+  testWidgets('SimpleMenuButton.compact：小字更省宽，热区仍 ≥44pt，可正常切换', (tester) async {
+    final picked = <int>[];
+    Widget build({required bool compact}) => SimpleMenuButton(
+      key: const ValueKey('model-menu'),
+      label: 'gpt-5-mini',
+      icon: Icons.expand_more,
+      contentDescription: '切换模型',
+      compact: compact,
+      maxLabelWidth: 72,
+      items: const [
+        SimpleMenuItem(title: 'gpt-5-mini', selected: true),
+        SimpleMenuItem(title: 'gpt-4.1'),
+      ],
+      onItemSelected: (parent, _) => picked.add(parent),
+    );
+    await pumpInApp(tester, build(compact: false));
+    final regularSize = tester.getSize(find.byKey(const ValueKey('model-menu')));
+    await pumpInApp(tester, build(compact: true));
+    final compactSize = tester.getSize(find.byKey(const ValueKey('model-menu')));
+    expect(compactSize.width, lessThan(regularSize.width), reason: '紧凑形态更窄');
+    expect(compactSize.height, greaterThanOrEqualTo(44), reason: '热区不小于 44pt');
+    expect(compactSize.width, greaterThanOrEqualTo(44));
+    await tester.tap(find.byKey(const ValueKey('model-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('gpt-4.1'));
+    await tester.pumpAndSettle();
+    expect(picked, [1]);
+  });
 }

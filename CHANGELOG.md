@@ -6,6 +6,8 @@
 ## [未发布]
 
 ### 变更
+- **`SimpleMenuButton.compact` 紧凑文字触发器（2027-01-02）**：
+  - 文字触发胶囊菜单钮新增 `compact`（默认 `false`，既有调用方零改动）：更小字号（12pt 半粗）、更窄内边距（10pt）、更小图标（14pt），把顶栏空间让给标题；点击热区仍保底 44pt 高 × 44pt 宽（HIG Buttons），可点范围不缩小。用于对话页顶栏模型快切等空间紧的工具栏。新增 `kit/test/ui/composer_menu_slot_test.dart` 1 例。
 - **侧边栏自定义主体槽位 + 输入框前置槽位 + 文字菜单触发（2027-01-01）**：
   - **`sidebarContentBuilder`（`KitSidebar.contentBuilder` / `KitAdaptiveShell` / `KitShellNavigation`）**：自定义侧边栏主体构建器 `(context, collapsed) => Widget`，提供时**替代**侧栏里的 destinations 分组列表（顶部 header / footer / bottomBar 等槽位照常；窄屏底部标签栏仍按 `destinations` 渲染），宽屏 / 推挤 / 抽屉三种形态共用；`collapsed` 表示宽屏折叠成 72pt 窄 Rail 供下游渲染紧凑版；默认 `null` 完全保持既有行为（下游零改动）。新增 `kit/test/ui/sidebar_content_slot_test.dart`（4 例）。
   - **`ComposerField.leading`**：输入框前置槽位（如附件 / 导入按钮），渲染在文本输入框左侧，iOS 26 与其它主题一致；默认 `null` 不占位。
