@@ -328,6 +328,23 @@ class AiProviderSettingsController {
     _notify();
   }
 
+  /// 非自定义端点下手动指定任意模型 ID（目录之外的私有 / 新模型）。
+  ///
+  /// 目录内模型仍走 [selectModel]；本方法不校验目录，只要求非空
+  /// （自定义端点的模型 ID 仍走 [setCustomModelId]）。
+  void selectCustomModelId(String modelId) {
+    if (isCustomEndpoint) {
+      setCustomModelId(modelId);
+      return;
+    }
+    final value = modelId.trim();
+    if (value.isEmpty || _selection.modelId == value) return;
+    _selection = _selection.copyWith(modelId: value);
+    _resetTestResult();
+    _persist();
+    _notify();
+  }
+
   /// 自定义端点 Base URL。
   void setCustomBaseUrl(String url) {
     if (_selection.customBaseUrl == url) return;

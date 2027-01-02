@@ -29,12 +29,28 @@ class AiProviderSettingsPanel extends StatefulWidget {
     super.key,
     required this.controller,
     this.showHeader = true,
+    this.allowCustomModel = false,
+    this.customModelLabel,
+    this.customModelTitle,
+    this.customModelHint,
   });
 
   final AiProviderSettingsController controller;
 
   /// 是否自带「模型供应商」分组标题（放进已有分组时可关掉）。
   final bool showHeader;
+
+  /// 非自定义端点的模型选择弹窗里是否提供「自定义模型…」入口（手填任意模型 ID）。
+  final bool allowCustomModel;
+
+  /// 自定义模型入口的文案（如「自定义…」）。
+  final String? customModelLabel;
+
+  /// 自定义模型输入弹窗标题；null 用底座模型选择标题。
+  final String? customModelTitle;
+
+  /// 自定义模型输入弹窗的提示 / 副标题。
+  final String? customModelHint;
 
   @override
   State<AiProviderSettingsPanel> createState() => _AiProviderSettingsPanelState();
@@ -77,14 +93,25 @@ class _AiProviderSettingsPanelState extends State<AiProviderSettingsPanel> {
   }
 
   Future<void> _pickModel() async {
+    final s = KitStringsScope.of(context);
     final preset = _controller.preset;
-    if (preset.modelCatalog.isEmpty) return;
+    if (preset.modelCatalog.isEmpty && !widget.allowCustomModel) return;
     final picked = await AiModelPickerDialog.show(
       context,
       models: preset.modelCatalog,
       selectedModelId: _controller.effectiveModelId,
+      customLabel: widget.allowCustomModel
+          ? (widget.customModelLabel ?? s.selectCustomModel)
+          : null,
+      customTitle: widget.customModelTitle,
+      customHint: widget.customModelHint,
     );
-    if (picked != null) _controller.selectModel(picked);
+    if (picked == null) return;
+    if (preset.modelById(picked) == null) {
+      _controller.selectCustomModelId(picked);
+    } else {
+      _controller.selectModel(picked);
+    }
   }
 
   @override

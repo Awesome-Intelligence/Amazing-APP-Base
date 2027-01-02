@@ -36,6 +36,14 @@ extension KitStringsAiProviders on KitStrings {
     return '模型';
   }
 
+  /// 模型选择弹窗里「手填自定义模型 ID」入口（`allowCustomModel` 打开时）。
+  String get selectCustomModel {
+    if (_hant) return '自訂模型…';
+    if (_en) return 'Custom model…';
+    if (_ja) return 'カスタムモデル…';
+    return '自定义模型…';
+  }
+
   /// 可用状态行标题。
   String get aiProviderStatusRowTitle {
     if (_hant) return '可用狀態';

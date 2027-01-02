@@ -65,28 +65,43 @@ class AnnotationNumberBadge extends StatelessWidget {
 class AnnotationBadgeChip extends StatelessWidget {
   const AnnotationBadgeChip({
     super.key,
-    required this.number,
+    this.number,
     required this.label,
     required this.onTap,
+    this.onLongPress,
     this.expanded = false,
     this.answerPreview,
+    this.supporting,
+    this.trailing,
     this.hasAnswer = false,
     this.highlightOnly = false,
     this.maxWidth = 260,
+    this.expand = false,
   });
 
-  final int number;
+  /// 编号（带编号的批问列表用）；null 时不渲染编号徽章（无编号单行入口）。
+  final int? number;
 
   /// 问题文本（或纯高亮的占位文案）。
   final String label;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
   final bool expanded;
 
   /// 批问回答预览（最多 3 行）。
   final String? answerPreview;
+
+  /// 标题下方的辅助行（如纯高亮的半句前后文）；默认无。
+  final Widget? supporting;
+
+  /// 行尾插槽（如状态小字标签 + 展开箭头）；默认无。
+  final Widget? trailing;
   final bool hasAnswer;
   final bool highlightOnly;
   final double maxWidth;
+
+  /// true 占满父宽度（单行入口列表）；false 按内容收缩（胶囊徽章）。
+  final bool expand;
 
   @override
   Widget build(BuildContext context) {
@@ -95,6 +110,39 @@ class AnnotationBadgeChip extends StatelessWidget {
     final alpha = expanded
         ? (tokens.isDark ? 0.30 : 0.14)
         : (tokens.isDark ? 0.16 : 0.07);
+    final mainRow = Row(
+      mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+      children: [
+        if (number != null) ...[
+          AnnotationNumberBadge(number: number!, selected: expanded),
+          const SizedBox(width: 6),
+        ],
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: tokens.textTheme.labelMedium?.copyWith(
+              color: highlightOnly
+                  ? scheme.onSurfaceVariant
+                  : scheme.onSurface,
+            ),
+          ),
+        ),
+        if (hasAnswer) ...[
+          const SizedBox(width: 4),
+          KitIcon(
+            KitSymbols.checkCircle,
+            size: KitIconSize.small,
+            color: scheme.primary,
+          ),
+        ],
+        if (trailing != null) ...[
+          const SizedBox(width: 6),
+          trailing!,
+        ],
+      ],
+    );
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: 44, maxWidth: maxWidth),
       child: Material(
@@ -103,6 +151,7 @@ class AnnotationBadgeChip extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
+          onLongPress: onLongPress,
           borderRadius: themedPill(context),
           highlightColor: ios26PressHighlightColor(context),
           splashColor: Colors.transparent,
@@ -112,33 +161,11 @@ class AnnotationBadgeChip extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AnnotationNumberBadge(number: number, selected: expanded),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: tokens.textTheme.labelMedium?.copyWith(
-                          color: highlightOnly
-                              ? scheme.onSurfaceVariant
-                              : scheme.onSurface,
-                        ),
-                      ),
-                    ),
-                    if (hasAnswer) ...[
-                      const SizedBox(width: 4),
-                      KitIcon(
-                        KitSymbols.checkCircle,
-                        size: KitIconSize.small,
-                        color: scheme.primary,
-                      ),
-                    ],
-                  ],
-                ),
+                mainRow,
+                if (supporting != null) ...[
+                  const SizedBox(height: 2),
+                  supporting!,
+                ],
                 if (answerPreview != null && answerPreview!.isNotEmpty) ...[
                   const SizedBox(height: 2),
                   Text(

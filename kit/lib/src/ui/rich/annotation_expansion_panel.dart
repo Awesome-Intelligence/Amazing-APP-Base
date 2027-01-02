@@ -20,6 +20,17 @@ class AnnotationExpansionPanel extends StatelessWidget {
     this.answer,
     this.onDelete,
     this.showTopSeparator = true,
+    this.leading,
+    this.status,
+    this.trailing,
+    this.showQuestionLabel = true,
+    this.answerBuilder,
+    this.noAnswerText,
+    this.highlightBody,
+    this.footerActions = const [],
+    this.onTap,
+    this.padding,
+    this.quoteStyle,
   });
 
   final TextAnnotation annotation;
@@ -28,23 +39,61 @@ class AnnotationExpansionPanel extends StatelessWidget {
   final VoidCallback? onDelete;
   final bool showTopSeparator;
 
+  /// 引用句左侧的前置标记（如「高亮」徽章）；默认无。
+  final Widget? leading;
+
+  /// 引用句右侧、[trailing] 之前的状态槽位（如平台自有的状态小字标签）。
+  final Widget? status;
+
+  /// 右侧操作槽位；给了就替代默认的「删除」文字按钮（如收进 ⋯ 菜单）。
+  final Widget? trailing;
+
+  /// 问题前是否带「问题：」小标签；false 时问题本身作为主标题加粗显示。
+  final bool showQuestionLabel;
+
+  /// 自定义答案渲染（如在结论/依据分层或富样式）；给了就用它替代默认的
+  /// 「回答：」标签行。`answer` 非空时才会调用。
+  final Widget Function(BuildContext context, String text)? answerBuilder;
+
+  /// 有提问但还没有答案时的提示文案；null 用底座默认。
+  final String? noAnswerText;
+
+  /// 纯高亮（没有问题）时正文区渲染什么；null 用底座默认「仅高亮」提示。
+  final Widget? highlightBody;
+
+  /// 详情底部操作行（如在卡片末尾放「继续问」「收起」等文字按钮）。
+  final List<Widget> footerActions;
+
+  /// 整块可点时（如点卡片聚焦原文）的回调；需要外层有 Material 祖先。
+  final VoidCallback? onTap;
+
+  /// 内容内边距；null 用默认 `vertical: 10`。
+  final EdgeInsetsGeometry? padding;
+
+  /// 引用句文字样式；null 用 `bodyMedium` + `onSurface`。
+  final TextStyle? quoteStyle;
+
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
     final scheme = tokens.colorScheme;
     final strings = KitStringsScope.of(context);
-    return Column(
+    final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (showTopSeparator) const HairlineSeparator(),
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          padding: padding ?? const EdgeInsets.symmetric(vertical: 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (leading != null) ...[
+                    leading!,
+                    const SizedBox(width: 8),
+                  ],
                   if (number != null) ...[
                     Padding(
                       padding: const EdgeInsets.only(top: 1),
@@ -56,13 +105,21 @@ class AnnotationExpansionPanel extends StatelessWidget {
                     child: QuoteIndent(
                       child: Text(
                         '「${annotation.quote}」',
-                        style: tokens.textTheme.bodyMedium?.copyWith(
-                          color: scheme.onSurface,
-                        ),
+                        style: quoteStyle ??
+                            tokens.textTheme.bodyMedium?.copyWith(
+                              color: scheme.onSurface,
+                            ),
                       ),
                     ),
                   ),
-                  if (onDelete != null)
+                  if (status != null) ...[
+                    const SizedBox(width: 6),
+                    status!,
+                  ],
+                  if (trailing != null) ...[
+                    const SizedBox(width: 2),
+                    trailing!,
+                  ] else if (onDelete != null)
                     TextActionButton(
                       text: strings.annotationDelete,
                       onPressed: onDelete,
@@ -70,37 +127,62 @@ class AnnotationExpansionPanel extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 6),
-              if (annotation.hasQuestion)
-                _LabeledLine(
-                  label: strings.annotationQuestionPrefix,
-                  text: annotation.question!,
-                )
-              else
-                Text(
-                  strings.annotationHighlightOnly,
-                  style: tokens.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
+              if (annotation.hasQuestion) ...[
+                if (showQuestionLabel)
+                  _LabeledLine(
+                    label: strings.annotationQuestionPrefix,
+                    text: annotation.question!,
+                  )
+                else
+                  Text(
+                    annotation.question!,
+                    style: tokens.textTheme.bodyLarge?.copyWith(
+                      fontWeight: accessibleFontWeight(
+                        context,
+                        FontWeight.w600,
+                      ),
+                      color: scheme.onSurface,
+                    ),
                   ),
-                ),
-              if (answer != null && answer!.text.trim().isNotEmpty) ...[
-                const SizedBox(height: 6),
-                _LabeledLine(
-                  label: strings.annotationAnswerPrefix,
-                  text: answer!.text,
-                ),
-              ] else if (annotation.hasQuestion) ...[
-                const SizedBox(height: 4),
-                Text(
-                  strings.annotationNoAnswerYet,
-                  style: tokens.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
+                if (answer != null && answer!.text.trim().isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  if (answerBuilder != null)
+                    answerBuilder!(context, answer!.text)
+                  else
+                    _LabeledLine(
+                      label: strings.annotationAnswerPrefix,
+                      text: answer!.text,
+                    ),
+                ] else ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    noAnswerText ?? strings.annotationNoAnswerYet,
+                    style: tokens.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
+                ],
+              ] else
+                highlightBody ??
+                    Text(
+                      strings.annotationHighlightOnly,
+                      style: tokens.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+              if (footerActions.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Row(children: footerActions),
               ],
             ],
           ),
         ),
       ],
+    );
+    if (onTap == null) return content;
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(onTap: onTap, child: content),
     );
   }
 }

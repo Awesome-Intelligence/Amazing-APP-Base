@@ -15,6 +15,7 @@ import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import 'buttons.dart';
 import 'dialog_shell.dart';
+import 'dialogs.dart';
 import 'settings_rows.dart';
 import 'text_fields.dart';
 
@@ -49,6 +50,7 @@ String aiModelContextText(KitStrings s, ProviderModelPreset model) {
 /// 可选行（供应商 / 模型通用）：图标 + 标题 + 副标题 + 可选尾随值 + 选中勾。
 class _AiSelectableRow extends StatelessWidget {
   const _AiSelectableRow({
+    super.key,
     required this.icon,
     required this.title,
     required this.subtitle,
@@ -294,12 +296,16 @@ class AiModelPickerDialog {
     BuildContext context, {
     required List<ProviderModelPreset> models,
     required String selectedModelId,
+    String? customLabel,
+    String? customTitle,
+    String? customHint,
   }) {
     return showDialog<String>(
       context: context,
       builder: (dialogContext) {
         final tokens = KitTheme.of(dialogContext);
         final s = KitStringsScope.of(dialogContext);
+        final allowCustom = customLabel != null && customLabel.trim().isNotEmpty;
         return kitDialogShell(
           dialogContext,
           Column(
@@ -331,11 +337,47 @@ class AiModelPickerDialog {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxHeight: 380),
                     child: SingleChildScrollView(
-                      child: AiModelCatalog(
-                        models: models,
-                        selectedModelId: selectedModelId,
-                        onSelected: (id) =>
-                            Navigator.of(dialogContext).pop(id),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AiModelCatalog(
+                            models: models,
+                            selectedModelId: selectedModelId,
+                            onSelected: (id) =>
+                                Navigator.of(dialogContext).pop(id),
+                          ),
+                          if (allowCustom) ...[
+                            if (models.isNotEmpty)
+                              const Divider(
+                                height: 0.5,
+                                thickness: 0.5,
+                                indent: 57,
+                                endIndent: 0,
+                              ),
+                            _AiSelectableRow(
+                              key: const ValueKey(
+                                'ai_model_picker_custom',
+                              ),
+                              icon: Icons.edit_outlined,
+                              title: customLabel,
+                              subtitle: customHint ?? '',
+                              selected: false,
+                              onTap: () async {
+                                final text = await InputDialog.show(
+                                  dialogContext,
+                                  title: customTitle ?? s.aiModelPickerTitle,
+                                  hint: customHint ?? '',
+                                  confirmText: s.save,
+                                  dismissText: s.cancel,
+                                );
+                                if (!dialogContext.mounted) return;
+                                final value = text?.trim() ?? '';
+                                if (value.isEmpty) return;
+                                Navigator.of(dialogContext).pop(value);
+                              },
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   ),

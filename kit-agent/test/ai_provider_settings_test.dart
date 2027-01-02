@@ -245,6 +245,31 @@ void main() {
       expect(c2.status, AiProviderStatus.configured);
     });
 
+    test('selectCustomModelId：预设下允许目录外模型 ID，空串忽略，自定义端点走自定义槽', () async {
+      final c = make();
+      addTearDown(c.dispose);
+      await c.ready;
+      c.selectProvider('openai');
+      c.selectCustomModelId('gpt-private-test');
+      await c.flush();
+      expect(c.effectiveModelId, 'gpt-private-test');
+      expect(c.effectiveModelPreset, isNull);
+      expect(persisted, contains('"modelId":"gpt-private-test"'));
+
+      // 空串忽略；切回目录内模型仍正常。
+      c.selectCustomModelId('   ');
+      expect(c.effectiveModelId, 'gpt-private-test');
+      c.selectModel('gpt-5');
+      expect(c.effectiveModelId, 'gpt-5');
+
+      // 自定义端点：走 customModelId 槽位。
+      c.selectProvider(customEndpointPresetId);
+      c.selectCustomModelId('my-model');
+      await c.flush();
+      expect(c.selection.customModelId, 'my-model');
+      expect(c.effectiveModelId, 'my-model');
+    });
+
     test('坏配置回落默认；并发测试只发一次请求', () async {
       final c = make(initialConfig: '{broken json');
       addTearDown(c.dispose);
