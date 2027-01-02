@@ -191,10 +191,8 @@ void main() {
       ).single as TtsEngineInterruptionEvent;
       expect(ended.began, isFalse);
       expect(ended.shouldResume, isTrue);
-      final route = send(gate, TtsRawEventKind.routeUnavailable).single
-          as TtsEngineInterruptionEvent;
-      expect(route.began, isTrue);
-      expect(route.shouldResume, isFalse);
+      final route = send(gate, TtsRawEventKind.routeUnavailable).single;
+      expect(route, isA<TtsEngineRouteUnavailableEvent>());
     });
 
     test('远程命令解析（含 seek 位置），未知命令忽略', () {

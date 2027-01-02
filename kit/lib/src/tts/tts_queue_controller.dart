@@ -12,11 +12,14 @@
 ///   重新入队 → 播放」（restarting 过渡态）；未在播时等价于 [play]；
 /// - [setRate] 播放中切换：**stop 后从当前句重入队**，因此**当前句从句首
 ///   重播**（不是句中无缝变速；引擎不支持句中改 rate 时这是最稳的语义）。
-///   暂停中切倍速：同样从当前句重新入队并保持暂停，恢复时也从该句句首开始；
+///   暂停中切倍速：同样从当前句重新入队并保持暂停（入队请求带
+///   `startPaused: true`，原生在入队调用内直接停在暂停态、不先起音），恢复时
+///   也从该句句首开始；
 /// - [stop] 会为正在播的那句补发 `onSentenceFinish(cancelled)`，之后迟到的平台
 ///   取消/结束回调一律忽略（防串台）；
 /// - 打断：系统打断开始 → `playing` 自动转 `paused`；打断结束且系统允许恢复
-///   `shouldResume` 且不是用户主动暂停 → 转回 `playing`。
+///   `shouldResume` 且不是用户主动暂停 → 转回 `playing`；
+/// - 路由离开（拔耳机）：转 `paused` 但不记打断暂停，不参与打断结束的自动恢复。
 library;
 
 import 'dart:async';
@@ -496,6 +499,7 @@ class TtsQueueController {
         _rate,
       ),
       estimatedDurationMs: document.estimatedDurationMs,
+      startPaused: after == TtsPlaybackPhase.paused,
     );
     try {
       await _engine.speakQueue(request);
@@ -590,6 +594,14 @@ class TtsQueueController {
             _pausedByInterruption) {
           _pausedByInterruption = false;
           _setPhase(TtsPlaybackPhase.playing);
+        }
+
+      case TtsEngineRouteUnavailableEvent():
+        // 耳机拔出等路由离开：暂停但不记「打断暂停」（与原生 route 分支
+        // 不置位对齐），之后打断结束带 shouldResume 也不会自动恢复。
+        if (_phase == TtsPlaybackPhase.playing) {
+          _pausedByInterruption = false;
+          _setPhase(TtsPlaybackPhase.paused);
         }
 
       case TtsEngineRemoteCommandEvent(:final command):

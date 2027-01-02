@@ -117,6 +117,7 @@ void main() {
     expect(args['language'], 'zh-CN');
     expect(args['voiceId'], 'v1');
     expect(args['estimatedDurationMs'], doc.estimatedDurationMs);
+    expect(args['startPaused'], isFalse);
     final items = (args['items']! as List).cast<Map<Object?, Object?>>();
     expect(items.length, 2);
     expect(items[0]['index'], 0);
@@ -187,6 +188,40 @@ void main() {
     expect(errorEvent.error.messageKey, 'tts.error.voiceUnavailable');
     expect(errorEvent.error.recoverable, isTrue);
     expect(errorEvent.error.debugDetail, 'raw secret detail');
+    await sub.cancel();
+    await engine.dispose();
+  });
+
+  test('startPaused 透传；routeUnavailable 原生回调映射为路由暂停事件（非打断）', () async {
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return null;
+    });
+    final engine = MethodChannelTtsQueueEngine(capabilities: iosCaps);
+    final received = <TtsEngineEvent>[];
+    final sub = engine.events.listen(received.add);
+    await engine.speakQueue(
+      const TtsQueueRequest(
+        generation: 9,
+        utterances: [TtsEngineUtterance(index: 0, text: '暂停态重建。')],
+        rate: TtsRate.x150,
+        engineRate: 0.6,
+        startPaused: true,
+      ),
+    );
+    final args = Map<Object?, Object?>.from(calls.single.arguments as Map);
+    expect(calls.single.method, 'engine.queue');
+    expect(args['startPaused'], isTrue);
+
+    await emitNative({'type': 'routeUnavailable', 'generation': 9});
+    await emitNative({'type': 'interruptionBegan', 'generation': 9});
+    await pump();
+    expect(received.whereType<TtsEngineRouteUnavailableEvent>(), hasLength(1));
+    final interruption = received
+        .whereType<TtsEngineInterruptionEvent>()
+        .single;
+    expect(interruption.began, isTrue);
     await sub.cancel();
     await engine.dispose();
   });

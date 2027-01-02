@@ -56,6 +56,7 @@ class TtsEngineAdapter(
     private var pendingQueueResult: MethodChannel.Result? = null
     private var pendingVoicesResult: MethodChannel.Result? = null
     private var legacyResult: MethodChannel.Result? = null
+    private var legacyUtteranceId: String? = null
     private var legacySpeechRate = 1.0f
 
     // 队列状态
@@ -153,6 +154,10 @@ class TtsEngineAdapter(
             mainHandler.post {
                 if (utteranceId == null) return@post
                 if (utteranceId.startsWith("legacy-")) {
+                    // 只认当前这次 speak 的 utteranceId：连续两次 speak 时旧句
+                    // 迟到的 onDone 不能提前完成新请求。
+                    if (utteranceId != legacyUtteranceId) return@post
+                    legacyUtteranceId = null
                     legacyResult?.success(null)
                     legacyResult = null
                     return@post
@@ -217,6 +222,7 @@ class TtsEngineAdapter(
                 "stop" -> {
                     legacyResult?.success(null)
                     legacyResult = null
+                    legacyUtteranceId = null
                     tts?.stop()
                     result.success(null)
                 }
@@ -289,10 +295,13 @@ class TtsEngineAdapter(
         }
         engine.setSpeechRate(legacySpeechRate)
         utteranceCounter += 1
+        val utteranceId = "legacy-$utteranceCounter"
         legacyResult = result
-        val status = engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "legacy-$utteranceCounter")
+        legacyUtteranceId = utteranceId
+        val status = engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
         if (status != TextToSpeech.SUCCESS) {
             legacyResult = null
+            legacyUtteranceId = null
             result.error("tts_speak_failed", "TextToSpeech.speak failed ($status)", null)
         }
     }
@@ -348,6 +357,7 @@ class TtsEngineAdapter(
         val voiceId = args["voiceId"] as? String ?: ""
         val requestedTitle = args["title"] as? String ?: ""
         val durationMs = (args["estimatedDurationMs"] as? Number)?.toInt() ?: 0
+        val startPaused = args["startPaused"] as? Boolean ?: false
         if (initFailed) {
             result.error("engine_unavailable", "TextToSpeech unavailable", null)
             return
@@ -356,7 +366,7 @@ class TtsEngineAdapter(
             if (!applyVoice(language, voiceId)) {
                 result.error("engine_unavailable", "no matching voice pack", null)
             } else {
-                startQueue(qgeneration, queueItems, rate, requestedTitle, durationMs)
+                startQueue(qgeneration, queueItems, rate, requestedTitle, durationMs, startPaused)
                 result.success(null)
             }
         }
@@ -392,6 +402,7 @@ class TtsEngineAdapter(
         rate: Float,
         requestedTitle: String,
         durationMs: Int,
+        startPaused: Boolean,
     ) {
         stopInternal()
         generation = qgeneration
@@ -406,6 +417,15 @@ class TtsEngineAdapter(
         tts?.setSpeechRate(rate)
         updateMetadata()
         requestAudioFocus()
+        if (startPaused) {
+            // 暂停态入队（暂停中切倍速 / 暂停态重建）：不调 speakCurrent，直接
+            // 以暂停态挂前台通知（文案 Paused、非 ongoing），恢复时再起播。
+            paused = true
+            val startOffset = items.firstOrNull()?.startOffsetMs?.toLong() ?: 0L
+            updatePlaybackState(PlaybackState.STATE_PAUSED, startOffset.toInt())
+            TtsPlaybackService.start(context, title, playing = false)
+            return
+        }
         TtsPlaybackService.start(context, title)
         speakCurrent()
     }
@@ -450,6 +470,7 @@ class TtsEngineAdapter(
         tts?.stop()
         val item = items.getOrNull(position)
         updatePlaybackState(PlaybackState.STATE_PAUSED, item?.startOffsetMs ?: 0)
+        TtsPlaybackService.update(context, title, playing = false)
     }
 
     private fun resumeForUser() {
@@ -464,7 +485,14 @@ class TtsEngineAdapter(
         pausedByFocus = false
         // Android 系统 TTS 无暂停 API：恢复时从当前句句首重播（能力声明写明）。
         currentUtteranceId = null
+        TtsPlaybackService.update(context, title, playing = true)
         speakCurrent()
+    }
+
+    /** Android 13+ 通知授权后补发一次当前队列通知（播放中/暂停态同口径）。 */
+    fun refreshPlaybackNotification() {
+        if (!active) return
+        TtsPlaybackService.update(context, title, playing = !paused)
     }
 
     private fun finishQueue() {

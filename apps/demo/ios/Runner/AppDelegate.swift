@@ -19,6 +19,9 @@ import UniformTypeIdentifiers
   private var ttsUtteranceStartOffsets: [ObjectIdentifier: Int] = [:]
   private var ttsActiveGeneration = 0
   private var ttsEngineRate: Float = 0.5
+  // 用户档位名义倍速（0.75/1/1.25/1.5/2）：Now Playing rate 与 now_playing 日志用它
+  // （ttsEngineRate 是按校准表换算后的引擎参数，不是真实倍速）。
+  private var ttsRateMultiplier: Double = 1.0
   private var ttsTitle = ""
   private var ttsEstimatedDurationMs = 0
   private var ttsCancelledUtterances: Set<ObjectIdentifier> = []
@@ -125,6 +128,9 @@ import UniformTypeIdentifiers
         result(nil)
       case "engine.setRate":
         if let rate = args["rate"] as? Double { self.ttsEngineRate = Float(rate) }
+        if let preset = args["ratePreset"] as? String {
+          self.ttsRateMultiplier = Self.rateMultiplier(forPreset: preset)
+        }
         result(nil)
       default:
         result(FlutterMethodNotImplemented)
@@ -311,6 +317,18 @@ extension AppDelegate: AVSpeechSynthesizerDelegate {
     }
   }
 
+  /// 档位枚举名（`x075`/`x100`/`x125`/`x150`/`x200`）→ 名义倍速。
+  private static func rateMultiplier(forPreset preset: String) -> Double {
+    switch preset {
+    case "x075": return 0.75
+    case "x100": return 1.0
+    case "x125": return 1.25
+    case "x150": return 1.5
+    case "x200": return 2.0
+    default: return 1.0
+    }
+  }
+
   private func ttsHandleQueue(_ args: [String: Any], result: @escaping FlutterResult) {
     let items = args["items"] as? [[String: Any]] ?? []
     let playable = items.filter { ($0["text"] as? String)?.isEmpty == false }
@@ -329,6 +347,10 @@ extension AppDelegate: AVSpeechSynthesizerDelegate {
     }
     ttsActiveGeneration = args["generation"] as? Int ?? 0
     if let rate = args["rate"] as? Double { ttsEngineRate = Float(rate) }
+    if let preset = args["ratePreset"] as? String {
+      ttsRateMultiplier = Self.rateMultiplier(forPreset: preset)
+    }
+    let startPaused = args["startPaused"] as? Bool ?? false
     ttsTitle = args["title"] as? String ?? ""
     ttsEstimatedDurationMs = args["estimatedDurationMs"] as? Int ?? 0
     ttsPausedByInterruption = false
@@ -359,8 +381,16 @@ extension AppDelegate: AVSpeechSynthesizerDelegate {
       synth.speak(utterance)
     }
     ttsNowPlayingBaseMs = playable.first?["startOffsetMs"] as? Int ?? 0
-    startNowPlayingClock()
-    refreshNowPlaying(rate: 1.0)
+    if startPaused {
+      // 暂停态入队（暂停中切倍速 / 暂停态重建）：在同一个 engine.queue 调用内
+      // 直接停在暂停态，不由原生先起音再等 Dart 发 engine.pause。
+      synth.pauseSpeaking(at: .immediate)
+      ttsNowPlayingStartedAt = nil
+      refreshNowPlaying(rate: 0.0)
+    } else {
+      startNowPlayingClock()
+      refreshNowPlaying(rate: ttsRateMultiplier)
+    }
     result(nil)
   }
 
@@ -382,7 +412,7 @@ extension AppDelegate: AVSpeechSynthesizerDelegate {
     if ttsNowPlayingStartedAt == nil {
       ttsNowPlayingStartedAt = Date()
     }
-    refreshNowPlaying(rate: 1.0)
+    refreshNowPlaying(rate: ttsRateMultiplier)
     result(nil)
   }
 
@@ -447,7 +477,7 @@ extension AppDelegate: AVSpeechSynthesizerDelegate {
     ttsNowPlayingTimer?.invalidate()
     ttsNowPlayingTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
       guard let self = self else { return }
-      self.refreshNowPlaying(rate: self.ttsNowPlayingStartedAt == nil ? 0.0 : 1.0)
+      self.refreshNowPlaying(rate: self.ttsNowPlayingStartedAt == nil ? 0.0 : self.ttsRateMultiplier)
     }
   }
 
@@ -494,11 +524,14 @@ extension AppDelegate: AVSpeechSynthesizerDelegate {
           let rawType = info[AVAudioSessionInterruptionTypeKey] as? UInt,
           let type = AVAudioSession.InterruptionType(rawValue: rawType) else { return }
     if type == .began {
-      ttsPausedByInterruption = true
-      if let synth = speechSynthesizer, synth.isSpeaking {
-        synth.pauseSpeaking(at: .immediate)
+      // 只有确由在播触发才记「打断暂停」并暂停：用户已手动暂停时不得置位，
+      // 否则打断结束带 shouldResume 时原生会自行续播，而界面仍是暂停。
+      let didPausePlaying = speechSynthesizer?.isSpeaking ?? false
+      if didPausePlaying {
+        ttsPausedByInterruption = true
+        speechSynthesizer?.pauseSpeaking(at: .immediate)
+        pauseNowPlayingClock()
       }
-      pauseNowPlayingClock()
       sendTtsEvent(["type": "interruptionBegan", "generation": ttsActiveGeneration])
     } else if type == .ended {
       let rawOptions = info[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
@@ -508,7 +541,7 @@ extension AppDelegate: AVSpeechSynthesizerDelegate {
         try? AVAudioSession.sharedInstance().setActive(true)
         synth.continueSpeaking()
         ttsNowPlayingStartedAt = Date()
-        refreshNowPlaying(rate: 1.0)
+        refreshNowPlaying(rate: ttsRateMultiplier)
       }
       ttsPausedByInterruption = false
       sendTtsEvent([
@@ -583,7 +616,7 @@ extension AppDelegate: AVSpeechSynthesizerDelegate {
     if let startOffset = ttsUtteranceStartOffsets[id] {
       ttsNowPlayingBaseMs = startOffset
       ttsNowPlayingStartedAt = Date()
-      refreshNowPlaying(rate: 1.0)
+      refreshNowPlaying(rate: ttsRateMultiplier)
     }
   }
 

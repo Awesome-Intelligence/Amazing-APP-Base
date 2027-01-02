@@ -97,10 +97,15 @@ idle → loading → playing ⇄ paused → stopped | finished | error
 - `jumpTo` / `next` / `previous`：播放中/暂停中 → `restarting` → stop 旧队列 → 从目标句重入队 → `playing`；
   未在播时等价于 `play(startIndex: target)`；`next` 在末句不动，`previous` 在首句从头重播该句；
 - `setRate`：**stop 后从当前句重入队，当前句从句首重播**（句中无缝变速不做）；暂停中切倍速保持
-  `paused` 且恢复时也从当前句句首开始；同档位 no-op；未播放时只更新档位；
+  `paused` 且恢复时也从当前句句首开始（重入队请求带 `startPaused: true`，原生在 `engine.queue`
+  调用内直接停在暂停态、不先起音）；同档位 no-op；未播放时只更新档位；
 - `stop`：为正在播的那句补发 `sentenceFinish(cancelled)`，状态进 `stopped`；之后迟到的平台回调忽略；
 - 打断：`interruptionBegan` 时 `playing → paused`；`interruptionEnded(shouldResume=true)` 且非用户主动
-  暂停 → `playing`；用户主动暂停后打断结束不自动恢复；
+  暂停 → `playing`；用户主动暂停后打断结束不自动恢复；原生 iOS 只在「确由在播触发」的打断 began
+  才置 `ttsPausedByInterruption`（手动暂停后被打断不会自行续播）；
+- 路由离开（`routeUnavailable`，耳机拔出）：映射为独立的 `TtsEngineRouteUnavailableEvent`，
+  `playing → paused` 但**不记打断暂停**，之后 `interruptionEnded(shouldResume=true)` 也不会自动恢复
+  （与原生 route 分支不置位对齐）；
 - 远程命令 `handleRemoteCommand`：`play` / `pause` / `toggle` / `next` / `previous` /
   `seek(positionMs→最近句)`（按 `sentenceStartOffsetsMs` 定位）；
 - 错误：`TtsEngineException` / 引擎 error 事件 → `error` 相位 + `TtsErrorEvent`；用户文案只经
@@ -156,7 +161,7 @@ Dart → 原生：
 | 方法 | 参数 | 返回 |
 |---|---|---|
 | `engine.listVoices` | — | `List<{id,name,languageTag,quality,isOffline}>` |
-| `engine.queue` | `{generation:int, items:[{index,text,postDelayMs,startOffsetMs}], rate:double(已校准引擎值), ratePreset:String, title?, language?, voiceId?, estimatedDurationMs}` | `nil` |
+| `engine.queue` | `{generation:int, items:[{index,text,postDelayMs,startOffsetMs}], rate:double(已校准引擎值), ratePreset:String, title?, language?, voiceId?, estimatedDurationMs, startPaused:bool}` | `nil`（`startPaused=true`：本次调用内直接把队列停在暂停态，不先起音） |
 | `engine.pause` / `engine.resume` / `engine.stop` | — | `nil` |
 | `engine.setRate` | `{rate:double, ratePreset:String}` | `nil`（只更新后续入队；控制器负责 stop+重入队） |
 
@@ -169,7 +174,7 @@ Dart → 原生：
 | `queueDone` | `generation` | 队列自然播完 |
 | `error` | `generation,code,message` | `code` 用上面的语义化错误码；`message` 只进日志 |
 | `interruptionBegan` / `interruptionEnded` | `generation[,shouldResume]` | 打断 |
-| `routeUnavailable` | `generation` | 耳机拔出（暂停、不自动恢复） |
+| `routeUnavailable` | `generation` | 耳机拔出（暂停、不自动恢复；契约单列为路由暂停事件，不记打断暂停） |
 | `remote` | `command(play|pause|toggle|next|previous|seek), positionMs?` | 锁屏/控制中心/线控命令 |
 
 **spike 两个坑（Dart `TtsRawCallbackGate` + 原生两侧双保险，单测模拟）**：
@@ -189,13 +194,18 @@ Dart → 原生：
 - `UIBackgroundModes = [audio]`：声明在**底座 demo 的 `apps/demo/ios/Runner/Info.plist`**（底座活文档位置）。
   **下游 app（DayGet 批 3）需在自己的 `ios/Runner/Info.plist` 同步加同一项**；
 - `MPNowPlayingInfoCenter`：标题（`title`）、时长预估（`estimatedDurationMs`）、elapsed 估算
-  （按当前句 `startOffsetMs` + 计时器 0.5s 刷新）、`playbackRate`；
+  （按当前句 `startOffsetMs` + 计时器 0.5s 刷新）、`playbackRate`（按 `ratePreset` 折算的
+  名义倍速，如 1.5×→1.5、暂停 0.0；`now_playing` 日志同口径，不再写死 1.00）；
 - `MPRemoteCommandCenter`：play / pause / togglePlayPause / nextTrack / previousTrack /
   changePlaybackPosition（秒→毫秒）→ `remote` 事件交 Dart 控制器处理；
-- `AVAudioSession.interruptionNotification`：began → 暂停 + `interruptionBegan`；ended 且
-  `shouldResume` → 恢复 sound + `interruptionEnded(shouldResume:true)`；
+- `AVAudioSession.interruptionNotification`：began 且**确由在播触发**（`synth.isSpeaking`）→
+  置 `ttsPausedByInterruption` + 暂停 + `interruptionBegan`（手动暂停态被打断不置位，打断结束
+  不会自行续播）；ended 且 `shouldResume` 且确为打断暂停 → 恢复 sound +
+  `interruptionEnded(shouldResume:true)`；
 - `AVAudioSession.routeChangeNotification`：`oldDeviceUnavailable`（耳机拔出）→ 暂停 +
-  `routeUnavailable`；
+  `routeUnavailable`（不置 `ttsPausedByInterruption`，不自动恢复）；
+- `engine.queue` 带 `startPaused=true`：同一调用内 `synth.speak` 后立即 `pauseSpeaking(.immediate)`，
+  不先起音（暂停态切倍速/重建队列）；
 - 词级回调：`willSpeakRangeOfSpeechString` → `word` 事件。
 
 ### Android 原生实现（demo Runner `TtsEngineAdapter.kt` + `TtsPlaybackService.kt`）
@@ -209,17 +219,22 @@ Dart → 原生：
   `interruptionBegan`，`GAIN` → 恢复 + `interruptionEnded(shouldResume:true)`，`LOSS` → 暂停不自动恢复；
 - `MediaSession`（PlaybackState + Metadata + Callback）→ `remote` 事件；
 - 前台服务 `TtsPlaybackService`（`foregroundServiceType="mediaPlayback"`，MediaStyle 通知挂
-  MediaSession token），只在队列播放期间存活；
+  MediaSession token），只在队列播放期间存活；暂停/恢复时原地刷新通知（文案 Playing/Paused、
+  `ongoing` 随播放态）与 `PlaybackState`（PAUSED/PLAYING），`engine.queue(startPaused=true)`
+  直接以暂停态启动前台通知（不起播）；
+- 旧整答朗读 `speak` 的 `onDone` 按 `legacyUtteranceId` 校验，连续两次 `speak` 时旧句迟到的
+  `onDone` 不会提前完成新请求；
 - 引擎/语音包缺失降级：`TextToSpeech` 初始化失败 → `tts_init_failed`；语言不可用先退回系统默认语言，
   仍不可用 → `engine_unavailable`；
 - `<queries>` 声明 `android.intent.action.TTS_SERVICE`（Android 11+ 包可见性）。
 
-**Android 需同步的 manifest 项（底座 demo 已声明，下游 DayGet 批 3 同步）**：
+**Android 需同步的 manifest 项（底座 demo 已声明，下游 DayGet 批 3 同步、批 4 补 POST_NOTIFICATIONS）**：
 
 ```xml
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
 <uses-permission android:name="android.permission.WAKE_LOCK"/>
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 <application>
   <service android:name=".TtsPlaybackService"
            android:exported="false"
@@ -230,7 +245,14 @@ Dart → 原生：
 </queries>
 ```
 
-（`POST_NOTIFICATIONS` 若 app 已有通知权限则复用。）
+**Android 13+（targetSdk ≥ 33）通知权限**：`POST_NOTIFICATIONS` 是运行时权限——只声明不请求时
+通知栏 MediaStyle 通知与锁屏/控制中心媒体卡片不会显示（前台服务照常运行、播放不受影响）。
+下游 app 若没有其他通知插件，需在**首次开播时**（API 33+、尚未授权、且此前没问过）用
+`Activity.requestPermissions([POST_NOTIFICATIONS])` 请求；用户拒绝时保持可播放、不崩、不再反复弹
+（持久化「已问过」标记，已授权则每次只查 `checkSelfPermission`），授权成功后对进行中的队列补发
+一次通知。DayGet 批 4 的参考实现：`MainActivity.kt` 的 `dayget/notifications`
+通道（`ensureNotificationPermission`，返回 `granted`/`denied`/`pending`）+ Dart
+`PlaybackNotificationPermission.ensureOnFirstPlay()`（首次开播触发、拒绝弹一次降级提示）。
 
 ## 最小接线（播客）
 

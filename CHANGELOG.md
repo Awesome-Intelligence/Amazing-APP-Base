@@ -9,6 +9,11 @@
 - **`KitSlider`（kit_ui 滑块封装，2027-01-02，DayGet 播客批 3 回流）**：封装 Material `Slider`（值/范围/分档/起止回调/禁用态/读屏标签与值格式化），外观走底座 `SliderTheme`（iOS 26 圆钮/10pt 圆角轨），作为下游 app 的合规滑块出口（LAYER-GUARD R5）；`kit/lib/src/ui/components/kit_slider.dart` + `kit_ui.dart` 导出 + `kit/test/ui/kit_slider_test.dart` 3 例。
 
 ### 变更
+- **TTS 契约/原生打磨（2027-01-02，DayGet 播客批 4 验收打回修复回流）**：
+  - 契约：新增 `TtsEngineRouteUnavailableEvent`（`routeUnavailable` 不再复用 `TtsEngineInterruptionEvent`），控制器路由暂停只进 `paused`、不记「打断暂停」，后续 `interruptionEnded(shouldResume)` 不自动恢复（与原生 iOS 拔耳机语义对齐）；`TtsQueueRequest.startPaused` + `engine.queue` 透传 `startPaused`，暂停态切倍速/重建队列由原生在入队调用内直接停在暂停态（消除「先入队起音再 pause」）；`tts_queue_controller.dart` 重入队带 `startPaused: after == paused`（仍保留原 `engine.pause()` 调用兼容 Fake/旧引擎）。
+  - 原生活文档（demo iOS `AppDelegate.swift` / Android `TtsEngineAdapter.kt` + `TtsPlaybackService.kt`）：iOS 打断 began 只在 `synth.isSpeaking` 时置 `ttsPausedByInterruption`（手动暂停后被打断不再自行续播）；Now Playing `playbackRate` 与日志按 `ratePreset` 折算真实名义倍速（不再写死 1.00）；`startPaused` 支持；Android 旧整答朗读 `onDone` 校验 `legacyUtteranceId`；前台通知在暂停/恢复时原地刷新文案（Playing/Paused）与 `ongoing`，并支持授权后补发通知；`engine.queue(startPaused=true)` 以暂停态起前台通知不发声。
+  - 文档：`docs/TTS.md` 补 `POST_NOTIFICATIONS`（Android 13+ 运行时权限）与首次开播请求参考说明、路由暂停/startPaused/通知刷新口径。
+  - 测试：kit 新增 3 例（路由暂停事件映射 + 通道 startPaused 透传；控制器暂停态 setRate `startPaused` 断言 + 路由暂停不参与打断恢复 2 例）。
 - **TTS 通道引擎重建守卫（2027-01-02，DayGet 播客批 3 回流）**：`method_channel_tts_queue_engine.dart` 记录同通道名当前活跃引擎；旧引擎晚到 dispose 时不再清掉新引擎的原生事件处理器、也不再向原生发 `engine.stop`（避免切节目/重建页面把新队列串停）；当前活跃引擎 dispose 行为不变；`method_channel_tts_queue_engine_test.dart` 新增 1 例。
 - **DayGet 播客 MVP 批 1：底座播客级 TTS 契约 + 系统 TTS 引擎适配 + 播客脚本/prompt/文本规范化（2027-01-02）**：
   - **TTS 契约扩展（kit 纯 Dart，`kit.dart` 导出；旧 `TtsService`/`TtsPlayer` 行为不变）**：

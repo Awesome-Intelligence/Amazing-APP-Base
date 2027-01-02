@@ -52,12 +52,21 @@ final class TtsEngineErrorEvent extends TtsEngineEvent {
   final TtsError error;
 }
 
-/// 打断事件：began=true 表示被系统/耳机拔出打断（暂停）；began=false 表示
-/// 打断结束，[shouldResume] 为 true 时系统允许恢复播放。
+/// 打断事件：began=true 表示被系统打断（来电/闹钟/Siri/音频焦点抢占，暂停）；
+/// began=false 表示打断结束，[shouldResume] 为 true 时系统允许恢复播放。
 final class TtsEngineInterruptionEvent extends TtsEngineEvent {
   const TtsEngineInterruptionEvent({required this.began, this.shouldResume = false});
   final bool began;
   final bool shouldResume;
+}
+
+/// 音频路由离开（耳机拔出）导致的暂停。与 [TtsEngineInterruptionEvent]
+/// 分开：路由暂停不记「打断暂停」，之后即使收到
+/// `interruptionEnded(shouldResume: true)` 也不会自动恢复——与 iOS 原生
+/// 「拔耳机暂停、不自动续播」的口径一致（原生 route 分支不置
+/// `ttsPausedByInterruption`）。
+final class TtsEngineRouteUnavailableEvent extends TtsEngineEvent {
+  const TtsEngineRouteUnavailableEvent();
 }
 
 final class TtsEngineRemoteCommandEvent extends TtsEngineEvent {
@@ -285,10 +294,13 @@ class TtsRawCallbackGate {
         ];
 
       case TtsRawEventKind.interruptionBegan:
-      case TtsRawEventKind.routeUnavailable:
         return const <TtsEngineEvent>[
           TtsEngineInterruptionEvent(began: true),
         ];
+
+      case TtsRawEventKind.routeUnavailable:
+        // 路由离开（拔耳机）单列：不参与「打断暂停 → 打断结束自动恢复」。
+        return const <TtsEngineEvent>[TtsEngineRouteUnavailableEvent()];
 
       case TtsRawEventKind.interruptionEnded:
         return <TtsEngineEvent>[
@@ -370,6 +382,7 @@ class TtsQueueRequest {
     this.title,
     this.engineRate = 0.5,
     this.estimatedDurationMs = 0,
+    this.startPaused = false,
   });
 
   final int generation;
@@ -380,6 +393,11 @@ class TtsQueueRequest {
   final String? title;
   final double engineRate;
   final int estimatedDurationMs;
+
+  /// 以暂停态入队（暂停中切倍速 / 暂停态重建队列）：原生在同一个
+  /// `engine.queue` 调用内直接把队列停在暂停态，不再先起播再等
+  /// `engine.pause`（避免暂停态切倍速时极短起音）。
+  final bool startPaused;
 }
 
 /// 平台 TTS 队列引擎接口（系统 TTS 先行；云端 TTS 二期实现同一接口）。

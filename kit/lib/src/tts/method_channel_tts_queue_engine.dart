@@ -16,7 +16,8 @@ import 'tts_types.dart';
 /// - `engine.listVoices` → `List<Map>`（`{id,name,languageTag,quality,isOffline}`）
 /// - `engine.queue` `{generation, items:[{index,text,postDelayMs,startOffsetMs}],
 ///   rate: double(已校准引擎值), ratePreset: String, title, language, voiceId,
-///   estimatedDurationMs}`：队列播完/被 stop 前原生按顺序回传事件
+///   estimatedDurationMs, startPaused: bool}`：队列播完/被 stop 前原生按顺序回传事件
+///   （`startPaused=true` 时原生在本次调用内直接把队列停在暂停态，不先起音）
 /// - `engine.pause` / `engine.resume` / `engine.stop` / `engine.setRate {rate,
 ///   ratePreset}`（`setRate` 只更新后续入队参数；控制器负责 stop + 重入队）
 ///
@@ -184,6 +185,7 @@ class MethodChannelTtsQueueEngine implements TtsQueueEngine {
         if (request.voice != null && request.voice!.id.isNotEmpty)
           'voiceId': request.voice!.id,
         'estimatedDurationMs': request.estimatedDurationMs,
+        'startPaused': request.startPaused,
       });
     } catch (error) {
       throw _unavailable(error);

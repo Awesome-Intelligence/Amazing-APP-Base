@@ -72,6 +72,7 @@ void main() {
       expect(req.languageTag, 'zh-CN');
       expect(req.estimatedDurationMs, doc.estimatedDurationMs);
       expect(req.engineRate, 1.0);
+      expect(req.startPaused, isFalse);
       expect(req.generation, 1);
     });
 
@@ -333,6 +334,7 @@ void main() {
       expect(engine.stopCalls, 1);
       final req = engine.queues.last;
       expect(req.rate, TtsRate.x150);
+      expect(req.startPaused, isFalse);
       expect(req.engineRate, 1.5); // fake 引擎 engine=fake → other 平台按名义值
       expect(req.utterances.map((u) => u.index).toList(), [1, 2, 3]);
       final cancelled = events
@@ -354,6 +356,8 @@ void main() {
       expect(engine.stopCalls, 1);
       expect(engine.pauseCalls, 2); // 用户 pause 1 次 + 重入队后再暂停 1 次
       expect(engine.queues.last.rate, TtsRate.x075);
+      // 暂停态重入队带 startPaused：原生在 engine.queue 内直接停在暂停态，先不出声。
+      expect(engine.queues.last.startPaused, isTrue);
       expect(engine.queues.last.utterances.first.index, 0);
       await controller.resume();
       await pump();
@@ -406,6 +410,39 @@ void main() {
       engine.emitInterruption(began: true);
       await pump();
       engine.emitInterruption(began: false, shouldResume: true);
+      await pump();
+      expect(controller.phase, TtsPlaybackPhase.paused);
+    });
+
+    test('路由离开（拔耳机）暂停但不记打断暂停：后续打断结束不自动恢复', () async {
+      await startPlaying();
+      engine.emit(const TtsEngineRouteUnavailableEvent());
+      await pump();
+      expect(controller.phase, TtsPlaybackPhase.paused);
+      expect(
+        phases(),
+        [TtsPlaybackPhase.loading, TtsPlaybackPhase.playing, TtsPlaybackPhase.paused],
+      );
+      // 拔耳机后再遇一次「结束带 shouldResume」的打断：保持暂停（与原生一致）。
+      engine.emitInterruption(began: false, shouldResume: true);
+      await pump();
+      expect(controller.phase, TtsPlaybackPhase.paused);
+      // 真正的系统打断（在播时发生）仍会 began→paused、ended+shouldResume→playing。
+      await controller.resume();
+      await pump();
+      engine.emitInterruption(began: true);
+      await pump();
+      expect(controller.phase, TtsPlaybackPhase.paused);
+      engine.emitInterruption(began: false, shouldResume: true);
+      await pump();
+      expect(controller.phase, TtsPlaybackPhase.playing);
+    });
+
+    test('暂停态下路由离开事件不改状态（仅 playing 生效）', () async {
+      await startPlaying();
+      await controller.pause();
+      await pump();
+      engine.emit(const TtsEngineRouteUnavailableEvent());
       await pump();
       expect(controller.phase, TtsPlaybackPhase.paused);
     });
