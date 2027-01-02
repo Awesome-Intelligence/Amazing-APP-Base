@@ -87,4 +87,38 @@ void main() {
       expect(find.byTooltip('返回'), findsNothing);
     });
   }
+
+  testWidgets('一级页上压着对话框路由时仍显示侧边栏入口（不误判成二级页返回钮）', (
+    tester,
+  ) async {
+    final navKey = await pumpLevelShell(
+      tester,
+      mode: KitNarrowSidebarMode.push,
+    );
+    expect(find.byTooltip('侧边栏'), findsOneWidget);
+    final context = tester.element(find.text('一级'));
+    navKey.currentState!.push(
+      DialogRoute<void>(
+        context: context,
+        builder: (_) => const AlertDialog(content: Text('截断确认弹窗')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('截断确认弹窗'), findsOneWidget);
+    expect(find.byTooltip('侧边栏'), findsOneWidget, reason: '一级页弹窗不把侧栏入口变成返回钮');
+    expect(find.byTooltip('返回'), findsNothing);
+
+    // 二级页上再压弹窗：仍按二级页显示返回。
+    navKey.currentState!.pop();
+    await tester.pumpAndSettle();
+    navKey.currentState!.push(
+      MaterialPageRoute<void>(
+        builder: (_) => const Scaffold(
+          body: Header(title: '二级', leading1: KitSidebarButton()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('返回'), findsOneWidget);
+  });
 }

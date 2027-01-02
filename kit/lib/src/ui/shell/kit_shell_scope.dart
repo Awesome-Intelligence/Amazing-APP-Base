@@ -109,7 +109,13 @@ class KitSidebarButton extends StatelessWidget {
     final strings = KitStringsScope.of(context);
     final tokens = KitTheme.of(context);
     final ios26 = tokens.themeStyle == ThemeStyle.ios26;
-    final canPop = Navigator.maybeOf(context)?.canPop() ?? false;
+    // 二级页判断只看**页面路由自身**（ModalRoute.isFirst）：不能用
+    // `Navigator.canPop()` —— 它把压在页面上的对话框/菜单等 PopupRoute 也算
+    // 进去，会让一级页在弹窗打开时被误判成二级页、侧栏入口突然变返回钮。
+    final route = ModalRoute.of(context);
+    final canPop = route == null
+        ? (Navigator.maybeOf(context)?.canPop() ?? false)
+        : !route.isFirst;
 
     Widget barButton({
       required IconData iconData,
