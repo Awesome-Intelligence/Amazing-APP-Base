@@ -7,7 +7,7 @@
 
 ### 变更
 - **通用控件补充：`KitIconButton` / `KitBottomSheet` / `KitSwipeDelete` / `KitRemovableChip` + 标注组件槽位 + 供应商面板自定义模型（2027-01-02）**：
-  - 新增 `KitIconButton`（`kit/lib/src/ui/components/kit_icon_button.dart`）：无底色图标钮，44pt 热区、`tooltip` 必填 + `Semantics(button, enabled, label)`、`themedIcon`、禁用态压暗、只用主题 token。
+  - 新增 `KitIconButton`（`kit/lib/src/ui/components/kit_icon_button.dart`）：无底色图标钮，44pt 热区、`tooltip` 必填 + `Semantics(button, enabled, label)`、`themedIcon`、禁用态压暗、只用主题 token；放进 iOS 26 `KitHeader` 槽位时与 raw `IconButton` 同口径套玻璃圆钮。
   - 新增 `KitBottomSheet`（`kit_bottom_sheet.dart`）：`KitBottomSheet.show<T>` 半屏浮层统一封装——顶部圆角 24 + 拖拽把手、实底、最大宽 560、最大高按可用高度（屏高 − 键盘 − 顶安全区）与 0.62 取小、内容内部滚动、键盘贴沿、底部安全区、`scrim` 12% 遮罩、`onHeightChanged` 上报「浮层高 + 键盘高」。
   - 新增 `KitSwipeDelete` / `KitSwipeDeleteBackground`（`swipe_delete.dart`）：`Dismissible(endToStart)` + `error/onError` 红底白字删除背景统一封装；`KitSwipeDelete.confirmDismiss` 可选滑出前二次确认（返回 false 弹回不删）。
   - 新增 `KitRemovableChip`（`removable_chip.dart`）：前置图标 + 单行标签 + 44pt 删除钮（`onDeleted: null` 禁用态、`deleteTooltip` 必填），替代 Material `InputChip`。

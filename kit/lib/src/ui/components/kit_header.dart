@@ -11,6 +11,7 @@ import 'kit_header_frost.dart';
 import 'kit_header_layout.dart';
 import '../../theme/motion.dart';
 import 'buttons.dart';
+import 'kit_icon_button.dart';
 import 'liquid_glass.dart';
 
 /// 统一页头组件 —— 大标题 / 小标题 / 返回 / 操作区四类形态统一走这里。
@@ -460,6 +461,25 @@ class KitHeader extends StatelessWidget {
 
   Widget _wrapIos26BarItem(BuildContext context, Widget w, Color fg) {
     if (w is IconButton) return _ios26IconGroup(context, [w], fg);
+    // 底座无底色图标钮（KitIconButton）放进 iOS 26 页头时，与 raw IconButton
+    // 同一玻璃圆钮口径（保留调用方 Key / tooltip / 44pt 热区 / 禁用压暗）。
+    if (w is KitIconButton) {
+      final tokens = KitTheme.of(context);
+      final enabled = w.onPressed != null;
+      return _ios26GlassIconCircle(
+        context,
+        key: w.key,
+        iconData: themedIcon(context, w.icon),
+        fallbackIcon: Icon(w.icon),
+        size: w.iconSize > 20 ? 20 : w.iconSize,
+        onTap: w.onPressed,
+        tooltip: w.tooltip,
+        fg: fg,
+        iconColor: enabled
+            ? (w.color ?? fg)
+            : tokens.colorScheme.onSurfaceVariant,
+      );
+    }
     if (w is TextActionButton) {
       final tokens = KitTheme.of(context);
       final enabled = w.enabled && w.onPressed != null;

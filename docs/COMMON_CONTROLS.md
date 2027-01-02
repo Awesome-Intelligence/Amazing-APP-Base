@@ -20,6 +20,9 @@
 
 始终输出 `Tooltip` + `Semantics(button, enabled, label)`。
 
+iOS 26 页头（`KitHeader` / `Header` 的 leading / action 槽位）里的 `KitIconButton`
+与 raw `IconButton` 同口径自动套 44pt 玻璃圆钮（保留调用方 Key / tooltip / 禁用压暗）。
+
 ## `KitBottomSheet`（`kit/lib/src/ui/components/kit_bottom_sheet.dart`）
 
 底部半屏浮层统一封装（`KitBottomSheet.show<T>(context, builder: ...)`），替代下游

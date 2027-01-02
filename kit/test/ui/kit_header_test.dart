@@ -548,6 +548,42 @@ void main() {
       }
     });
   });
+  testWidgets('iOS 26 页头：KitIconButton 与 raw IconButton 同口径玻璃圆钮（保留 Key / tooltip / 44pt / 点击）', (
+    tester,
+  ) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      wrap(
+        KitHeaderScaffold(
+          header: KitHeader(
+            title: 'DayGet',
+            leading1: KitIconButton(
+              key: const ValueKey('hdr-kit-back'),
+              icon: Icons.arrow_back,
+              tooltip: '返回',
+              onPressed: () => taps++,
+            ),
+          ),
+          bodyBuilder: (_) => const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final header = find.byType(KitHeader);
+    expect(
+      find.descendant(of: header, matching: find.byType(LiquidGlass)),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('hdr-kit-back')), findsOneWidget);
+    expect(find.byTooltip('返回'), findsOneWidget);
+    final rect = tester.getRect(find.byTooltip('返回'));
+    expect(rect.width, greaterThanOrEqualTo(44));
+    expect(rect.height, greaterThanOrEqualTo(44));
+    await tester.tap(find.byKey(const ValueKey('hdr-kit-back')));
+    await tester.pump();
+    expect(taps, 1);
+  });
+
 }
 
 Widget _emptyBody(BuildContext context) => const SizedBox.expand();
