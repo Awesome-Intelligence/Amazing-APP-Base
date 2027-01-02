@@ -172,4 +172,47 @@ void main() {
       await tester.pumpAndSettle();
     }
   });
+
+  testWidgets('iOS 26 玻璃图标钮保留调用方 IconButton 的 Key（单颗与相邻多颗分组都给回）', (
+    tester,
+  ) async {
+    var leadingTaps = 0;
+    var actionTaps = 0;
+    await pumpHeader(
+      tester,
+      title: '对话',
+      style: ThemeStyle.ios26,
+      leading: IconButton(
+        key: const ValueKey('hdr-leading'),
+        onPressed: () => leadingTaps++,
+        tooltip: '返回',
+        icon: const Icon(Icons.arrow_back),
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            key: const ValueKey('hdr-action'),
+            onPressed: () => actionTaps++,
+            tooltip: '新建',
+            icon: const Icon(Icons.add_comment_outlined),
+          ),
+          IconButton(
+            key: const ValueKey('hdr-menu-btn'),
+            onPressed: () {},
+            tooltip: '更多',
+            icon: const Icon(Icons.more_vert),
+          ),
+        ],
+      ),
+    );
+    expect(find.byKey(const ValueKey('hdr-leading')), findsOneWidget);
+    expect(find.byKey(const ValueKey('hdr-action')), findsOneWidget);
+    expect(find.byKey(const ValueKey('hdr-menu-btn')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('hdr-leading')));
+    await tester.tap(find.byKey(const ValueKey('hdr-action')));
+    await tester.pump();
+    expect(leadingTaps, 1);
+    expect(actionTaps, 1);
+  });
 }

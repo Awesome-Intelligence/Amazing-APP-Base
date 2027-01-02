@@ -400,6 +400,7 @@ class Header extends StatelessWidget {
       final color = enabled ? fg : tokens.colorScheme.onSurfaceVariant;
       return _ios26GlassIconCircle(
         context,
+        key: b.key,
         iconData: _iconDataOf(context, b.icon),
         fallbackIcon: b.icon,
         size: 20,
@@ -422,6 +423,7 @@ class Header extends StatelessWidget {
             if (i > 0) const SizedBox(width: 0),
             _rawGlassTap(
               context,
+              key: buttons[i].key,
               onTap: buttons[i].onPressed,
               tooltip: buttons[i].tooltip,
               // HIG 触控热区 ≥44×44pt（之前 38×36 明显偏小）。
@@ -442,8 +444,11 @@ class Header extends StatelessWidget {
     );
   }
 
+  /// iOS 26 玻璃圆钮：保留调用方 `IconButton` 的 Key（`KeyedSubtree` 包在外层，
+  /// 测试 / 自动化可按原 key 定位到实际可点的玻璃钮；此前 key 在此丢失）。
   Widget _ios26GlassIconCircle(
     BuildContext context, {
+    Key? key,
     required IconData? iconData,
     Widget? fallbackIcon,
     double size = 19,
@@ -484,11 +489,15 @@ class Header extends StatelessWidget {
     if (tooltip != null && tooltip.isNotEmpty) {
       circle = Tooltip(message: tooltip, child: circle);
     }
+    if (key != null) {
+      circle = KeyedSubtree(key: key, child: circle);
+    }
     return circle;
   }
 
   Widget _rawGlassTap(
     BuildContext context, {
+    Key? key,
     required VoidCallback? onTap,
     required double width,
     required double height,
@@ -514,12 +523,13 @@ class Header extends StatelessWidget {
     if (tooltip != null && tooltip.isNotEmpty) {
       inner = Tooltip(message: tooltip, child: inner);
     }
-    return Semantics(
+    final result = Semantics(
       button: true,
       enabled: onTap != null,
       label: tooltip,
       child: inner,
     );
+    return key == null ? result : KeyedSubtree(key: key, child: result);
   }
 
   IconData? _iconDataOf(BuildContext context, Widget w) {
