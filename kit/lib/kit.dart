@@ -87,6 +87,10 @@ export 'src/format/kit_relative_time.dart';
 export 'src/format/kit_plural.dart';
 export 'src/format/safe_number.dart';
 export 'src/format/markdown_plain_text.dart';
+
+// 系统朗读（TTS）：文本去壳/分段/语言选择 + 平台契约 + 单条播放状态机（纯 Dart）。
+export 'src/tts/tts_text.dart';
+export 'src/tts/tts_service.dart';
 export 'src/format/localized_sort.dart';
 export 'src/format/kit_log.dart';
 export 'src/format/kit_log_buffer.dart';

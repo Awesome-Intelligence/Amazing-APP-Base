@@ -86,6 +86,10 @@
 ///   `BatchQuestionBar`
 /// - agent：`ChatMessage` / `ChatMessageList` / `ChatStepsFold` / `ChatStepRow` /
 ///   `ToolApprovalCard`
+/// - 消息操作：`KitMessageActionBar` / `KitMessageAction`（已完成回答的操作行：
+///   图标+无障碍标签、44pt 热区、按状态显隐/禁用/激活、只用主题 token）；
+///   `KitMessageEditField`（用户提问原位编辑态：预填原文、取消、保存并重答，
+///   空内容禁用保存）；系统朗读平台通道 `MethodChannelTtsService`（`kit/tts`）
 /// - 会员：`MembershipPaywall` / `QuotaPaywall` / `QuotaReason` / `UpgradeSheet`
 ///
 /// 模板（所有页面按它实现）：
@@ -209,7 +213,12 @@ export 'src/ui/components/vibrancy_backdrop.dart';
 export 'src/ui/agent/chat_message.dart';
 export 'src/ui/agent/chat_message_list.dart';
 export 'src/ui/agent/chat_message_mapper.dart';
+export 'src/ui/agent/message_action_bar.dart';
+export 'src/ui/agent/message_edit_field.dart';
 export 'src/ui/agent/tool_approval_card.dart';
+
+// 系统朗读平台通道实现（通道名 `kit/tts`，原生侧按平台接线）。
+export 'src/tts/method_channel_tts_service.dart';
 
 // 富文本 / 标注组件（配套 package:kit 的 RichDocument / TextAnnotation / BatchQuestionContract）
 export 'src/ui/rich/number_badge.dart';

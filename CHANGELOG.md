@@ -6,6 +6,15 @@
 ## [未发布]
 
 ### 变更
+- **通用消息操作行 `KitMessageActionBar` + 提问原位编辑态 `KitMessageEditField`（2027-01-02）**：
+  - 新增 `kit/lib/src/ui/agent/message_action_bar.dart`（`kit_ui.dart` 导出）：一排小图标动作（`KitMessageAction`：id / 本地化 label / icon / onPressed / enabled / visible / active / key），用于已完成回答的复制 / 重新生成 / 朗读或用户提问的编辑入口。每个按钮 44×44pt 触控热区（HIG Buttons / Accessibility）、图标 18pt 经 `themedIcon` 取主题变体、颜色只用 `KitTheme` token（常态 `onSurfaceVariant` / 激活 `primary` + 浅底圆点 / 禁用 `themedDisabledContentColor`），带 `Semantics(button, label, enabled, selected)` 与 `Tooltip`；`visible: false` 不占位、全部隐藏时收成空；按压反馈走 `ios26PressHighlightColor`。文案由调用方传入（不写死业务词），既有调用方零改动。
+  - 新增 `kit/lib/src/ui/agent/message_edit_field.dart`（`kit_ui.dart` 导出）：预填原文的多行编辑框（复用 `SimpleTextField`）+ 取消 / 保存并重答（`SmallSecondaryButton`），空内容（去首尾空白）禁用保存、`busy` 时不可编辑 / 不可提交、`onSave` 回传去空白文本；文案由调用方传入。
+  - 新增 `kit/test/ui/message_action_bar_test.dart`（5 例）。
+- **系统朗读（TTS）契约 `TtsService` / `TtsPlayer` + `kit/tts` 平台通道（2027-01-02）**：
+  - `kit/lib/src/tts/tts_text.dart`（`kit.dart` 导出）：`TtsText.prepare` 把 Markdown 回答去壳成可朗读文本（标题 / 列表 / 加粗 / 斜体 / 链接只留文字，行内代码念文字，**围栏代码块整块跳过**，空白压缩）；`TtsText.chunk` 长文本分段（默认 400 字符，优先句末标点 / 分号，单句超长再硬切并尽量退到空格 / 逗号）；`TtsLanguage.resolve` 按内容脚本（假名 / 谚文 / 汉字）判语言，判不出跟 app 语言标签（不写死中文）。
+  - `kit/lib/src/tts/tts_service.dart`（`kit.dart` 导出）：`TtsService` 契约（`speak` / `stop`）、`TtsUnavailableException`、`TtsPlaybackState`、`TtsPlayer`（同一时刻只播一条：开始读新的先停旧的；分段顺序播放并回调状态；`toggle`；`stop` 立即复位空闲；无可读文字返回 `false`；平台不可用复位空闲并抛错；`dispose` 后静默）、`MemoryTtsService`（测试 / 降级，可挂起逐段完成）。
+  - `kit/lib/src/tts/method_channel_tts_service.dart`（`kit_ui.dart` 导出）：`MethodChannelTtsService`（通道 `kit/tts`：`speak {text, language?}` 播完 / 被 `stop` 打断后返回、`stop`；缺通道 / 平台报错转 `TtsUnavailableException`，`stop` 静默容错）。
+  - 文档 `docs/TTS.md`（分层、通道协议、原生侧参考实现、最小接线）；测试 `kit/test/tts/tts_test.dart`（10 例）+ `method_channel_tts_service_test.dart`（3 例）。
 - **`Header` 标题与两侧按钮留 ≥8pt 呼吸间距（2027-01-02）**：
   - 页头布局在左右按钮组与标题之间各留至少 8pt（空当不足时不硬留）；长标题继续单行省略号收字，不被两侧按钮挤压、也不贴边；屏幕居中规则不变。覆盖 iOS 26 与其它主题。新增 `kit/test/ui/header_layout_test.dart` 1 例（swiss / ios26 长标题两侧间距 ≥8pt）。
 - **`SimpleMenuButton.compact` 紧凑文字触发器（2027-01-02）**：

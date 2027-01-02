@@ -41,6 +41,7 @@ apps/*  →  kit  →  kit-agent / kit-membership
 | iOS 主题 / 控件 / 界面设计与评审 | `skills/apple-design-skill/SKILL.md` 入口，按它路由读 `references/` 对应文件（Liquid Glass 材质、组件、排版、无障碍）；数值拿不准时按其 `references/hig-sitemap.md` 查 Apple 官方 HIG 原文，不凭记忆编 |
 | 接端侧本地 AI / 本地模型状态机 / 本地优先回退 / 平台桥契约 / 本地 AI UI 组件 | `docs/LOCAL_AI.md`（含与 `AgentMode.local` 的区别、五态、路由规则、通道契约、下游最小示例） |
 | 接国内模型供应商 / 多凭据 / 模型目录 / 自定义端点 / 连接测试 / 设置页供应商组件 | `docs/AI_PROVIDERS.md`（预设核实来源、SecureKeyStore 契约、连接测试、组件与 demo 样板、合规提示） |
+| 接系统朗读（整答朗读 / TTS 契约 / 平台通道 / 文本去壳分段） | `docs/TTS.md`（`TtsService` / `TtsPlayer` 状态机、`kit/tts` 通道协议、原生侧参考、最小接线） |
 
 ---
 
