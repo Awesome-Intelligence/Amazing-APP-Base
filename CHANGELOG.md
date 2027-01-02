@@ -6,6 +6,12 @@
 ## [未发布]
 
 ### 变更
+- **统一页头 `KitHeader` + 页面骨架 `KitHeaderScaffold`：iOS 26 磨砂玻璃材质与滚动状态全站统一（2027-01-02）**：
+  - 新增 `KitHeader`（`kit/lib/src/ui/components/kit_header.dart`）覆盖大标题 / 小标题 / 返回（无 leading 且可返回时自动补，44pt + 无障碍标签）/ 操作区（`action1/2`、`menu`、唯一 prominent 主操作）四类形态；旧 `Header` 保留为 `KitHeader` 兼容子类（字段与默认行为一致，下游零改动）；其它主题保持 64pt 实色居中顶栏不回退。
+  - iOS 26 材质（`KitHeaderFrost`，`kit_header_frost.dart`）：顶部**透明**（单色玻璃圆钮浮在内容上）；滚动超过 12pt 切换为**半透明磨砂**（`BackdropFilter` 模糊 20 + 浅 0.70 / 深 0.74 底雾，内容透过隐约可见）+ **底缘 0.5pt 分隔线**，回顶 ≤4pt 恢复（滞回）；同一 180ms 进度同步驱动磨砂、分隔线、大标题上滑淡出与 17pt 内联标题淡入，不跳变；`ClipRect` 裁到栏高（否则 `BackdropFilter` 会把整页一起模糊）；降低透明度 / 增强对比度 / `glassEffects: false` 退回不透明底 + 清晰分隔线且不挂 `BackdropFilter`。
+  - 新增 `KitHeaderScaffold`（`kit_header_scaffold.dart`）：统一滚动监听与顶部留白注入（iOS 26 = 安全区 + 56 + 大标题 56，内容初始落在大标题下方、滚动时从玻璃栏下穿过不被截断；其它主题页头在流内占位）。
+  - 模板与 demo 全量收敛：`KitListScreen` / `KitFormScreen` / `SettingsScreen` 去掉各自 `_scrolled` + `glassBackdrop` + `ScrollEdgeEffect` 拼装；demo `catalog` / `gallery` / `showcase` / `theme_options` / `ai_providers` / `rich_demo` / `local_ai` / `todo` / `notification` / `reminder` / `map` 全部改走 `KitHeader`（其中 `reminder` / `map` 弃用系统 `AppBar`），不再有散装 header 残留。`KitHeader` 常量与布局 helper 拆分到 `kit_header_frost.dart` / `kit_header_layout.dart`（均经 `kit_ui.dart` 导出）。
+  - 文档 `docs/HEADER.md`（HIG 数值出处对照表 + 迁移清单）；测试新增 `kit/test/ui/kit_header_test.dart` 10 例 + `apps/demo/test/header_common_test.dart` 18 例（含静态检查无散装 `Header(` / `AppBar(` / `ScrollEdgeEffect(` / `_scrolled`），更新 `ios26_hig_spec_test` / `ios26_theme_test` / `templates_test`。
 - **消息操作行/编辑态的反馈与禁用态收口 + 锚点横排动作菜单（2027-01-02）**：
   - `KitMessageActionBar`：新增 `status` / `statusKey` 短暂状态文案槽位（已复制 / 正在朗读…），整行固定 `tapTarget`（44pt）高、状态文案贴在按钮右侧的行内槽位（单行、不换行），状态切换只换图标/颜色/内部浅底圆——按钮 44×44 槽位、行高与相邻元素位置不变，反馈出现/消失不引起消息列表跳动。
   - `KitMessageEditField`：提交动作改为主操作形态 `PrimaryButton`（紧凑档 44pt；取消保持 `SmallSecondaryButton`），靠样式而非尺寸区分主次（HIG Buttons）；新增 `WidgetsBindingObserver`，聚焦/键盘弹起收起（`didChangeMetrics`）时把整块编辑区（含主按钮）滚到可见区上方（`keepVisibleAtEnd` 最小滚动，不额外加键盘 padding，不双重避让）。

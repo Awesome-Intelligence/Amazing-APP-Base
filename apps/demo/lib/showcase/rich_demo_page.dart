@@ -37,8 +37,7 @@ class _RichDemoPageState extends State<RichDemoPage> {
       '光合作用是绿色植物利用光能，把二氧化碳和水合成有机物并释放氧气的过程。\n\n'
       '**叶绿体**是完成这一过程的场所，它含有的叶绿素能吸收光能。\n\n'
       '这一过程把光能转变成化学能储存在有机物中，是大多数生物能量和氧气的来源。';
-  static const String _highlightSentence =
-      '叶绿体是完成这一过程的场所，它含有的叶绿素能吸收光能。';
+  static const String _highlightSentence = '叶绿体是完成这一过程的场所，它含有的叶绿素能吸收光能。';
   static const String _secondSentence = '这一过程把光能转变成化学能';
   static const String _question = '叶绿体在光合作用里起什么作用？';
   static const String _answer = '叶绿体是光合作用的场所，里面的叶绿素能吸收光能。';
@@ -157,7 +156,8 @@ class _RichDemoPageState extends State<RichDemoPage> {
     );
     setState(() {
       _batchBusy = false;
-      _batchInfo = '已按批问契约组装 ${candidates.length} 条问题（${prompt.length} 字，演示未联网）';
+      _batchInfo =
+          '已按批问契约组装 ${candidates.length} 条问题（${prompt.length} 字，演示未联网）';
     });
   }
 
@@ -199,165 +199,166 @@ class _RichDemoPageState extends State<RichDemoPage> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: Column(
-        children: [
-          Header(
-            title: 'AI 标注',
-            leading1: IconButton(
-              onPressed: () => Navigator.of(context).maybePop(),
-              tooltip: strings.back,
-              icon: const KitIcon(KitSymbols.back, size: KitIconSize.medium),
-            ),
-            action1: IconButton(
-              onPressed: () {},
-              tooltip: '导入文件',
-              icon: const KitIcon(
-                KitSymbols.attach,
-                size: KitIconSize.medium,
-              ),
-            ),
-            action2: IconButton(
-              onPressed: () => setState(() => _showEmpty = !_showEmpty),
-              tooltip: '标注列表',
-              icon: const KitIcon(
-                KitSymbols.bookmarks,
-                size: KitIconSize.medium,
-              ),
-            ),
+      body: KitHeaderScaffold(
+        header: KitHeader(
+          title: 'AI 标注',
+          leading1: IconButton(
+            onPressed: () => Navigator.of(context).maybePop(),
+            tooltip: strings.back,
+            icon: const KitIcon(KitSymbols.back, size: KitIconSize.medium),
           ),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: themedInsets(
-                context,
-                const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            _showEmpty ? '空状态' : '光合作用',
-                            style: tokens.textTheme.displayLarge,
-                          ),
-                        ),
-                        TextActionButton(
-                          text: _showEmpty ? '返回示例' : '空状态示例',
-                          onPressed: () =>
-                              setState(() => _showEmpty = !_showEmpty),
-                        ),
-                      ],
-                    ),
+          action1: IconButton(
+            onPressed: () {},
+            tooltip: '导入文件',
+            icon: const KitIcon(KitSymbols.attach, size: KitIconSize.medium),
+          ),
+          action2: IconButton(
+            onPressed: () => setState(() => _showEmpty = !_showEmpty),
+            tooltip: '标注列表',
+            icon: const KitIcon(KitSymbols.bookmarks, size: KitIconSize.medium),
+          ),
+        ),
+        bodyBuilder: (context) => Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: themedInsets(
+                  context,
+                  EdgeInsets.fromLTRB(
+                    16,
+                    MediaQuery.paddingOf(context).top + 8,
+                    16,
+                    16,
                   ),
-                  if (_showEmpty)
-                    EmptyStateView(
-                      symbol: KitSymbols.bookmarks,
-                      title: '还没有标注',
-                      subtitle: '在 AI 回答上划一句，问问它是什么意思',
-                      actionLabel: '试试示例',
-                      onAction: () => setState(() => _showEmpty = false),
-                    )
-                  else ...[
-                    GroupedSection(
-                      header: '示例回答',
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              AnnotatableRichText(
-                                key: const ValueKey('rich-demo-text'),
-                                document: _document,
-                                annotations: _annotations,
-                                annotationNumbers: _numbers,
-                                answers: _answers,
-                                pendingRange: _pendingRange,
-                                expandedAnnotationId: _expandedId,
-                                onDeleteAnnotation: _onDelete,
-                                onSelectionSettled: _onSelectionSettled,
-                                onAnnotationTap: _onAnnotationTap,
-                                onAskRequested: _onSelectionSettled,
-                                onHighlightRequested: _onHighlight,
-                              ),
-                              const SizedBox(height: 8),
-                              Row(
-                                children: [
-                                  KitIcon(
-                                    KitSymbols.handTap,
-                                    size: KitIconSize.small,
-                                    color: scheme.primary,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    '试试划一下这句话',
-                                    style: tokens.textTheme.labelMedium
-                                        ?.copyWith(color: scheme.primary),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              BatchQuestionBar(
-                                key: const ValueKey('rich-demo-batch'),
-                                count: candidates.length,
-                                busy: _batchBusy,
-                                info: _batchInfo,
-                                onAsk: () => unawaited(_askBatch()),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                     Padding(
-                      padding: const EdgeInsets.only(left: 4, bottom: 6),
-                      child: Text(
-                        '标注列表',
-                        style: tokens.textTheme.titleMedium?.copyWith(
-                          fontWeight: accessibleFontWeight(
-                            context,
-                            FontWeight.w600,
+                      padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              _showEmpty ? '空状态' : '光合作用',
+                              style: tokens.textTheme.displayLarge,
+                            ),
+                          ),
+                          TextActionButton(
+                            text: _showEmpty ? '返回示例' : '空状态示例',
+                            onPressed: () =>
+                                setState(() => _showEmpty = !_showEmpty),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (_showEmpty)
+                      EmptyStateView(
+                        symbol: KitSymbols.bookmarks,
+                        title: '还没有标注',
+                        subtitle: '在 AI 回答上划一句，问问它是什么意思',
+                        actionLabel: '试试示例',
+                        onAction: () => setState(() => _showEmpty = false),
+                      )
+                    else ...[
+                      GroupedSection(
+                        header: '示例回答',
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                AnnotatableRichText(
+                                  key: const ValueKey('rich-demo-text'),
+                                  document: _document,
+                                  annotations: _annotations,
+                                  annotationNumbers: _numbers,
+                                  answers: _answers,
+                                  pendingRange: _pendingRange,
+                                  expandedAnnotationId: _expandedId,
+                                  onDeleteAnnotation: _onDelete,
+                                  onSelectionSettled: _onSelectionSettled,
+                                  onAnnotationTap: _onAnnotationTap,
+                                  onAskRequested: _onSelectionSettled,
+                                  onHighlightRequested: _onHighlight,
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    KitIcon(
+                                      KitSymbols.handTap,
+                                      size: KitIconSize.small,
+                                      color: scheme.primary,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      '试试划一下这句话',
+                                      style: tokens.textTheme.labelMedium
+                                          ?.copyWith(color: scheme.primary),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                BatchQuestionBar(
+                                  key: const ValueKey('rich-demo-batch'),
+                                  count: candidates.length,
+                                  busy: _batchBusy,
+                                  info: _batchInfo,
+                                  onAsk: () => unawaited(_askBatch()),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4, bottom: 6),
+                        child: Text(
+                          '标注列表',
+                          style: tokens.textTheme.titleMedium?.copyWith(
+                            fontWeight: accessibleFontWeight(
+                              context,
+                              FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    AnnotationReviewList(
-                      items: _reviewItems,
-                      shrinkWrap: true,
-                      padding: EdgeInsets.zero,
-                      onJump: (target) {
-                        setState(() => _expandedId = target.annotationId);
-                        showAppNotice(
-                          context,
-                          message: '已定位到「${target.annotationId}」',
-                          severity: NoticeSeverity.info,
-                        );
-                      },
-                    ),
+                      AnnotationReviewList(
+                        items: _reviewItems,
+                        shrinkWrap: true,
+                        padding: EdgeInsets.zero,
+                        onJump: (target) {
+                          setState(() => _expandedId = target.annotationId);
+                          showAppNotice(
+                            context,
+                            message: '已定位到「${target.annotationId}」',
+                            severity: NoticeSeverity.info,
+                          );
+                        },
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
-          ),
-          ChatComposerBar(
-            controller: _input,
-            placeholder: '说点什么…',
-            busy: _sending,
-            onSend: _send,
-            onMicTap: () => showAppNotice(
-              context,
-              message: '语音输入示例：入口已就位',
-              severity: NoticeSeverity.info,
+            ChatComposerBar(
+              controller: _input,
+              placeholder: '说点什么…',
+              busy: _sending,
+              onSend: _send,
+              onMicTap: () => showAppNotice(
+                context,
+                message: '语音输入示例：入口已就位',
+                severity: NoticeSeverity.info,
+              ),
+              micContentDescription: '语音输入',
+              sendKey: const ValueKey('rich-demo-send'),
             ),
-            micContentDescription: '语音输入',
-            sendKey: const ValueKey('rich-demo-send'),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

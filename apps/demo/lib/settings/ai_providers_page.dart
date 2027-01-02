@@ -24,16 +24,6 @@ class AiProvidersPage extends StatefulWidget {
 }
 
 class _AiProvidersPageState extends State<AiProvidersPage> {
-  bool _scrolled = false;
-
-  bool _onScroll(ScrollNotification notification) {
-    if (notification.metrics.axis == Axis.vertical) {
-      final next = notification.metrics.pixels > 16;
-      if (next != _scrolled) setState(() => _scrolled = next);
-    }
-    return false;
-  }
-
   @override
   Widget build(BuildContext context) {
     final tokens = ui.KitTheme.of(context);
@@ -41,35 +31,25 @@ class _AiProvidersPageState extends State<AiProvidersPage> {
     final demoStrings = DemoStrings.of(context);
     final ios26 = tokens.themeStyle == ThemeStyle.ios26;
 
-    final header = ui.Header(
-      title: ios26
-          ? (_scrolled ? strings.aiProvidersSection : '')
-          : strings.aiProvidersSection,
+    final header = ui.KitHeader(
+      title: strings.aiProvidersSection,
+      largeTitle: true,
       leading1: IconButton(
         onPressed: widget.onBackClick,
         icon: Icon(ui.themedIcon(context, Icons.arrow_back)),
         tooltip: strings.back,
       ),
-      glassBackdrop: ios26 && _scrolled,
     );
 
-    final listView = ListView(
+    Widget buildList(BuildContext context) => ListView(
       padding: ui.themedInsets(
         context,
         EdgeInsets.only(
-          top: ios26 ? MediaQuery.paddingOf(context).top + 56 + 4 : 0,
+          top: MediaQuery.paddingOf(context).top + (ios26 ? 4 : 0),
           bottom: ios26 ? MediaQuery.paddingOf(context).bottom + 32 : 24,
         ),
       ),
       children: [
-        if (ios26)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
-            child: Text(
-              strings.aiProvidersSection,
-              style: tokens.textTheme.displayLarge,
-            ),
-          ),
         ui.SettingsCard(
           children: [
             Padding(
@@ -105,30 +85,7 @@ class _AiProvidersPageState extends State<AiProvidersPage> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: ios26
-          ? Stack(
-              children: [
-                Positioned.fill(
-                  child: NotificationListener<ScrollNotification>(
-                    onNotification: _onScroll,
-                    child: listView,
-                  ),
-                ),
-                Positioned(
-                  top: MediaQuery.paddingOf(context).top + 52,
-                  left: 0,
-                  right: 0,
-                  child: ui.ScrollEdgeEffect(visible: _scrolled, height: 26),
-                ),
-                Align(alignment: Alignment.topCenter, child: header),
-              ],
-            )
-          : Column(
-              children: [
-                header,
-                Expanded(child: listView),
-              ],
-            ),
+      body: ui.KitHeaderScaffold(header: header, bodyBuilder: buildList),
     );
   }
 }

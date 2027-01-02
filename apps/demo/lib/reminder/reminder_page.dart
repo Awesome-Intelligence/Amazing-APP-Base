@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:kit/kit.dart' show ReminderSchedule, ThemeStyle;
+import 'package:kit/kit.dart' show ReminderSchedule;
 import 'package:kit/kit_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -112,103 +112,97 @@ class _ReminderPageState extends State<ReminderPage>
 
   @override
   Widget build(BuildContext context) {
-    final tokens = KitTheme.of(context);
     final permission = widget.permission;
-    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
-    final list = ListView(
-      padding: themedInsets(
-        context,
-        const EdgeInsets.only(top: 16, bottom: 24),
-      ),
-      children: [
-        if (permission != null) ...[
-          NotificationPermissionCard(
-            permission: permission,
-            onGranted: widget.onChanged,
-          ),
-          SizedBox(height: themedSpace(context, 16)),
-        ],
-        Padding(
+    return Scaffold(
+      body: KitHeaderScaffold(
+        header: const KitHeader(title: '每日提醒'),
+        bodyBuilder: (context) => ListView(
           padding: themedInsets(
             context,
-            const EdgeInsets.symmetric(horizontal: 16),
+            EdgeInsets.only(
+              top: MediaQuery.paddingOf(context).top + 16,
+              bottom: MediaQuery.paddingOf(context).bottom + 24,
+            ),
           ),
-          child: SettingsCard(
-            children: [
-              ToggleRow(
-                icon: Icons.alarm_outlined,
-                title: '每日提醒',
-                subtitle: '到点提醒查看今天的待办',
-                isChecked: widget.schedule.enabled,
-                onCheckedChange: (v) {
-                  widget.schedule.enabled = v;
-                  widget.onChanged();
-                  setState(() {});
-                  if (v) unawaited(_askPermissionIfNeeded());
-                },
+          children: [
+            if (permission != null) ...[
+              NotificationPermissionCard(
+                permission: permission,
+                onGranted: widget.onChanged,
               ),
+              SizedBox(height: themedSpace(context, 16)),
             ],
-          ),
-        ),
-        SizedBox(height: themedSpace(context, 16)),
-        Padding(
-          padding: themedInsets(context, EdgeInsets.symmetric(horizontal: 16)),
-          child: SettingsSectionHeader(title: '提醒时间'),
-        ),
-        SizedBox(height: themedSpace(context, 8)),
-        if (widget.schedule.minutesOfDay.isEmpty)
-          Padding(
-            padding: themedInsets(
-              context,
-              const EdgeInsets.symmetric(horizontal: 16),
-            ),
-            child: const SettingsCard(
-              children: [EmptyHintRow(text: '还没有设置提醒时间')],
-            ),
-          )
-        else
-          Padding(
-            padding: themedInsets(
-              context,
-              const EdgeInsets.symmetric(horizontal: 16),
-            ),
-            child: SettingsCard(
-              children: [
-                for (final m in widget.schedule.minutesOfDay)
-                  ListTile(
-                    // ui:allow-raw: 提醒时间行需 leading 图标 + trailing 删除按钮，AppListItem 无 leading IconData 槽位
-                    leading: Icon(themedIcon(context, Icons.schedule_outlined)),
-                    title: Text(_format(m ~/ 60, m % 60)),
-                    trailing: IconButton(
-                      icon: Icon(themedIcon(context, Icons.delete_outline)),
-                      tooltip: '移除',
-                      onPressed: () => _removeTime(m),
-                    ),
+            Padding(
+              padding: themedInsets(
+                context,
+                const EdgeInsets.symmetric(horizontal: 16),
+              ),
+              child: SettingsCard(
+                children: [
+                  ToggleRow(
+                    icon: Icons.alarm_outlined,
+                    title: '每日提醒',
+                    subtitle: '到点提醒查看今天的待办',
+                    isChecked: widget.schedule.enabled,
+                    onCheckedChange: (v) {
+                      widget.schedule.enabled = v;
+                      widget.onChanged();
+                      setState(() {});
+                      if (v) unawaited(_askPermissionIfNeeded());
+                    },
                   ),
-              ],
+                ],
+              ),
             ),
-          ),
-        SizedBox(height: themedSpace(context, 16)),
-        Center(
-          child: PrimaryButton(text: '添加提醒时间', onPressed: _addTime),
+            SizedBox(height: themedSpace(context, 16)),
+            Padding(
+              padding: themedInsets(
+                context,
+                EdgeInsets.symmetric(horizontal: 16),
+              ),
+              child: SettingsSectionHeader(title: '提醒时间'),
+            ),
+            SizedBox(height: themedSpace(context, 8)),
+            if (widget.schedule.minutesOfDay.isEmpty)
+              Padding(
+                padding: themedInsets(
+                  context,
+                  const EdgeInsets.symmetric(horizontal: 16),
+                ),
+                child: const SettingsCard(
+                  children: [EmptyHintRow(text: '还没有设置提醒时间')],
+                ),
+              )
+            else
+              Padding(
+                padding: themedInsets(
+                  context,
+                  const EdgeInsets.symmetric(horizontal: 16),
+                ),
+                child: SettingsCard(
+                  children: [
+                    for (final m in widget.schedule.minutesOfDay)
+                      ListTile(
+                        // ui:allow-raw: 提醒时间行需 leading 图标 + trailing 删除按钮，AppListItem 无 leading IconData 槽位
+                        leading: Icon(
+                          themedIcon(context, Icons.schedule_outlined),
+                        ),
+                        title: Text(_format(m ~/ 60, m % 60)),
+                        trailing: IconButton(
+                          icon: Icon(themedIcon(context, Icons.delete_outline)),
+                          tooltip: '移除',
+                          onPressed: () => _removeTime(m),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            SizedBox(height: themedSpace(context, 16)),
+            Center(
+              child: PrimaryButton(text: '添加提醒时间', onPressed: _addTime),
+            ),
+          ],
         ),
-      ],
-    );
-    if (!ios26) {
-      return Scaffold(
-        appBar: AppBar(
-          // ui:allow-raw: 非 iOS 分支沿用系统 AppBar 返回导航
-          title: const Text('每日提醒'),
-        ),
-        body: list,
-      );
-    }
-    return Scaffold(
-      body: Column(
-        children: [
-          const Header(title: '每日提醒'),
-          Expanded(child: list),
-        ],
       ),
     );
   }

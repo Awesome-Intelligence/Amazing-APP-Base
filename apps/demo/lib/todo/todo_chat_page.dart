@@ -506,97 +506,100 @@ class _TodoChatPageState extends State<TodoChatPage> {
     final isFree = membership.plan.id == 'free';
     final ios26 = ui.KitTheme.of(context).themeStyle == ThemeStyle.ios26;
     return Scaffold(
-      body: Column(
-        children: [
-          ui.Header(
-            title: '待办助手',
-            // 一级页面（分组根页）：显示侧边栏入口；二级页由底座自动换成返回。
-            leading1: const ui.KitSidebarButton(
-              key: ValueKey('demo_todo_sidebar_button'),
-            ),
-            // 页头只留「还剩几次」这一个信息（方案名在升级面板里）——
-            // 徽章 + 按钮一多，标题就被挤偏，看着像歪的。
-            // 点徽章打开方案/升级面板。
-            action1: ui.AppBadge(
-              key: const Key('membership-badge'),
-              text: _remaining == null ? '不限次' : '剩 $_remaining 次',
-              onTap: _openUpgrade,
-              tooltip: '$_planLabel · ${isFree ? '查看方案并升级' : '查看我的方案'}',
-            ),
-            menu: IconButton(
-              icon: Icon(ui.themedIcon(context, Icons.settings_outlined)),
-              tooltip: '设置',
-              onPressed: widget.onOpenSettings,
-            ),
+      body: ui.KitHeaderScaffold(
+        header: ui.KitHeader(
+          title: '待办助手',
+          // 一级页面（分组根页）：显示侧边栏入口；二级页由底座自动换成返回。
+          leading1: const ui.KitSidebarButton(
+            key: ValueKey('demo_todo_sidebar_button'),
           ),
-          TodoPanel(
-            todos: _todos,
-            briefText: _briefText,
-            onAdd: _addTodo,
-            onComplete: (todo) => _completeTodo(todo),
-            onSetReminder: (todo) => _setTodoReminder(todo),
-            onDelete: (todo) => _deleteTodo(todo),
-            onDeleteLast: _deleteLast,
+          // 页头只留「还剩几次」这一个信息（方案名在升级面板里）——
+          // 徽章 + 按钮一多，标题就被挤偏，看着像歪的。
+          // 点徽章打开方案/升级面板。
+          action1: ui.AppBadge(
+            key: const Key('membership-badge'),
+            text: _remaining == null ? '不限次' : '剩 $_remaining 次',
+            onTap: _openUpgrade,
+            tooltip: '$_planLabel · ${isFree ? '查看方案并升级' : '查看我的方案'}',
           ),
-          Expanded(
-            child: ui.ChatMessageList(
-              messages: ui.mapChatMessages(log.messages),
-              padding: ui.themedInsets(
-                context,
-                EdgeInsets.symmetric(horizontal: ios26 ? 16 : 8, vertical: 8),
+          menu: IconButton(
+            icon: Icon(ui.themedIcon(context, Icons.settings_outlined)),
+            tooltip: '设置',
+            onPressed: widget.onOpenSettings,
+          ),
+        ),
+        bodyBuilder: (context) => Column(
+          children: [
+            SizedBox(height: MediaQuery.paddingOf(context).top),
+            TodoPanel(
+              todos: _todos,
+              briefText: _briefText,
+              onAdd: _addTodo,
+              onComplete: (todo) => _completeTodo(todo),
+              onSetReminder: (todo) => _setTodoReminder(todo),
+              onDelete: (todo) => _deleteTodo(todo),
+              onDeleteLast: _deleteLast,
+            ),
+            Expanded(
+              child: ui.ChatMessageList(
+                messages: ui.mapChatMessages(log.messages),
+                padding: ui.themedInsets(
+                  context,
+                  EdgeInsets.symmetric(horizontal: ios26 ? 16 : 8, vertical: 8),
+                ),
               ),
             ),
-          ),
-          Padding(
-            padding: ios26
-                ? EdgeInsets.fromLTRB(
-                    16,
-                    4,
-                    16,
-                    // 底栏顶边距屏幕底 = 安全区底部 + 8(底距) + 64(栏高) = safeBottom + 72。
-                    // 输入胶囊底边再抬高 14pt 到 safeBottom + 86，与玻璃底栏留出干净间隙。
-                    MediaQuery.paddingOf(context).bottom + 86,
-                  )
-                : const EdgeInsets.fromLTRB(8, 4, 8, 8),
-            child: Row(
-              crossAxisAlignment: ios26
-                  ? CrossAxisAlignment.center
-                  : CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: ui.ComposerField(
-                    // 外部托管 controller：发送后 `inputC.clear()` 能立刻清空输入条。
-                    value: inputC.text,
-                    controller: inputC,
-                    onValueChange: (_) {}, // 内容由 controller 托管，无需额外状态
-                    placeholder: '说点什么…',
-                    onMicTap: () => _toast('语音输入暂未接入'),
-                    micContentDescription: '语音输入',
-                    onSubmit: _send,
-                  ),
-                ),
-                SizedBox(width: ui.themedSpace(context, 8)),
-                ui.FilledIconButton(
-                  icon: ios26 ? Icons.arrow_upward : Icons.send,
-                  tooltip: '发送',
-                  enabled: !_busy,
-                  onPressed: _send,
-                ),
-                if (_busy) ...[
-                  SizedBox(width: ui.themedSpace(context, 8)),
-                  const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                      // ui:allow-raw: 输入栏内联 16pt 小转圈，kit LoadingIndicator 为 48
-                      strokeWidth: 2,
+            Padding(
+              padding: ios26
+                  ? EdgeInsets.fromLTRB(
+                      16,
+                      4,
+                      16,
+                      // 底栏顶边距屏幕底 = 安全区底部 + 8(底距) + 64(栏高) = safeBottom + 72。
+                      // 输入胶囊底边再抬高 14pt 到 safeBottom + 86，与玻璃底栏留出干净间隙。
+                      MediaQuery.paddingOf(context).bottom + 86,
+                    )
+                  : const EdgeInsets.fromLTRB(8, 4, 8, 8),
+              child: Row(
+                crossAxisAlignment: ios26
+                    ? CrossAxisAlignment.center
+                    : CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: ui.ComposerField(
+                      // 外部托管 controller：发送后 `inputC.clear()` 能立刻清空输入条。
+                      value: inputC.text,
+                      controller: inputC,
+                      onValueChange: (_) {}, // 内容由 controller 托管，无需额外状态
+                      placeholder: '说点什么…',
+                      onMicTap: () => _toast('语音输入暂未接入'),
+                      micContentDescription: '语音输入',
+                      onSubmit: _send,
                     ),
                   ),
+                  SizedBox(width: ui.themedSpace(context, 8)),
+                  ui.FilledIconButton(
+                    icon: ios26 ? Icons.arrow_upward : Icons.send,
+                    tooltip: '发送',
+                    enabled: !_busy,
+                    onPressed: _send,
+                  ),
+                  if (_busy) ...[
+                    SizedBox(width: ui.themedSpace(context, 8)),
+                    const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        // ui:allow-raw: 输入栏内联 16pt 小转圈，kit LoadingIndicator 为 48
+                        strokeWidth: 2,
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

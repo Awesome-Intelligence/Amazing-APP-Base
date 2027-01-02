@@ -27,7 +27,6 @@ class _ShowcasePageState extends State<ShowcasePage> {
   static const _budget = 500000;
 
   int _category = 0;
-  bool _scrolled = false;
 
   final List<_Entry> _entries = const [
     _Entry(
@@ -84,10 +83,10 @@ class _ShowcasePageState extends State<ShowcasePage> {
     final ios26 = tokens.themeStyle == ThemeStyle.ios26;
 
     final hasShell = KitShellScope.maybeOf(context) != null;
-    final header = Header(
-      title: ios26 ? (_scrolled ? '我的账本' : '') : '我的账本',
+    final header = KitHeader(
+      title: '我的账本',
       maxChars: 12,
-      glassBackdrop: ios26 && _scrolled,
+      largeTitle: true,
       leading1: hasShell
           ? const KitSidebarButton(key: ValueKey('demo_sidebar_button'))
           : null,
@@ -107,63 +106,6 @@ class _ShowcasePageState extends State<ShowcasePage> {
       ),
     );
 
-    final listView = NotificationListener<ScrollNotification>(
-      onNotification: (n) {
-        if (!ios26 || n.metrics.axis != Axis.vertical) return false;
-        final next = n.metrics.pixels > 16;
-        if (next != _scrolled) setState(() => _scrolled = next);
-        return false;
-      },
-      child: ListView(
-        padding: themedInsets(
-          context,
-          EdgeInsets.fromLTRB(
-            16,
-            ios26 ? MediaQuery.paddingOf(context).top + 56 + 4 : 8,
-            16,
-            ios26 ? MediaQuery.paddingOf(context).bottom + 104 : 96,
-          ),
-        ),
-        children: [
-          if (ios26) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 10, 4, 12),
-              child: Text('我的账本', style: tokens.textTheme.displayLarge),
-            ),
-          ],
-          _balanceCard(context),
-          SizedBox(height: themedSpace(context, 12)),
-          _budgetCard(context),
-          SizedBox(height: themedSpace(context, 16)),
-          _categoryChips(context),
-          SizedBox(height: themedSpace(context, 8)),
-          if (_visible.isEmpty)
-            EmptyStates.noFilterResults()
-          else
-            // inset-grouped：所有条目收进一张分组卡，行间用发丝线分隔，
-            // 而不是每条一张 26pt 圆角卡（短行会退化成胶囊）。
-            AppCard(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  for (var i = 0; i < _visible.length; i++) ...[
-                    if (i > 0)
-                      Divider(
-                        height: 0.5,
-                        thickness: 0.5,
-                        indent: 72,
-                        endIndent: 16,
-                        color: tokens.colorScheme.outlineVariant,
-                      ),
-                    _entryRow(context, _visible[i]),
-                  ],
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-
     return Scaffold(
       // iOS 26 页面透明：底色由外壳 LiquidGlassBackdrop 铺，卡片才有白卡/灰底层级。
       backgroundColor: ios26 ? Colors.transparent : null,
@@ -174,25 +116,51 @@ class _ShowcasePageState extends State<ShowcasePage> {
               icon: Icons.add,
               label: '记一笔',
             ),
-      body: ios26
-          ? Stack(
-              children: [
-                Positioned.fill(child: listView),
-                Positioned(
-                  top: MediaQuery.paddingOf(context).top + 52,
-                  left: 0,
-                  right: 0,
-                  child: ScrollEdgeEffect(visible: _scrolled, height: 26),
-                ),
-                Align(alignment: Alignment.topCenter, child: header),
-              ],
-            )
-          : Column(
-              children: [
-                header,
-                Expanded(child: listView),
-              ],
+      body: KitHeaderScaffold(
+        header: header,
+        bodyBuilder: (context) => ListView(
+          padding: themedInsets(
+            context,
+            EdgeInsets.fromLTRB(
+              16,
+              MediaQuery.paddingOf(context).top + (ios26 ? 4 : 8),
+              16,
+              ios26 ? MediaQuery.paddingOf(context).bottom + 104 : 96,
             ),
+          ),
+          children: [
+            _balanceCard(context),
+            SizedBox(height: themedSpace(context, 12)),
+            _budgetCard(context),
+            SizedBox(height: themedSpace(context, 16)),
+            _categoryChips(context),
+            SizedBox(height: themedSpace(context, 8)),
+            if (_visible.isEmpty)
+              EmptyStates.noFilterResults()
+            else
+              // inset-grouped：所有条目收进一张分组卡，行间用发丝线分隔，
+              // 而不是每条一张 26pt 圆角卡（短行会退化成胶囊）。
+              AppCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    for (var i = 0; i < _visible.length; i++) ...[
+                      if (i > 0)
+                        Divider(
+                          height: 0.5,
+                          thickness: 0.5,
+                          indent: 72,
+                          endIndent: 16,
+                          color: tokens.colorScheme.outlineVariant,
+                        ),
+                      _entryRow(context, _visible[i]),
+                    ],
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 

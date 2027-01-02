@@ -19,8 +19,6 @@ class CatalogPage extends StatefulWidget {
 }
 
 class _CatalogPageState extends State<CatalogPage> {
-  bool _scrolled = false;
-
   /// 入口清单。路由写死在这里 —— 目录页只负责指路，不负责跳转逻辑；
   /// 文案来自 [DemoStrings]（下游 app strings 样板页）。
   List<_CatalogEntry> _entriesFor(DemoStrings s) => [
@@ -56,83 +54,47 @@ class _CatalogPageState extends State<CatalogPage> {
     final strings = DemoStrings.of(context);
     final ios26 = tokens.themeStyle == ThemeStyle.ios26;
 
-    final header = Header(
-      title: ios26
-          ? (_scrolled ? strings.catalogTitle : '')
-          : strings.catalogTitle,
-      maxChars: 12,
-      glassBackdrop: ios26 && _scrolled,
-      // 一级页面（分组根页）：显示侧边栏入口；推入的二级页由底座自动换成返回。
-      leading1: const KitSidebarButton(key: ValueKey('demo_catalog_sidebar_button')),
-      menu: IconButton(
-        icon: Icon(themedIcon(context, Icons.settings_outlined)),
-        tooltip: strings.settingsTooltip,
-        onPressed: widget.onOpenSettings,
-      ),
-    );
-
-    final listView = NotificationListener<ScrollNotification>(
-      onNotification: (n) {
-        if (!ios26 || n.metrics.axis != Axis.vertical) return false;
-        final next = n.metrics.pixels > 16;
-        if (next != _scrolled) setState(() => _scrolled = next);
-        return false;
-      },
-      child: ListView(
-        padding: themedInsets(
-          context,
-          EdgeInsets.fromLTRB(
-            16,
-            ios26 ? MediaQuery.paddingOf(context).top + 56 + 4 : 8,
-            16,
-            ios26 ? MediaQuery.paddingOf(context).bottom + 104 : 32,
+    return Scaffold(
+      body: KitHeaderScaffold(
+        header: KitHeader(
+          title: strings.catalogTitle,
+          maxChars: 12,
+          largeTitle: true,
+          // 一级页面（分组根页）：显示侧边栏入口；推入的二级页由底座自动换成返回。
+          leading1: const KitSidebarButton(
+            key: ValueKey('demo_catalog_sidebar_button'),
+          ),
+          menu: IconButton(
+            icon: Icon(themedIcon(context, Icons.settings_outlined)),
+            tooltip: strings.settingsTooltip,
+            onPressed: widget.onOpenSettings,
           ),
         ),
-        children: [
-          if (ios26) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 10, 4, 12),
-              child: Text(
-                strings.catalogTitle,
-                style: tokens.textTheme.displayLarge,
-              ),
-            ),
-          ],
-          Text(
-            strings.catalogIntro,
-            style: tokens.textTheme.bodyMedium?.copyWith(
-              color: tokens.colorScheme.onSurfaceVariant,
+        bodyBuilder: (context) => ListView(
+          padding: themedInsets(
+            context,
+            EdgeInsets.fromLTRB(
+              16,
+              MediaQuery.paddingOf(context).top + (ios26 ? 4 : 8),
+              16,
+              ios26 ? MediaQuery.paddingOf(context).bottom + 104 : 32,
             ),
           ),
-          SizedBox(height: themedSpace(context, 16)),
-          for (final entry in _entriesFor(strings)) ...[
-            _entryCard(context, entry),
-            SizedBox(height: themedSpace(context, 12)),
-          ],
-        ],
-      ),
-    );
-
-    return Scaffold(
-      body: ios26
-          ? Stack(
-              children: [
-                Positioned.fill(child: listView),
-                Positioned(
-                  top: MediaQuery.paddingOf(context).top + 52,
-                  left: 0,
-                  right: 0,
-                  child: ScrollEdgeEffect(visible: _scrolled, height: 26),
-                ),
-                Align(alignment: Alignment.topCenter, child: header),
-              ],
-            )
-          : Column(
-              children: [
-                header,
-                Expanded(child: listView),
-              ],
+          children: [
+            Text(
+              strings.catalogIntro,
+              style: tokens.textTheme.bodyMedium?.copyWith(
+                color: tokens.colorScheme.onSurfaceVariant,
+              ),
             ),
+            SizedBox(height: themedSpace(context, 16)),
+            for (final entry in _entriesFor(strings)) ...[
+              _entryCard(context, entry),
+              SizedBox(height: themedSpace(context, 12)),
+            ],
+          ],
+        ),
+      ),
     );
   }
 

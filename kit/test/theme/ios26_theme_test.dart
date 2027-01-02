@@ -335,7 +335,11 @@ void main() {
         ),
       );
 
-      expect(tester.getSize(find.byType(Header)).height, closeTo(56, 0.6));
+      expect(find.byType(KitHeader), findsOneWidget);
+      expect(
+        tester.getSize(find.byKey(KitHeader.barKey)).height,
+        closeTo(56, 0.6),
+      );
       final title = tester.widget<Text>(find.text('设置'));
       expect(title.style?.fontSize, 34);
       final card = tester.widget<Card>(

@@ -60,7 +60,6 @@ class GalleryPage extends StatefulWidget {
 class _GalleryPageState extends State<GalleryPage> {
   int _filterIndex = 0;
   bool _tagSelected = false;
-  bool _scrolled = false;
   bool _checked = true;
   bool _toggle = true;
   String _colorName = 'rose';
@@ -92,40 +91,29 @@ class _GalleryPageState extends State<GalleryPage> {
     final tokens = KitTheme.of(context);
 
     final ios26 = tokens.themeStyle == ThemeStyle.ios26;
-    final header = Header(
-      title: ios26 ? (_scrolled ? '组件目录' : '') : '组件目录',
+    final header = KitHeader(
+      title: '组件目录',
       maxChars: 12,
-      glassBackdrop: ios26 && _scrolled,
+      largeTitle: true,
       menu: IconButton(
         icon: Icon(themedIcon(context, Icons.settings_outlined)),
         tooltip: '设置',
         onPressed: widget.onOpenSettings,
       ),
     );
-    final listView = NotificationListener<ScrollNotification>(
-      onNotification: (n) {
-        if (!ios26 || n.metrics.axis != Axis.vertical) return false;
-        final next = n.metrics.pixels > 16;
-        if (next != _scrolled) setState(() => _scrolled = next);
-        return false;
-      },
-      child: ListView(
+
+    Widget buildList(BuildContext context) {
+      return ListView(
         padding: themedInsets(
           context,
           EdgeInsets.fromLTRB(
             16,
-            ios26 ? MediaQuery.paddingOf(context).top + 56 + 4 : 8,
+            MediaQuery.paddingOf(context).top + (ios26 ? 4 : 8),
             16,
             ios26 ? MediaQuery.paddingOf(context).bottom + 104 : 32,
           ),
         ),
         children: [
-          if (ios26) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 10, 4, 12),
-              child: Text('组件目录', style: tokens.textTheme.displayLarge),
-            ),
-          ],
           GallerySection(
             title: '按钮',
             child: Wrap(
@@ -750,29 +738,11 @@ class _GalleryPageState extends State<GalleryPage> {
             ),
           ),
         ],
-      ),
-    );
+      );
+    }
 
     return Scaffold(
-      body: ios26
-          ? Stack(
-              children: [
-                Positioned.fill(child: listView),
-                Positioned(
-                  top: MediaQuery.paddingOf(context).top + 52,
-                  left: 0,
-                  right: 0,
-                  child: ScrollEdgeEffect(visible: _scrolled, height: 26),
-                ),
-                Align(alignment: Alignment.topCenter, child: header),
-              ],
-            )
-          : Column(
-              children: [
-                header,
-                Expanded(child: listView),
-              ],
-            ),
+      body: KitHeaderScaffold(header: header, bodyBuilder: buildList),
     );
   }
 

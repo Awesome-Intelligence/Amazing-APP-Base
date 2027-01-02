@@ -7,9 +7,9 @@ import '../../settings/theme_enums.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
 import '../components/dialogs.dart';
-import '../components/header.dart';
+import '../components/kit_header.dart';
+import '../components/kit_header_scaffold.dart';
 import '../components/menu.dart';
-import '../components/scroll_edge_effect.dart';
 import '../components/settings_rows.dart';
 import '../components/toggle_row.dart';
 
@@ -56,16 +56,6 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  bool _scrolled = false;
-
-  bool _onScroll(ScrollNotification notification) {
-    if (notification.metrics.axis == Axis.vertical) {
-      final next = notification.metrics.pixels > 16;
-      if (next != _scrolled) setState(() => _scrolled = next);
-    }
-    return false;
-  }
-
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
@@ -78,34 +68,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
         .where(options.themeStyles.contains)
         .toList();
 
-    final header = Header(
-      title: ios26 ? (_scrolled ? strings.settings : '') : strings.settings,
+    final header = KitHeader(
+      title: strings.settings,
+      largeTitle: true,
       leading1: IconButton(
         onPressed: widget.onBackClick,
         icon: Icon(themedIcon(context, Icons.arrow_back)),
         tooltip: strings.back,
       ),
-      glassBackdrop: ios26 && _scrolled,
     );
-    final listView = NotificationListener<ScrollNotification>(
-      onNotification: _onScroll,
-      child: ListView(
+    final listBody = Builder(
+      builder: (context) => ListView(
         padding: themedInsets(
           context,
           EdgeInsets.only(
-            top: ios26 ? MediaQuery.paddingOf(context).top + 56 + 4 : 0,
+            top: MediaQuery.paddingOf(context).top + (ios26 ? 4 : 0),
             bottom: ios26 ? MediaQuery.paddingOf(context).bottom + 32 : 24,
           ),
         ),
         children: [
-          if (ios26)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
-              child: Text(
-                strings.settings,
-                style: tokens.textTheme.displayLarge,
-              ),
-            ),
           SettingsSectionHeader(title: strings.appearance),
           SettingsCard(
             children: [
@@ -196,25 +177,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       backgroundColor:
           widget.backgroundColor ??
           (ios26 ? Colors.transparent : tokens.colorScheme.surface),
-      body: ios26
-          ? Stack(
-              children: [
-                Positioned.fill(child: listView),
-                Positioned(
-                  top: MediaQuery.paddingOf(context).top + 52,
-                  left: 0,
-                  right: 0,
-                  child: ScrollEdgeEffect(visible: _scrolled, height: 26),
-                ),
-                Align(alignment: Alignment.topCenter, child: header),
-              ],
-            )
-          : Column(
-              children: [
-                header,
-                Expanded(child: listView),
-              ],
-            ),
+      body: KitHeaderScaffold(header: header, bodyBuilder: (_) => listBody),
     );
   }
 

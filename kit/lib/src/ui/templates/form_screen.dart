@@ -4,8 +4,8 @@ import '../../i18n/kit_strings.dart';
 import '../../settings/theme_enums.dart';
 import '../../theme/kit_icons.dart';
 import '../../theme/kit_theme.dart';
-import '../components/header.dart';
-import '../components/scroll_edge_effect.dart';
+import '../components/kit_header.dart';
+import '../components/kit_header_scaffold.dart';
 
 /// 表单页模板 —— 新增 / 编辑的标准套路。
 ///
@@ -14,10 +14,10 @@ import '../components/scroll_edge_effect.dart';
 ///
 /// iOS 26 分支按 HIG Toolbars：左侧用标准 Close 符号（不用文字/返回箭头混用），
 /// 右侧 Save 用唯一的 prominent 强调色胶囊（`prominentLoading` 时显示活动指示器），
-/// 页头不铺实色背景条，内容滚动穿过页头下缘时显示 `ScrollEdgeEffect`。
+/// 页头顶部透明、内容滚动穿过栏下后统一切换为磨砂 + 分隔线（由 `KitHeaderScaffold` 驱动）。
 ///
-/// 这里只画一个 [Column]（iOS 26 为 [Stack]）。原因是非 iOS 分支的 [Header] 自己铺了底色，
-/// 再套一层 Scaffold 会多出一层 Material 和一层底色，在带透明度的主题
+/// 外层由 `KitHeaderScaffold` 统一承载页头与内容滚动；[KitHeader] 在非 iOS 主题下
+/// 自己铺实色底色，再套一层 Scaffold 会多出一层 Material 和一层底色，在带透明度的主题
 /// （自带质感的背景）下会叠成两种颜色。外层仍建议由路由提供 Scaffold 承载
 /// SnackBar 和悬浮按钮。
 class KitFormScreen extends StatefulWidget {
@@ -65,16 +65,6 @@ class KitFormScreen extends StatefulWidget {
 }
 
 class _KitFormScreenState extends State<KitFormScreen> {
-  bool _scrolled = false;
-
-  bool _onScrollNotification(ScrollNotification notification) {
-    if (notification.metrics.axis == Axis.vertical) {
-      final next = notification.metrics.pixels > 8;
-      if (next != _scrolled) setState(() => _scrolled = next);
-    }
-    return false;
-  }
-
   @override
   Widget build(BuildContext context) {
     final tokens = KitTheme.of(context);
@@ -84,58 +74,22 @@ class _KitFormScreenState extends State<KitFormScreen> {
         : (widget.isEditMode ? strings.edit : strings.add);
     final ios26 = tokens.themeStyle == ThemeStyle.ios26;
 
-    if (ios26) {
-      final topInset = MediaQuery.paddingOf(context).top;
-      final bottomInset = MediaQuery.paddingOf(context).bottom;
-      return ColoredBox(
-        color: widget.backgroundColor ?? tokens.extras.background,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: NotificationListener<ScrollNotification>(
-                onNotification: _onScrollNotification,
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.only(
-                    top: topInset + 56 + 8,
-                    bottom: bottomInset + 32,
-                  ),
-                  child: widget.content,
-                ),
-              ),
+    final header = ios26
+        ? KitHeader(
+            title: headerTitle,
+            titleIcon: widget.titleIcon,
+            leading1: IconButton(
+              icon: Icon(themedIcon(context, Icons.close), size: 22),
+              tooltip: strings.close,
+              onPressed: widget.onCloseClick,
             ),
-            Positioned(
-              top: topInset + 52,
-              left: 0,
-              right: 0,
-              child: ScrollEdgeEffect(visible: _scrolled, height: 26),
-            ),
-            Align(
-              alignment: Alignment.topCenter,
-              child: Header(
-                title: headerTitle,
-                titleIcon: widget.titleIcon,
-                leading1: IconButton(
-                  icon: Icon(themedIcon(context, Icons.close), size: 22),
-                  tooltip: strings.close,
-                  onPressed: widget.onCloseClick,
-                ),
-                prominentLabel: strings.save,
-                onProminentTap: widget.saveEnabled && !widget.saveLoading
-                    ? widget.onSaveClick
-                    : null,
-                prominentLoading: widget.saveLoading,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return ColoredBox(
-      color: widget.backgroundColor ?? tokens.extras.background,
-      child: Column(
-        children: [
-          Header(
+            prominentLabel: strings.save,
+            onProminentTap: widget.saveEnabled && !widget.saveLoading
+                ? widget.onSaveClick
+                : null,
+            prominentLoading: widget.saveLoading,
+          )
+        : KitHeader(
             title: headerTitle,
             titleIcon: widget.titleIcon,
             leading1: IconButton(
@@ -150,9 +104,19 @@ class _KitFormScreenState extends State<KitFormScreen> {
                   ? widget.onSaveClick
                   : null,
             ),
+          );
+
+    return ColoredBox(
+      color: widget.backgroundColor ?? tokens.extras.background,
+      child: KitHeaderScaffold(
+        header: header,
+        bodyBuilder: (context) => SingleChildScrollView(
+          padding: EdgeInsets.only(
+            top: MediaQuery.paddingOf(context).top + (ios26 ? 8 : 0),
+            bottom: MediaQuery.paddingOf(context).bottom + (ios26 ? 32 : 0),
           ),
-          Expanded(child: SingleChildScrollView(child: widget.content)),
-        ],
+          child: widget.content,
+        ),
       ),
     );
   }

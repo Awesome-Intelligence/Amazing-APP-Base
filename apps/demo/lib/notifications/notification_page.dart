@@ -53,38 +53,44 @@ class _NotificationPageState extends State<NotificationPage> {
   Widget build(BuildContext context) {
     final permission = widget.permission;
     return Scaffold(
-      body: Column(
-        children: [
-          ui.Header(
-            title: '通知',
-            action1: ui.TextActionButton(
-              text: '全部已读',
-              onPressed: widget.onMarkAll,
-            ),
-            action2: widget.onClear == null
-                ? null
-                : ui.TextActionButton(
-                    text: '清空',
-                    onPressed: widget.notifications.isEmpty
-                        ? null
-                        : widget.onClear,
-                  ),
+      body: ui.KitHeaderScaffold(
+        header: ui.KitHeader(
+          title: '通知',
+          action1: ui.TextActionButton(
+            text: '全部已读',
+            onPressed: widget.onMarkAll,
           ),
-          if (permission != null)
-            Padding(
-              padding: ui.themedInsets(context, const EdgeInsets.only(top: 8)),
-              child: NotificationPermissionCard(
-                permission: permission,
-                hideWhenGranted: true,
+          action2: widget.onClear == null
+              ? null
+              : ui.TextActionButton(
+                  text: '清空',
+                  onPressed: widget.notifications.isEmpty
+                      ? null
+                      : widget.onClear,
+                ),
+        ),
+        bodyBuilder: (context) => Column(
+          children: [
+            SizedBox(height: MediaQuery.paddingOf(context).top),
+            if (permission != null)
+              Padding(
+                padding: ui.themedInsets(
+                  context,
+                  const EdgeInsets.only(top: 8),
+                ),
+                child: NotificationPermissionCard(
+                  permission: permission,
+                  hideWhenGranted: true,
+                ),
+              ),
+            Expanded(
+              child: ui.AppNotificationList(
+                notifications: widget.notifications,
+                onTap: widget.onOpen,
               ),
             ),
-          Expanded(
-            child: ui.AppNotificationList(
-              notifications: widget.notifications,
-              onTap: widget.onOpen,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

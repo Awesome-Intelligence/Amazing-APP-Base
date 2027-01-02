@@ -1,7 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_map/flutter_map.dart';
-import 'package:kit/kit_ui.dart' show AppCard, KitTheme, PrimaryButton;
+import 'package:kit/kit_ui.dart'
+    show AppCard, KitHeader, KitHeaderScaffold, KitTheme, PrimaryButton;
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -53,26 +54,29 @@ class _MapPageState extends State<MapPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        // ui:allow-raw: 地图页沿用系统 AppBar 的返回导航与标题布局
-        title: const Text('地图'),
+      body: KitHeaderScaffold(
+        header: const KitHeader(title: '地图'),
+        bodyBuilder: (context) =>
+            _privacyAgreed ? _buildMap(context) : _buildConsent(context),
       ),
-      body: _privacyAgreed ? _buildMap() : _buildConsent(),
     );
   }
 
-  Widget _buildConsent() {
-    return _InfoCard(
-      title: '使用地图前需要你的同意',
-      body:
-          '地图底图来自 OpenStreetMap / Esri 的在线瓦片服务，加载地图会向'
-          '瓦片服务器发送请求（包含网络地址与可视区域）。\n同意后才会开始加载。',
-      action: '同意并加载地图',
-      onAction: _agree,
+  Widget _buildConsent(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+      child: _InfoCard(
+        title: '使用地图前需要你的同意',
+        body:
+            '地图底图来自 OpenStreetMap / Esri 的在线瓦片服务，加载地图会向'
+            '瓦片服务器发送请求（包含网络地址与可视区域）。\n同意后才会开始加载。',
+        action: '同意并加载地图',
+        onAction: _agree,
+      ),
     );
   }
 
-  Widget _buildMap() {
+  Widget _buildMap(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return Stack(
       children: [
@@ -116,10 +120,16 @@ class _MapPageState extends State<MapPage> {
               ),
               SimpleAttributionLayer(
                 alignment: Alignment.topLeft,
-                builder: (context) => Text(
-                  _satellite
-                      ? '© Esri World Imagery'
-                      : '© OpenStreetMap contributors',
+                builder: (context) => Padding(
+                  padding: EdgeInsetsDirectional.only(
+                    start: 8,
+                    top: MediaQuery.paddingOf(context).top + 4,
+                  ),
+                  child: Text(
+                    _satellite
+                        ? '© Esri World Imagery'
+                        : '© OpenStreetMap contributors',
+                  ),
                 ),
               ),
             ],
@@ -127,7 +137,7 @@ class _MapPageState extends State<MapPage> {
         ),
         Positioned(
           right: 12,
-          top: 12,
+          top: MediaQuery.paddingOf(context).top + 12,
           child: Column(
             children: [
               FloatingActionButton.small(

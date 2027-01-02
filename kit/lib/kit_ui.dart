@@ -32,7 +32,7 @@
 /// - 3 套预设：`swissThemeTokens` / `eInkThemeTokens` / `ios26ThemeTokens`
 ///
 /// 组件：
-/// - 骨架：`Header` / `SettingsScreen` / `SettingsSectionHeader` / `SettingsCard`
+/// - 骨架：统一页头 `KitHeader` + 页面骨架 `KitHeaderScaffold`（`Header` 为兼容旧名）/ `SettingsScreen` / `SettingsSectionHeader` / `SettingsCard`
 /// - 搜索：`KitSearchBar` / `SearchToggleButton`
 /// - 日历：`AppCalendar` / `CalendarDay` / `CalendarViewMode`
 /// - 占位：`SkeletonTextLine` / `SkeletonRect` / `SkeletonCircle` /
@@ -180,6 +180,10 @@ export 'src/ui/components/field_row.dart';
 export 'src/ui/components/feedback.dart';
 export 'src/ui/components/action_toast.dart';
 export 'src/ui/components/header.dart';
+export 'src/ui/components/kit_header.dart';
+export 'src/ui/components/kit_header_frost.dart';
+export 'src/ui/components/kit_header_layout.dart';
+export 'src/ui/components/kit_header_scaffold.dart';
 export 'src/ui/components/ios26_alert.dart';
 export 'src/ui/components/list_items.dart';
 export 'src/ui/components/liquid_glass.dart';

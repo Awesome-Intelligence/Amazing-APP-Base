@@ -502,7 +502,7 @@ void main() {
       expect(closes, 0);
     });
 
-    testWidgets('KitListScreen：34pt 大标题随滚动切换为内联标题并展开 ScrollEdgeEffect', (
+    testWidgets('KitListScreen：34pt 大标题随滚动切换为内联标题并切换磨砂底', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -525,22 +525,37 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(tester.widget<Header>(find.byType(Header)).title, '');
+      final header = tester.widget<KitHeader>(find.byType(KitHeader));
+      expect(header.title, '我的账本');
+      expect(header.largeTitle, isTrue);
+      // 顶部：磨砂层透明（opacity 0），34pt 大标题在场。
       expect(
-        tester.widget<ScrollEdgeEffect>(find.byType(ScrollEdgeEffect)).visible,
-        isFalse,
+        tester
+            .widget<Opacity>(find.byKey(KitHeader.frostOpacityKey))
+            .opacity,
+        0,
       );
-      final largeTitle = tester.widget<Text>(find.text('我的账本').first);
+      final largeTitle = tester.widget<Text>(
+        find.byKey(KitHeader.largeTitleKey),
+      );
       expect(largeTitle.style?.fontSize, 34);
 
       await tester.drag(find.byType(ListView).first, const Offset(0, -220));
       await tester.pumpAndSettle();
-      expect(tester.widget<Header>(find.byType(Header)).title, '我的账本');
+      // 滚动后：磨砂层淡入 + 分隔线，大标题收起、17pt 内联标题显示。
       expect(
-        tester.widget<ScrollEdgeEffect>(find.byType(ScrollEdgeEffect)).visible,
-        isTrue,
+        tester
+            .widget<Opacity>(find.byKey(KitHeader.frostOpacityKey))
+            .opacity,
+        1,
       );
-      final inlineTitle = tester.widget<Text>(find.text('我的账本').last);
+      expect(find.byKey(KitHeader.dividerKey), findsOneWidget);
+      final inlineTitle = tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(KitHeader.inlineTitleKey),
+          matching: find.byType(Text),
+        ),
+      );
       expect(inlineTitle.style?.fontWeight, FontWeight.w600);
       expect(inlineTitle.style?.fontSize, 17);
     });
@@ -589,14 +604,32 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(tester.widget<Header>(find.byType(Header)).title, '');
-      expect(tester.widget<Header>(find.byType(Header)).glassBackdrop, isFalse);
+      final header = tester.widget<KitHeader>(find.byType(KitHeader));
+      expect(header.title, zh.settings);
+      expect(header.largeTitle, isTrue);
+      expect(
+        tester
+            .widget<Opacity>(find.byKey(KitHeader.frostOpacityKey))
+            .opacity,
+        0,
+        reason: '顶部（未滚动）透明',
+      );
       await tester.drag(find.byType(ListView).first, const Offset(0, -220));
       await tester.pumpAndSettle();
-      final header = tester.widget<Header>(find.byType(Header));
-      expect(header.title, zh.settings);
-      expect(header.glassBackdrop, isTrue, reason: '滚动后内联标题带导航玻璃底衬');
-      final inlineTitle = tester.widget<Text>(find.text(zh.settings).last);
+      expect(
+        tester
+            .widget<Opacity>(find.byKey(KitHeader.frostOpacityKey))
+            .opacity,
+        1,
+        reason: '滚动后磨砂 + 分隔',
+      );
+      expect(find.byKey(KitHeader.dividerKey), findsOneWidget);
+      final inlineTitle = tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(KitHeader.inlineTitleKey),
+          matching: find.byType(Text),
+        ),
+      );
       expect(inlineTitle.style?.fontWeight, FontWeight.w600);
       expect(inlineTitle.style?.fontSize, 17);
     });

@@ -185,99 +185,102 @@ class _LocalAiChatPageState extends State<LocalAiChatPage> {
     final ios26 = tokens.themeStyle == ThemeStyle.ios26;
 
     return Scaffold(
-      body: Column(
-        children: [
-          ui.Header(
-            title: strings.localAiChatTitle,
-            leading1: IconButton(
-              icon: Icon(ui.themedIcon(context, Icons.arrow_back)),
-              tooltip: kit.back,
-              onPressed: widget.onBackClick,
-            ),
+      body: ui.KitHeaderScaffold(
+        header: ui.KitHeader(
+          title: strings.localAiChatTitle,
+          leading1: IconButton(
+            icon: Icon(ui.themedIcon(context, Icons.arrow_back)),
+            tooltip: kit.back,
+            onPressed: widget.onBackClick,
           ),
-          ui.SettingsCard(
-            children: [
-              ui.LocalAiStatusRow(state: widget.localAi.state),
-              ui.AppSettingsRow(
-                icon: Icons.alt_route_outlined,
-                title: strings.localAiPolicyRow,
-                value: _policyLabel(strings, widget.localAi.policy),
-                onClick: _pickPolicy,
-              ),
-              ui.AppSettingsRow(
-                icon: Icons.tune_outlined,
-                title: strings.localAiNextReplyRow,
-                value: _nextReplyLabel(strings, widget.localAi.nextReply),
-                onClick: _pickNextReply,
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        ),
+        bodyBuilder: (context) => Column(
+          children: [
+            SizedBox(height: MediaQuery.paddingOf(context).top),
+            ui.SettingsCard(
               children: [
-                Icon(
-                  ui.themedIcon(context, Icons.science_outlined),
-                  size: 14,
-                  color: tokens.colorScheme.onSurfaceVariant,
+                ui.LocalAiStatusRow(state: widget.localAi.state),
+                ui.AppSettingsRow(
+                  icon: Icons.alt_route_outlined,
+                  title: strings.localAiPolicyRow,
+                  value: _policyLabel(strings, widget.localAi.policy),
+                  onClick: _pickPolicy,
                 ),
-                SizedBox(width: ui.themedSpace(context, 6)),
-                Expanded(
-                  child: Text(
-                    strings.localAiDemoNotice,
-                    style: tokens.textTheme.bodySmall?.copyWith(
-                      color: tokens.colorScheme.onSurfaceVariant,
+                ui.AppSettingsRow(
+                  icon: Icons.tune_outlined,
+                  title: strings.localAiNextReplyRow,
+                  value: _nextReplyLabel(strings, widget.localAi.nextReply),
+                  onClick: _pickNextReply,
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    ui.themedIcon(context, Icons.science_outlined),
+                    size: 14,
+                    color: tokens.colorScheme.onSurfaceVariant,
+                  ),
+                  SizedBox(width: ui.themedSpace(context, 6)),
+                  Expanded(
+                    child: Text(
+                      strings.localAiDemoNotice,
+                      style: tokens.textTheme.bodySmall?.copyWith(
+                        color: tokens.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: ui.ChatMessageList(
-              messages: ui.mapChatMessages(log.messages),
-              padding: ui.themedInsets(
-                context,
-                EdgeInsets.symmetric(horizontal: ios26 ? 16 : 8, vertical: 8),
+                ],
               ),
             ),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              ios26 ? 16 : 8,
-              4,
-              ios26 ? 16 : 8,
-              MediaQuery.paddingOf(context).bottom + (ios26 ? 12 : 8),
+            Expanded(
+              child: ui.ChatMessageList(
+                messages: ui.mapChatMessages(log.messages),
+                padding: ui.themedInsets(
+                  context,
+                  EdgeInsets.symmetric(horizontal: ios26 ? 16 : 8, vertical: 8),
+                ),
+              ),
             ),
-            child: Row(
-              crossAxisAlignment: ios26
-                  ? CrossAxisAlignment.center
-                  : CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: ui.ComposerField(
-                    value: inputC.text,
-                    controller: inputC,
-                    onValueChange: (_) {},
-                    placeholder: strings.localAiChatHint,
-                    showMic: false,
-                    onMicTap: () {},
-                    micContentDescription: strings.localAiChatSend,
-                    onSubmit: _send,
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                ios26 ? 16 : 8,
+                4,
+                ios26 ? 16 : 8,
+                MediaQuery.paddingOf(context).bottom + (ios26 ? 12 : 8),
+              ),
+              child: Row(
+                crossAxisAlignment: ios26
+                    ? CrossAxisAlignment.center
+                    : CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: ui.ComposerField(
+                      value: inputC.text,
+                      controller: inputC,
+                      onValueChange: (_) {},
+                      placeholder: strings.localAiChatHint,
+                      showMic: false,
+                      onMicTap: () {},
+                      micContentDescription: strings.localAiChatSend,
+                      onSubmit: _send,
+                    ),
                   ),
-                ),
-                SizedBox(width: ui.themedSpace(context, 8)),
-                ui.FilledIconButton(
-                  icon: ios26 ? Icons.arrow_upward : Icons.send,
-                  tooltip: strings.localAiChatSend,
-                  enabled: !_busy,
-                  onPressed: _send,
-                ),
-              ],
+                  SizedBox(width: ui.themedSpace(context, 8)),
+                  ui.FilledIconButton(
+                    icon: ios26 ? Icons.arrow_upward : Icons.send,
+                    tooltip: strings.localAiChatSend,
+                    enabled: !_busy,
+                    onPressed: _send,
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

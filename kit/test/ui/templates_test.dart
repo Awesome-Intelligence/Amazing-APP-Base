@@ -152,7 +152,7 @@ void main() {
       );
       expect(
         find.descendant(
-          of: find.byType(Header),
+          of: find.byType(KitHeader),
           matching: find.byIcon(Icons.search),
         ),
         findsNothing,
