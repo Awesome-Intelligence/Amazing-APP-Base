@@ -25,6 +25,7 @@ class AnnotationExpansionPanel extends StatelessWidget {
     this.trailing,
     this.showQuestionLabel = true,
     this.answerBuilder,
+    this.noAnswerBuilder,
     this.noAnswerText,
     this.highlightBody,
     this.footerActions = const [],
@@ -55,7 +56,11 @@ class AnnotationExpansionPanel extends StatelessWidget {
   /// 「回答：」标签行。`answer` 非空时才会调用。
   final Widget Function(BuildContext context, String text)? answerBuilder;
 
-  /// 有提问但还没有答案时的提示文案；null 用底座默认。
+  /// 有提问但还没有答案时的自定义渲染（如带重试按钮 / 生成中态的状态块）；
+  /// 给了就替代 [noAnswerText] / 底座默认提示文案。
+  final Widget Function(BuildContext context)? noAnswerBuilder;
+
+  /// 有提问但还没有答案时的提示文案；null 用底座默认。[noAnswerBuilder] 优先。
   final String? noAnswerText;
 
   /// 纯高亮（没有问题）时正文区渲染什么；null 用底座默认「仅高亮」提示。
@@ -155,12 +160,15 @@ class AnnotationExpansionPanel extends StatelessWidget {
                     ),
                 ] else ...[
                   const SizedBox(height: 4),
-                  Text(
-                    noAnswerText ?? strings.annotationNoAnswerYet,
-                    style: tokens.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
+                  if (noAnswerBuilder != null)
+                    noAnswerBuilder!(context)
+                  else
+                    Text(
+                      noAnswerText ?? strings.annotationNoAnswerYet,
+                      style: tokens.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
                 ],
               ] else
                 highlightBody ??

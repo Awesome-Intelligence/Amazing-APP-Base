@@ -53,7 +53,8 @@
 - **`AnnotationExpansionPanel`**：新增可选 `leading`（如「高亮」徽章）、`status`
   （状态小字标签）、`trailing`（替代默认「删除」按钮，如收进 ⋯ 菜单）、
   `showQuestionLabel`（false 时问题作为加粗主标题、不带「问题」标签）、
-  `answerBuilder`（自定义答案渲染，如结论 / 依据分层）、`noAnswerText`、
+  `answerBuilder`（自定义答案渲染，如结论 / 依据分层）、`noAnswerBuilder`（有提问
+  未回答时的自定义状态块，如重试按钮 / 生成中）、`noAnswerText`、
   `highlightBody`（纯高亮正文区）、`footerActions`（底部操作行）、`onTap`、
   `padding`、`quoteStyle`。默认参数下渲染与之前完全一致。
 - **`AnnotationBadgeChip`**：`number` 改为可选（`null` = 无编号单行入口）、新增

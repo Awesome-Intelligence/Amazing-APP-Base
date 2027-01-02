@@ -142,4 +142,18 @@ void main() {
     expect(find.text('还没有回答'), findsOneWidget);
     expect(find.text('删除标注'), findsOneWidget);
   });
+
+  testWidgets('AnnotationExpansionPanel：noAnswerBuilder 替代默认未回答文案（带重试/生成中态）', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      AnnotationExpansionPanel(
+        annotation: ann(),
+        noAnswerBuilder: (context) => const Text('自定义未答状态'),
+      ),
+    );
+    expect(find.text('自定义未答状态'), findsOneWidget);
+    expect(find.text('还没有回答'), findsNothing);
+  });
 }
