@@ -637,19 +637,26 @@ class _HeaderLayoutDelegate extends MultiChildLayoutDelegate {
     final right = rtl ? size.width - startWidth : size.width - endWidth;
     final free = (right - left).clamp(0.0, size.width);
 
+    // 标题与两侧按钮组的左右各留至少 8pt 呼吸间距（空当太窄时不硬留，
+    // 免把标题挤没）；长标题在这里收字走单行省略号，不挤压两侧按钮。
+    final gap = free >= _titleSideGap * 2 ? _titleSideGap : 0.0;
+    final maxTitleWidth = math.max(0.0, free - gap * 2);
+
     final title = layoutChild(
       _HeaderSlot.title,
       BoxConstraints(
-        maxWidth: free,
+        maxWidth: maxTitleWidth,
         minHeight: size.height,
         maxHeight: size.height,
       ),
     );
 
-    // 先按屏幕居中，再夹回左右两组之间。
+    // 先按屏幕居中，再夹回左右两组之间（含两侧间距）。
+    final minX = left + gap;
+    final maxX = right - gap - title.width;
     var x = (size.width - title.width) / 2;
-    if (x < left) x = left;
-    if (x + title.width > right) x = right - title.width;
+    if (x > maxX) x = maxX;
+    if (x < minX) x = minX;
 
     positionChild(
       _HeaderSlot.leading,
@@ -675,6 +682,9 @@ class _HeaderLayoutDelegate extends MultiChildLayoutDelegate {
   bool shouldRelayout(covariant _HeaderLayoutDelegate oldDelegate) =>
       textDirection != oldDelegate.textDirection;
 }
+
+/// 标题与两侧按钮组的最小水平间距（pt）：避免标题文字贴到侧栏/新建等按钮上。
+const double _titleSideGap = 8;
 
 /// 页头三个位置的 id。
 enum _HeaderSlot { leading, title, trailing }

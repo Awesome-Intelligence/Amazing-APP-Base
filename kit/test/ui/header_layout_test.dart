@@ -74,6 +74,61 @@ void main() {
     expect(title.left, greaterThanOrEqualTo(0));
   });
 
+  testWidgets('长标题：与两侧按钮组各留 ≥8pt 间距、仍单行省略（swiss / ios26）', (
+    tester,
+  ) async {
+    const longTitle = '光合作用发生在叶绿体的哪个部位以及需要哪些条件才能顺利进行？';
+    for (final style in [ThemeStyle.swiss, ThemeStyle.ios26]) {
+      await pumpHeader(
+        tester,
+        title: longTitle,
+        style: style,
+        leading: IconButton(
+          onPressed: () {},
+          tooltip: '侧边栏',
+          icon: const Icon(Icons.menu),
+        ),
+        trailing: IconButton(
+          onPressed: () {},
+          tooltip: '新建对话',
+          icon: const Icon(Icons.add_comment_outlined),
+        ),
+      );
+      final header = tester.getRect(find.byType(Header));
+      final titleFinder = find.text(longTitle);
+      final title = tester.getRect(titleFinder);
+      final text = tester.widget<Text>(titleFinder);
+      expect(text.maxLines, 1, reason: '$style');
+      expect(text.overflow, TextOverflow.ellipsis, reason: '$style');
+      // ios26 下图标按钮被包成 44pt 玻璃圆钮；swiss 下就是 IconButton 本身。
+      final buttons = style == ThemeStyle.ios26
+          ? find.byType(LiquidGlass)
+          : find.byType(IconButton);
+      expect(buttons, findsNWidgets(2), reason: '$style');
+      final leading = tester.getRect(buttons.at(0));
+      final trailing = tester.getRect(buttons.at(1));
+      expect(leading.center.dx, lessThan(header.center.dx), reason: '$style');
+      expect(trailing.center.dx, greaterThan(header.center.dx), reason: '$style');
+      // 标题与左右两侧按钮矩形都至少留 8pt，不贴边。
+      expect(
+        title.left - leading.right,
+        greaterThanOrEqualTo(8.0 - 0.01),
+        reason: '$style 标题与左侧按钮间距',
+      );
+      expect(
+        trailing.left - title.right,
+        greaterThanOrEqualTo(8.0 - 0.01),
+        reason: '$style 标题与右侧按钮间距',
+      );
+      // 标题被挤到单行省略（宽度受剩余空当约束，不溢出屏外）。
+      expect(title.left, greaterThanOrEqualTo(header.left));
+      expect(title.right, lessThanOrEqualTo(header.right));
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
+
   testWidgets('RTL：trailing 在左、leading 在右，标题居中不重叠（swiss / ios26）', (
     tester,
   ) async {
