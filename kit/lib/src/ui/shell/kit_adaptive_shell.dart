@@ -58,6 +58,7 @@ class KitAdaptiveShell extends StatefulWidget {
     this.sidebarCollapsedWidth = KitSidebar.defaultCollapsedWidth,
     this.sidebarBottomBar,
     this.sidebarContentBuilder,
+    this.sidebarContentScrimOpacity,
     this.showBottomNavigation = true,
     this.extendBody,
     this.floatingActionButton,
@@ -120,6 +121,11 @@ class KitAdaptiveShell extends StatefulWidget {
   /// 保持既有 destinations 列表（下游零改动）。
   final Widget Function(BuildContext context, bool collapsed)?
   sidebarContentBuilder;
+
+  /// 窄屏推挤式侧栏打开时右侧露出内容的压暗遮罩不透明度；`null`（默认）走
+  /// 底座口径 [KitPushSidebar.defaultContentScrimOpacity]（0.20），显式传 0 关闭。
+  /// 宽屏常驻侧栏与抽屉形态不受此项影响（宽屏不加遮罩，抽屉用 `Scaffold.drawer` 自带遮罩）。
+  final double? sidebarContentScrimOpacity;
 
   /// 窄屏是否显示底部标签栏（默认 true）。关掉后手机宽度只保留侧边栏入口，
   /// 适合 Trace 式「手机只有侧边栏」的产品形态；侧边栏本身仍默认可见可开。
@@ -211,8 +217,9 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_onKeyEvent);
-    (widget.sidebarController ?? _internalSidebarController)
-        ?.removeListener(_onSidebarControllerChanged);
+    (widget.sidebarController ?? _internalSidebarController)?.removeListener(
+      _onSidebarControllerChanged,
+    );
     _internalSidebarController?.dispose();
     super.dispose();
   }
@@ -316,9 +323,8 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
         if (widget.destinations[i].showInBottomNavigation) i,
     ];
     final bottomSelectedIndex = bottomIndices.indexOf(safeIndex);
-    final bottomNav = !isWide &&
-            widget.showBottomNavigation &&
-            bottomIndices.length >= 2
+    final bottomNav =
+        !isWide && widget.showBottomNavigation && bottomIndices.length >= 2
         ? AppBottomNavigation(
             selectedIndex: bottomSelectedIndex,
             onItemSelected: (i) =>
@@ -352,7 +358,9 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
       // 底栏被临时隐藏（showBottomNavigation=false，如对话进入编辑态时隐藏
       // 底栏）只增减 Positioned 子节点，不改外层结构，页面子树不会被重建
       // （State 保留，编辑态/滚动位置不丢）。
-      final reserved = bottomNav != null ? ios26FloatingTabBarExtent(context) : 0.0;
+      final reserved = bottomNav != null
+          ? ios26FloatingTabBarExtent(context)
+          : 0.0;
       final bodyBottom = keyboardOpen
           ? 0.0
           : bottomNav == null
@@ -379,10 +387,7 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
               bottom: 0,
               child: Transform.translate(
                 offset: Offset(0, keyboardInset),
-                child: IgnorePointer(
-                  ignoring: keyboardOpen,
-                  child: bottomNav,
-                ),
+                child: IgnorePointer(ignoring: keyboardOpen, child: bottomNav),
               ),
             ),
         ],
@@ -405,8 +410,10 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
     // - 窄屏推挤：显式值走旧的精确宽（极窄屏右侧露出 64 钳制），否则 resolver；
     // - 窄屏抽屉：显式值优先，否则 resolver；与 KitSidebar.expandedWidth 同值。
     final explicitExpandedWidth = widget.sidebarExpandedWidth;
-    final wideExpandedWidth = explicitExpandedWidth ?? KitSidebar.defaultExpandedWidth;
-    final narrowExpandedWidth = explicitExpandedWidth ??
+    final wideExpandedWidth =
+        explicitExpandedWidth ?? KitSidebar.defaultExpandedWidth;
+    final narrowExpandedWidth =
+        explicitExpandedWidth ??
         KitSidebar.resolveNarrowWidth(
           mq.size.width,
           fraction: widget.sidebarNarrowWidthFraction,
@@ -456,6 +463,9 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
           ? KitPushSidebar(
               controller: _sidebarController,
               width: narrowPushWidth,
+              contentScrimOpacity:
+                  widget.sidebarContentScrimOpacity ??
+                  KitPushSidebar.defaultContentScrimOpacity,
               // 二级页（嵌套导航可返回）左缘右滑是返回手势，侧栏唤出让位。
               edgeDragEnabled: !_nestedRouteCanPop,
               sidebar: _buildPushSidebar(expandedWidth: narrowPushWidth),
@@ -466,8 +476,7 @@ class _KitAdaptiveShellState extends State<KitAdaptiveShell> {
     );
 
     final sidebarAvailable =
-        isWide ||
-        widget.narrowSidebarMode != KitNarrowSidebarMode.none;
+        isWide || widget.narrowSidebarMode != KitNarrowSidebarMode.none;
     final sidebarOpen = isWide
         ? !(widget.collapsible && _isCollapsed)
         : widget.narrowSidebarMode == KitNarrowSidebarMode.push

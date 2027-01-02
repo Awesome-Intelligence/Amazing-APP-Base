@@ -40,7 +40,7 @@ class KitSidebarSearchController extends ChangeNotifier {
 }
 
 /// 侧边栏底部栏的搜索槽位配置（Trace 形态）：
-/// 点胶囊 → 全屏搜索页展开（底栏原地，胶囊变输入框，右侧圆钮变 × 关闭）；
+/// 点胶囊 → 全屏搜索页展开（底栏原地，胶囊变输入框，右侧变文字「取消」）；
 /// **底座只提供壳与回调，搜索内容由下游 [builder] 注入**。
 class KitSidebarSearch {
   const KitSidebarSearch({
@@ -73,13 +73,17 @@ class KitSidebarSearch {
   final bool autofocus;
 }
 
-/// 侧边栏底部栏：设置圆钮 + 搜索胶囊 + 新建圆钮三槽位（Trace iOS 同款）。
+/// 侧边栏底部栏：设置圆钮 + 搜索胶囊 + 新建胶囊（图标 + 可见文字标签）三槽位。
 ///
 /// - 三个槽位各自可配置显隐：回调为 null 即隐藏该槽位；
 /// - 玻璃功能层：iOS 26 用 `LiquidGlass`（降低透明度 / 增强对比度自动回退实色），
 ///   其它主题回退 `surfaceContainerHigh` 实色 + 主题胶囊/圆角；
 /// - 搜索胶囊点开全屏搜索页（内容由 [KitSidebarSearch.builder] 注入）；
-/// - 设置 / 新建动作在执行前会先收起推挤式侧栏（若处于外壳内）。
+/// - 设置 / 新建动作在执行前会先收起推挤式侧栏（若处于外壳内）；
+/// - 新建钮是「加号 + 可见文字」胶囊（不是纯图标圆钮），标签与无障碍名同源
+///   （[newTooltip] / `KitStrings.sidebarNew`）；窄宽度（可用宽 < 300，如手机
+///   推挤侧栏 360/375、宽屏 288 侧栏）自动收一档字号/内边距，并给搜索胶囊
+///   保留最小可用宽（紧凑 84 / 常规 96），长标签在胶囊内单行省略而不是挤压搜索。
 ///
 /// 可放进 `KitSidebar` 的底部区（`KitSidebar.bottomBar` / 统一入口 `KitShell`
 /// 的 `bottomBar`），也可在搜索页里以展开态复用。
@@ -97,7 +101,7 @@ class KitSidebarBottomBar extends StatefulWidget {
   /// 左侧设置圆钮回调；null 隐藏该槽位。
   final VoidCallback? onSettings;
 
-  /// 右侧新建圆钮回调；null 隐藏该槽位。
+  /// 右侧新建胶囊回调；null 隐藏该槽位。
   final VoidCallback? onNew;
 
   /// 中间搜索胶囊配置；null 隐藏该槽位。
@@ -106,10 +110,11 @@ class KitSidebarBottomBar extends StatefulWidget {
   /// 设置圆钮的无障碍标签 / 悬停提示；null 用 `KitStrings.settings`。
   final String? settingsTooltip;
 
-  /// 新建圆钮的无障碍标签 / 悬停提示；null 用 `KitStrings.sidebarNew`。
+  /// 新建胶囊的可见文字标签，同时作为无障碍标签 / 悬停提示（同源一致）；
+  /// null 用 `KitStrings.sidebarNew`。
   final String? newTooltip;
 
-  /// 新建圆钮图标；null 用加号。
+  /// 新建胶囊的图标；null 用加号。
   final IconData? newIcon;
 
   @override
@@ -152,29 +157,23 @@ class _KitSidebarBottomBarState extends State<KitSidebarBottomBar> {
     final search = widget.search;
     final controller = _searchController;
     if (search == null || controller == null) return;
-    final shellScope = KitShellScope.maybeOf(context);
     controller.present();
     Navigator.of(context, rootNavigator: true)
         .push<void>(
           MaterialPageRoute<void>(
             fullscreenDialog: true,
-            builder: (_) => KitSidebarSearchPage(
-              search: search,
-              controller: controller,
-              onSettings: shellScope == null
-                  ? widget.onSettings
-                  : () {
-                      if (!shellScope.isWide) shellScope.closeSidebar();
-                      widget.onSettings?.call();
-                    },
-              settingsTooltip: widget.settingsTooltip,
-            ),
+            builder: (_) =>
+                KitSidebarSearchPage(search: search, controller: controller),
           ),
         )
         .whenComplete(() {
           controller.dismiss();
         });
   }
+
+  /// 底栏可用宽低于此值时收一档字号/内边距（手机的 360/375 推挤侧栏与
+  /// 宽屏 288 常驻侧栏内宽都落在紧凑档；430+ 与宽屏 360 让到常规档）。
+  static const double _compactBelowWidth = 300;
 
   @override
   Widget build(BuildContext context) {
@@ -186,65 +185,92 @@ class _KitSidebarBottomBarState extends State<KitSidebarBottomBar> {
     final title = search?.title ?? strings.search;
 
     return Padding(
-      padding: themedInsets(
-        context,
-        const EdgeInsets.fromLTRB(16, 10, 16, 8),
-      ),
-      child: Row(
-        children: [
-          if (widget.onSettings != null)
-            _GlassCircleButton(
-              key: const ValueKey('kit_sidebar_bottom_settings'),
-              icon: Icons.settings_outlined,
-              tooltip: settingsTooltip,
-              onTap: _openSettings,
-            ),
-          if (widget.onSettings != null && search != null)
-            const SizedBox(width: 10),
-          if (search != null)
-            Expanded(
-              child: _GlassCapsuleButton(
-                key: const ValueKey('kit_sidebar_bottom_search'),
-                tooltip: title,
-                onTap: _openSearch,
-                child: Row(
-                  children: [
-                    Icon(
-                      themedIcon(context, Icons.search),
-                      size: 20,
-                      color: tokens.colorScheme.onSurfaceVariant,
-                    ),
-                    SizedBox(width: themedSpace(context, 8)),
-                    Expanded(
-                      child: Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: tokens.textTheme.bodyLarge?.copyWith(
+      padding: themedInsets(context, const EdgeInsets.fromLTRB(16, 10, 16, 8)),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final available = constraints.hasBoundedWidth
+              ? constraints.maxWidth
+              : 360.0;
+          final compact = available < _compactBelowWidth;
+          final gap = compact ? 8.0 : 10.0;
+          final hasSettings = widget.onSettings != null;
+          final hasSearch = search != null;
+          final hasNew = widget.onNew != null;
+          // 给搜索胶囊守住最小可用宽：新建胶囊最多让到这个宽，再长就在
+          // 胶囊内单行省略，不把搜索胶囊挤到不可点。
+          final reserveForSearch = compact ? 84.0 : 96.0;
+          var maxNewWidth = double.infinity;
+          if (hasSearch) {
+            final gaps = (hasSettings ? gap : 0) + (hasNew ? gap : 0);
+            maxNewWidth =
+                available - (hasSettings ? 48 : 0) - gaps - reserveForSearch;
+            if (maxNewWidth < 48) maxNewWidth = 48;
+          }
+
+          return Row(
+            children: [
+              if (hasSettings)
+                _GlassCircleButton(
+                  key: const ValueKey('kit_sidebar_bottom_settings'),
+                  icon: Icons.settings_outlined,
+                  tooltip: settingsTooltip,
+                  onTap: _openSettings,
+                ),
+              if (hasSettings && (hasSearch || hasNew)) SizedBox(width: gap),
+              if (hasSearch)
+                Expanded(
+                  child: _GlassCapsuleButton(
+                    key: const ValueKey('kit_sidebar_bottom_search'),
+                    tooltip: title,
+                    onTap: _openSearch,
+                    horizontalPadding: compact ? 12 : 16,
+                    child: Row(
+                      children: [
+                        Icon(
+                          themedIcon(context, Icons.search),
+                          size: 20,
                           color: tokens.colorScheme.onSurfaceVariant,
                         ),
-                      ),
+                        SizedBox(width: themedSpace(context, 8)),
+                        Expanded(
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style:
+                                (compact
+                                        ? tokens.textTheme.bodyMedium
+                                        : tokens.textTheme.bodyLarge)
+                                    ?.copyWith(
+                                      color:
+                                          tokens.colorScheme.onSurfaceVariant,
+                                    ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
+                )
+              else
+                const Spacer(),
+              if (hasSearch && hasNew)
+                SizedBox(width: gap)
+              else if (!hasSearch && hasSettings && hasNew)
+                SizedBox(width: gap),
+              if (hasNew)
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: maxNewWidth),
+                  child: _GlassNewButton(
+                    key: const ValueKey('kit_sidebar_bottom_new'),
+                    icon: widget.newIcon ?? Icons.add,
+                    label: newTooltip,
+                    compact: compact,
+                    onTap: _openNew,
+                  ),
                 ),
-              ),
-            )
-          else
-            const Spacer(),
-          if (search != null && widget.onNew != null)
-            const SizedBox(width: 10)
-          else if (search == null &&
-              widget.onSettings != null &&
-              widget.onNew != null)
-            const SizedBox(width: 10),
-          if (widget.onNew != null)
-            _GlassCircleButton(
-              key: const ValueKey('kit_sidebar_bottom_new'),
-              icon: widget.newIcon ?? Icons.add,
-              tooltip: newTooltip,
-              onTap: _openNew,
-            ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -252,9 +278,12 @@ class _KitSidebarBottomBarState extends State<KitSidebarBottomBar> {
 
 /// 全屏搜索页（Trace 形态）：顶部大标题 + 下游注入的内容区 + 底栏原地。
 ///
-/// 底栏布局与侧边栏底部栏一致：设置圆钮（若有）+ 搜索胶囊变输入框（自动聚焦、
-/// 输入非空时出现清除 ×）+ 右侧圆钮变 × 关闭。由 [KitSidebarBottomBar] 点搜索
-/// 胶囊自动推出；也可以由下游（如 Cmd+K）直接 `Navigator.push` 使用。
+/// 底栏只有搜索输入胶囊（自动聚焦；输入非空时胶囊内出现清除 ×，只清字不退出）
+/// 与右侧文字「取消」按钮（`KitStrings.cancel`，热区 ≥44、与胶囊等高 48、
+/// iOS 26 同款玻璃胶囊；点取消退出搜索回侧栏）。搜索页不渲染设置齿轮——
+/// 设置入口由侧栏底部栏齿轮与首页齿轮双保险承担，搜索态里不抢注意力。
+/// 由 [KitSidebarBottomBar] 点搜索胶囊自动推出；也可以由下游（如 Cmd+K）
+/// 直接 `Navigator.push` 使用。
 class KitSidebarSearchPage extends StatefulWidget {
   const KitSidebarSearchPage({
     super.key,
@@ -266,7 +295,13 @@ class KitSidebarSearchPage extends StatefulWidget {
 
   final KitSidebarSearch search;
   final KitSidebarSearchController controller;
+
+  /// 已弃用：搜索页不再渲染设置入口；参数仅为兼容旧调用保留，传了也不生效。
+  @Deprecated('搜索页不再显示设置入口；保留参数仅为兼容，不生效。')
   final VoidCallback? onSettings;
+
+  /// 已弃用：设置齿轮已从搜索页移除，此提示不再使用。
+  @Deprecated('搜索页不再显示设置入口；保留参数仅为兼容，不生效。')
   final String? settingsTooltip;
 
   @override
@@ -375,17 +410,6 @@ class _KitSidebarSearchPageState extends State<KitSidebarSearchPage> {
               ),
               child: Row(
                 children: [
-                  if (widget.onSettings != null) ...[
-                    _GlassCircleButton(
-                      icon: Icons.settings_outlined,
-                      tooltip: widget.settingsTooltip ?? strings.settings,
-                      onTap: () {
-                        _close();
-                        widget.onSettings?.call();
-                      },
-                    ),
-                    const SizedBox(width: 10),
-                  ],
                   Expanded(
                     child: _SearchInputCapsule(
                       key: const ValueKey('kit_sidebar_search_field'),
@@ -400,10 +424,9 @@ class _KitSidebarSearchPageState extends State<KitSidebarSearchPage> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  _GlassCircleButton(
-                    key: const ValueKey('kit_sidebar_search_close'),
-                    icon: Icons.close,
-                    tooltip: strings.close,
+                  _GlassTextActionButton(
+                    key: const ValueKey('kit_sidebar_search_cancel'),
+                    label: strings.cancel,
                     onTap: _close,
                   ),
                 ],
@@ -471,6 +494,149 @@ class _GlassCircleButton extends StatelessWidget {
   }
 }
 
+/// 玻璃新建胶囊：加号 + 可见文字标签（高 48，与设置圆钮 / 搜索胶囊同行对齐）。
+///
+/// 标签与无障碍名同源：[label] 既是可见文字也是读屏标签（不传 semanticLabel，
+/// 由子级 Text 提供唯一标签，避免重复朗读）。紧凑档用 `labelMedium` 13 /
+/// 内边距 10 / 图标 18 / 间距 4；常规档 `bodyMedium` 15 / 内边距 12 / 图标 18 /
+/// 间距 6。标签过长时在胶囊内单行省略（外层 ConstrainedBox 已守住搜索胶囊最小宽）。
+class _GlassNewButton extends StatelessWidget {
+  const _GlassNewButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    required this.compact,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KitTheme.of(context);
+    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
+    final textStyle =
+        (compact ? tokens.textTheme.labelMedium : tokens.textTheme.bodyMedium)
+            ?.copyWith(
+              color: tokens.colorScheme.onSurface,
+              fontWeight: accessibleFontWeight(context, FontWeight.w600),
+            );
+    final content = SizedBox(
+      height: 48,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 12),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              themedIcon(context, icon),
+              size: 18,
+              color: tokens.colorScheme.onSurface,
+            ),
+            SizedBox(width: compact ? 4 : 6),
+            Flexible(
+              child: ExcludeSemantics(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  style: textStyle,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    final Widget surface;
+    if (ios26) {
+      surface = LiquidGlass(
+        borderRadius: themedPill(context),
+        variant: LiquidGlassVariant.regular,
+        tint: tokens.ios26Surfaces.glassBarTint,
+        tintOpacity: tokens.isDark ? 0.24 : 0.42,
+        onTap: onTap,
+        semanticLabel: label,
+        child: content,
+      );
+    } else {
+      surface = Material(
+        color: tokens.colorScheme.surfaceContainerHigh,
+        borderRadius: themedPill(context),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Semantics(button: true, label: label, child: content),
+        ),
+      );
+    }
+    return Tooltip(message: label, child: surface);
+  }
+}
+
+/// 玻璃文字动作按钮（搜索页「取消」）：可见文字 + 与输入胶囊等高 48、
+/// 最小宽 48（≥ HIG 44pt 热区），iOS 26 走同款 `LiquidGlass` 胶囊。
+/// 无障碍标签来自可见文字本身（不重复设置 label）。
+class _GlassTextActionButton extends StatelessWidget {
+  const _GlassTextActionButton({
+    super.key,
+    required this.label,
+    required this.onTap,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = KitTheme.of(context);
+    final ios26 = tokens.themeStyle == ThemeStyle.ios26;
+    final content = Container(
+      height: 48,
+      constraints: const BoxConstraints(minWidth: 48),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      alignment: Alignment.center,
+      child: ExcludeSemantics(
+        child: Text(
+          label,
+          maxLines: 1,
+          softWrap: false,
+          style: tokens.textTheme.bodyLarge?.copyWith(
+            color: tokens.colorScheme.primary,
+          ),
+        ),
+      ),
+    );
+    final Widget surface;
+    if (ios26) {
+      surface = LiquidGlass(
+        borderRadius: themedPill(context),
+        variant: LiquidGlassVariant.regular,
+        tint: tokens.ios26Surfaces.glassBarTint,
+        tintOpacity: tokens.isDark ? 0.24 : 0.42,
+        onTap: onTap,
+        semanticLabel: label,
+        child: content,
+      );
+    } else {
+      surface = Material(
+        color: tokens.colorScheme.surfaceContainerHigh,
+        borderRadius: themedPill(context),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Semantics(button: true, label: label, child: content),
+        ),
+      );
+    }
+    return surface;
+  }
+}
+
 /// 玻璃搜索胶囊（可点击态：放大镜 + 占位字）。
 class _GlassCapsuleButton extends StatelessWidget {
   const _GlassCapsuleButton({
@@ -478,11 +644,13 @@ class _GlassCapsuleButton extends StatelessWidget {
     required this.tooltip,
     required this.onTap,
     required this.child,
+    this.horizontalPadding = 16,
   });
 
   final String tooltip;
   final VoidCallback onTap;
   final Widget child;
+  final double horizontalPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -491,7 +659,7 @@ class _GlassCapsuleButton extends StatelessWidget {
     final padded = Padding(
       padding: themedInsets(
         context,
-        const EdgeInsets.symmetric(horizontal: 16),
+        EdgeInsets.symmetric(horizontal: horizontalPadding),
       ),
       child: SizedBox(height: 48, child: Center(child: child)),
     );

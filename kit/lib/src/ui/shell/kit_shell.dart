@@ -37,6 +37,7 @@ class KitShellNavigation {
     this.sidebarFooterActions = const [],
     this.bottomBar,
     this.sidebarContentBuilder,
+    this.sidebarContentScrimOpacity,
     this.narrowSidebarMode = KitNarrowSidebarMode.push,
     this.showBottomNavigation = true,
     this.sidebarExpandedWidth,
@@ -78,6 +79,10 @@ class KitShellNavigation {
   /// [destinations] 渲染）；默认 null 保持既有 destinations 列表，下游零改动。
   final Widget Function(BuildContext context, bool collapsed)?
   sidebarContentBuilder;
+
+  /// 窄屏推挤式侧栏打开时右侧露出内容的压暗遮罩不透明度；`null`（默认）走
+  /// 底座口径 [KitPushSidebar.defaultContentScrimOpacity]（0.20），显式传 0 关闭。
+  final double? sidebarContentScrimOpacity;
 
   /// 窄屏侧栏形态。**默认 [KitNarrowSidebarMode.push] —— 侧边栏默认可见可开**；
   /// 不要侧边栏必须显式写 [KitNarrowSidebarMode.none]。
@@ -308,9 +313,7 @@ class KitShellNavigationView extends StatelessWidget {
       destinations: navigation.destinations,
       selectedIndex: selectedIndex ?? navigation.selectedIndex,
       onDestinationSelected:
-          onDestinationSelected ??
-          navigation.onDestinationSelected ??
-          (_) {},
+          onDestinationSelected ?? navigation.onDestinationSelected ?? (_) {},
       body: child ?? navigation.body ?? const SizedBox.shrink(),
       breakpoint: navigation.breakpoint,
       collapsible: navigation.collapsible,
@@ -326,6 +329,7 @@ class KitShellNavigationView extends StatelessWidget {
       sidebarCollapsedWidth: navigation.sidebarCollapsedWidth,
       sidebarBottomBar: navigation.bottomBar,
       sidebarContentBuilder: navigation.sidebarContentBuilder,
+      sidebarContentScrimOpacity: navigation.sidebarContentScrimOpacity,
       showBottomNavigation: navigation.showBottomNavigation,
       extendBody: navigation.extendBody,
       floatingActionButton: navigation.floatingActionButton,

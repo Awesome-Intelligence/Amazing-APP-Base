@@ -121,13 +121,13 @@ Header(
 
 - **分组导航**：section 标题（小号灰字，大写变换）+ 每组一张 inset-grouped 卡（圆角/卡片底/发丝分隔线走 token）；
 - **行**：29pt 圆角图标砖（中性底 + 符号）+ 标题 + 行尾计数（`badgeCount` 或 `trailingLabel`）；选中态 = 强调色底 tint（12%）+ 加粗 + 强调色文字/图标；
-- **顶部区**：`sidebarHeader` 槽位，推荐 `KitSidebarProfile`（48pt 头像/默认头像 + 名称 + 可选说明 + 可选 chevron）；
-- **底部栏**：`KitSidebarBottomBar`（设置圆钮 + 搜索胶囊 + 新建圆钮），固定在列表下方不随列表滚动，iOS 26 走 `LiquidGlass`，降低透明度/增强对比度自动回退实色；三槽位回调为 null 即隐藏；
-- **折叠态**：宽屏可折叠成 72pt 窄 Rail，只留图标与悬停提示（底部栏折叠态隐藏）。
+- **顶部区**：`sidebarHeader` 槽位，推荐 `KitSidebarProfile`（圆形头像/默认头像 + 名称 + 可选说明 + 可选 chevron）；**无 `subtitle` 时自动走紧凑形态**（头像 48→40、纵向内边距 12→8，约 72pt→56pt；有 subtitle 保持标准形态），下游零改动；
+- **底部栏**：`KitSidebarBottomBar`（设置圆钮 48 + 搜索胶囊 + 新建胶囊「加号 + 可见文字标签」），固定在列表下方不随列表滚动，iOS 26 走 `LiquidGlass`，降低透明度/增强对比度自动回退实色；三槽位回调为 null 即隐藏；新建胶囊标签与无障碍名同源（`newTooltip`，默认 `KitStrings.sidebarNew`），可用宽 < 300（360/375 推挤侧栏、宽屏 288 侧栏）自动收一档（字号 `bodyMedium` 15→`labelMedium` 13、内边距 12→10、图标 18、间距 6→4），并给搜索胶囊守住最小可用宽（紧凑 84 / 常规 96）；标签再长只在胶囊内单行省略，不挤压搜索；
+- **折叠态**：宽屏可折叠成 72pt 窄 Rail，只留图标与悬停提示（底部栏折叠态隐藏；下游自定义主体 `contentBuilder(collapsed: true)` 自己渲染紧凑图标列）。
 - **宽度口径（两态分开，统一由 `KitSidebar` 常量 + resolver 给出）**：
   - 宽屏常驻（`≥ breakpoint` 840）：展开态默认 `KitSidebar.defaultExpandedWidth = 288pt`（建议可调带 min 240 / ideal 288 / max 320；840 断点处内容仍剩 552pt），折叠 rail `defaultCollapsedWidth = 72pt`；
   - 窄屏临时（推挤 / 抽屉，`< 840`）：比例 `defaultNarrowWidthFraction = 0.82`，`KitSidebar.resolveNarrowWidth(availableWidth, {fraction})` = `clamp(availableWidth × fraction, 288, 360)` 再与 `max(120, availableWidth − 64)` 取小（右侧至少露出 64pt 供点按/滑动关闭；极窄屏露出 64 优先于下限 288）；参考值 `320→256 / 360→295.2 / 375→307.5 / 390→319.8 / 393→322.26 / 430→352.6 / 440→360 / 600→360 / 839→360`；
-  - API：`KitShellNavigation.sidebarExpandedWidth` / `KitAdaptiveShell.sidebarExpandedWidth` / `KitPushSidebar.width` 均为 `double?` 默认 `null`（null = 走上面口径）；显式传值 = 旧语义精确宽度（宽屏 / 推挤 / 抽屉三形态共用，推挤仍按右侧露出 64pt 钳制）；新增 `sidebarNarrowWidthFraction`（默认 0.82，显式宽度优先，非法值钳制/回退不崩布局）；推挤容器 / 抽屉 / `KitSidebar.expandedWidth` 三处共用同一个实际宽。
+  - API：`KitShellNavigation.sidebarExpandedWidth` / `KitAdaptiveShell.sidebarExpandedWidth` / `KitPushSidebar.width` 均为 `double?` 默认 `null`（null = 走上面口径）；显式传值 = 旧语义精确宽度（宽屏 / 推挤 / 抽屉三形态共用，推挤仍按右侧露出 64pt 钳制）；新增 `sidebarNarrowWidthFraction`（默认 0.82，显式宽度优先，非法值钳制/回退不崩布局）；推挤容器 / 抽屉 / `KitSidebar.expandedWidth` 三处共用同一个实际宽；新增 `sidebarContentScrimOpacity`（`KitShellNavigation` / `KitAdaptiveShell` / `KitPushSidebar.contentScrimOpacity`，`double?` 默认 `null` = 底座口径 `KitPushSidebar.defaultContentScrimOpacity = 0.20`，显式传 0 关闭压暗）。
   - 为什么分开：桌面常驻侧栏的固定宽被原样套到手机临时推挤侧栏上时，手机 393pt 屏宽会占 65%（历史标题行还要扣外边距/内边距/菜单钮，真正可用不足 190pt）；窄屏临时侧栏本质是覆盖内容的历史抽屉，应按屏宽比例留出右侧关闭条。
   - 横屏安全区：`KitSidebar` 内部只吃前沿一侧的水平安全区并钳到至少保留 64pt 内容宽（横屏 iPhone 前沿 62pt：展开 288 → 内容 226，底栏不压扁；窄 Rail 72 只让 8 → 内容 64，图标不被裁）；竖屏 / iPad / 桌面不变。
 
@@ -136,14 +136,15 @@ Header(
 `KitSidebarSearch` 只提供壳与回调，**搜索内容由下游 `builder(context, query)` 注入**：
 
 - 点搜索胶囊 → 全屏搜索页 `KitSidebarSearchPage`：顶部大标题 + 内容区 + 底栏原地；
-- 底栏布局不变：设置圆钮留在左侧，搜索胶囊变成输入框（自动聚焦、非空时出现清除 ×），右侧圆钮变成 × 关闭；
+- 搜索页底栏只有两个元素：搜索胶囊变成输入框（自动聚焦、**非空时胶囊内才出现清除 ×，只清字不退出**）+ 右侧文字「取消」按钮（`KitStrings.cancel`，四语言；热区 ≥44、与胶囊等高 48、iOS 26 同款玻璃胶囊；点取消退出搜索回侧栏）；
+- **搜索页不渲染设置齿轮**：设置入口由侧栏底部栏齿轮与首页齿轮双保险承担；`KitSidebarSearchPage.onSettings` / `settingsTooltip` 仅为兼容保留并标注 `@Deprecated`，传了不生效；
 - 状态 `KitSidebarSearchController`（`isPresented` / `query`）可观察；`onChanged` / `onSubmitted` 回调由下游接；
 - 隐藏搜索槽位：`search: null`。
 
 ### 3.3 开合与手势
 
-- 推挤式 `KitPushSidebar`：左缘 24pt 窄带右拖 **1:1 跟手**，松手按位移 + 速度预测落点（阈值 0.4）；侧栏或右侧露出区域左拖 1:1 跟手关闭（阈值 0.5）；点右侧露出区域关闭；收起后侧栏出可访问树（`Offstage` + `ExcludeFocus`）；动效走 `Ios26Motion.snappy`（0.35s / bounce 0.15 ≈ Trace `interactiveSpring(response: 0.34, dampingFraction: 0.86)`）；左缘手势排除页头区域（`safeAreaTop + 56`），不抢页头入口按钮；**二级页保留左缘返回手势、不做侧栏唤出**：外壳路由被上层全屏路由盖住（`ModalRoute.isCurrent == false`）或内容里的嵌套导航器可返回（`NavigationNotification.canHandlePop == true`）时，左缘唤出条不挂载（`edgeDragEnabled: false`）；二级页返回走页头返回钮 / 系统左缘右滑返回；
-- 覆盖式 `KitNarrowSidebarMode.drawer`：`Scaffold.drawer`（`Drawer` 去圆角/投影、底色交给 `KitSidebar` 的 token 背景），点遮罩/条目收起；与推挤式共用同一份 `KitSidebar` 内容；
+- 推挤式 `KitPushSidebar`：左缘 24pt 窄带右拖 **1:1 跟手**，松手按位移 + 速度预测落点（阈值 0.4）；侧栏或右侧露出区域左拖 1:1 跟手关闭（阈值 0.5）；点右侧露出区域关闭；**露出内容默认盖纯黑压暗遮罩**（`contentScrimOpacity` 默认 0.20，随动画进度 t 按 `opacity × t` 渐入渐出、拖动跟手同比例；遮罩只在内容区、不拦截侧栏内点击；`KitShellNavigation/KitAdaptiveShell.sidebarContentScrimOpacity` 透传，显式 0 关闭；深色同样纯黑压暗不发灰；宽屏常驻侧栏无遮罩）；收起后侧栏出可访问树（`Offstage` + `ExcludeFocus`）；动效走 `Ios26Motion.snappy`（0.35s / bounce 0.15 ≈ Trace `interactiveSpring(response: 0.34, dampingFraction: 0.86)`）；左缘手势排除页头区域（`safeAreaTop + 56`），不抢页头入口按钮；**二级页保留左缘返回手势、不做侧栏唤出**：外壳路由被上层全屏路由盖住（`ModalRoute.isCurrent == false`）或内容里的嵌套导航器可返回（`NavigationNotification.canHandlePop == true`）时，左缘唤出条不挂载（`edgeDragEnabled: false`）；二级页返回走页头返回钮 / 系统左缘右滑返回；
+- 覆盖式 `KitNarrowSidebarMode.drawer`：`Scaffold.drawer`（`Drawer` 去圆角/投影、底色交给 `KitSidebar` 的 token 背景），点遮罩/条目收起；遮罩用 `Scaffold.drawer` 自带的 `DrawerController` barrier（随主题 `drawerTheme` 口径，不另叠 `contentScrimOpacity`）；与推挤式共用同一份 `KitSidebar` 内容；
 - 系统返回键在推挤式打开时先收起侧栏（`PopScope`）。
 
 ### 3.5 自定义侧栏主体（`sidebarContentBuilder`）

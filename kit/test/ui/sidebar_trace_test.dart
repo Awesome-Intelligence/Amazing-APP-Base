@@ -45,10 +45,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       KitShell(
-        settings: AppSettings(
-          themeStyle: ThemeStyle.ios26,
-          language: language,
-        ),
+        settings: AppSettings(themeStyle: ThemeStyle.ios26, language: language),
         themeOptions: ThemeOptions(
           themeStyles: const {ThemeStyle.ios26},
           iosPalette: palette,
@@ -166,7 +163,9 @@ void main() {
         bottomBar: KitSidebarBottomBar(
           onSettings: () => settingsTaps++,
           onNew: () => newTaps++,
-          search: KitSidebarSearch(builder: (context, query) => const SizedBox()),
+          search: KitSidebarSearch(
+            builder: (context, query) => const SizedBox(),
+          ),
         ),
       );
 
@@ -192,10 +191,7 @@ void main() {
 
       // 选中项（对话）的选中态：祖先语义节点里应有一条 selected=true。
       final semantics = tester.widgetList<Semantics>(
-        find.ancestor(
-          of: find.text('对话'),
-          matching: find.byType(Semantics),
-        ),
+        find.ancestor(of: find.text('对话'), matching: find.byType(Semantics)),
       );
       expect(
         semantics.any((s) => s.properties.selected == true),
@@ -206,7 +202,9 @@ void main() {
       await tester.tap(find.text('目录'));
       expect(selected, [2]);
 
-      await tester.tap(find.byKey(const ValueKey('kit_sidebar_bottom_settings')));
+      await tester.tap(
+        find.byKey(const ValueKey('kit_sidebar_bottom_settings')),
+      );
       expect(settingsTaps, 1);
       await tester.tap(find.byKey(const ValueKey('kit_sidebar_bottom_new')));
       expect(newTaps, 1);
@@ -223,7 +221,11 @@ void main() {
 
     testWidgets('system / mono × 明暗 四种组合渲染无异常', (tester) async {
       for (final palette in IosPalette.values) {
-        for (final style in [ThemeStyle.swiss, ThemeStyle.eInk, ThemeStyle.ios26]) {
+        for (final style in [
+          ThemeStyle.swiss,
+          ThemeStyle.eInk,
+          ThemeStyle.ios26,
+        ]) {
           tester.view.physicalSize = const Size(1100, 800);
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.reset);
@@ -267,9 +269,7 @@ void main() {
             themeStyle: ThemeStyle.ios26,
             language: AppLanguage.chinese,
           ),
-          themeOptions: const ThemeOptions(
-            themeStyles: {ThemeStyle.ios26},
-          ),
+          themeOptions: const ThemeOptions(themeStyles: {ThemeStyle.ios26}),
           navigation: KitShellNavigation(
             destinations: destinations,
             sidebarHeader: const KitSidebarProfile(title: 'Demo'),
@@ -277,8 +277,7 @@ void main() {
               onSettings: () {},
               search: KitSidebarSearch(
                 controller: searchController,
-                builder: (context, query) =>
-                    Center(child: Text('结果:$query')),
+                builder: (context, query) => Center(child: Text('结果:$query')),
                 onChanged: changes.add,
               ),
             ),
@@ -288,9 +287,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(
-        find.byKey(const ValueKey('kit_sidebar_bottom_search')),
-      );
+      await tester.tap(find.byKey(const ValueKey('kit_sidebar_bottom_search')));
       await tester.pumpAndSettle();
 
       expect(searchController.isPresented, isTrue);
@@ -299,31 +296,56 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('结果:'), findsOneWidget);
-      // 底栏原地：设置圆钮还在，右侧圆钮变成关闭 ×。
-      expect(find.byTooltip('设置'), findsOneWidget);
+      // 底栏原地：搜索页不再渲染设置齿轮；右侧是文字「取消」按钮（旧 × 已移除）。
+      expect(find.byTooltip('设置'), findsNothing);
       expect(
         find.byKey(const ValueKey('kit_sidebar_search_close')),
-        findsOneWidget,
+        findsNothing,
+      );
+      final cancel = find.byKey(const ValueKey('kit_sidebar_search_cancel'));
+      expect(cancel, findsOneWidget);
+      expect(find.text('取消'), findsOneWidget);
+      // 无输入时只有取消，没有清除叉。
+      expect(
+        find.byKey(const ValueKey('kit_sidebar_search_clear')),
+        findsNothing,
+      );
+      // 取消热区 ≥ 44pt，与输入胶囊等高居中对齐。
+      final cancelSize = tester.getSize(cancel);
+      expect(cancelSize.height, greaterThanOrEqualTo(44));
+      expect(cancelSize.width, greaterThanOrEqualTo(44));
+      final field = find.byKey(const ValueKey('kit_sidebar_search_field'));
+      expect(
+        tester.getCenter(cancel).dy,
+        closeTo(tester.getCenter(field).dy, 1.0),
+      );
+      expect(
+        tester.getSize(cancel).height,
+        closeTo(tester.getSize(field).height, 1.0),
       );
 
       await tester.enterText(
-        find.descendant(
-          of: find.byKey(const ValueKey('kit_sidebar_search_field')),
-          matching: find.byType(TextField),
-        ),
+        find.descendant(of: field, matching: find.byType(TextField)),
         '目录',
       );
       await tester.pumpAndSettle();
       expect(find.text('结果:目录'), findsOneWidget);
       expect(changes.last, '目录');
+      final clear = find.byKey(const ValueKey('kit_sidebar_search_clear'));
+      expect(clear, findsOneWidget);
+      // 清除叉只清字：留在搜索页、查询归空、取消仍在（不同屏打架）。
+      await tester.tap(clear);
+      await tester.pumpAndSettle();
+      expect(searchController.query, isEmpty);
+      expect(searchController.isPresented, isTrue);
       expect(
-        find.byKey(const ValueKey('kit_sidebar_search_clear')),
+        find.byKey(const ValueKey('kit_sidebar_search_page')),
         findsOneWidget,
       );
+      expect(clear, findsNothing);
+      expect(cancel, findsOneWidget);
 
-      await tester.tap(
-        find.byKey(const ValueKey('kit_sidebar_search_close')),
-      );
+      await tester.tap(cancel);
       await tester.pumpAndSettle();
       expect(searchController.isPresented, isFalse);
       expect(
@@ -331,6 +353,11 @@ void main() {
         findsNothing,
       );
       expect(find.byType(KitSidebar), findsOneWidget);
+      // 退出搜索后侧栏底部设置齿轮仍在（双保险之一）。
+      expect(
+        find.byKey(const ValueKey('kit_sidebar_bottom_settings')),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     });
 
@@ -387,10 +414,7 @@ void main() {
             sidebarController: controller,
             body: const ColoredBox(
               color: Colors.white,
-              child: Align(
-                alignment: Alignment.topLeft,
-                child: Text('正文内容'),
-              ),
+              child: Align(alignment: Alignment.topLeft, child: Text('正文内容')),
             ),
           ),
         ),
@@ -423,11 +447,7 @@ void main() {
       await tester.pump();
       await closeDrag.moveBy(Offset(-narrowWidth * 0.75, 0));
       await tester.pump();
-      expect(
-        tester.getTopLeft(content).dx,
-        lessThan(100),
-        reason: '关闭拖拽也应跟手',
-      );
+      expect(tester.getTopLeft(content).dx, lessThan(100), reason: '关闭拖拽也应跟手');
       await closeDrag.up();
       await tester.pumpAndSettle();
       expect(controller.isOpen, isFalse);

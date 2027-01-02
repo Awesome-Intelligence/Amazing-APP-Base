@@ -47,9 +47,16 @@ class KitPushSidebar extends StatefulWidget {
     this.edgeDragEnabled = true,
     this.edgeDragWidth = 24,
     this.closeOnContentTap = true,
-    this.contentScrimOpacity = 0.0,
+    this.contentScrimOpacity = defaultContentScrimOpacity,
     this.contentBoxShadow,
   });
+
+  /// 推挤式侧栏打开时，右侧露出内容上的压暗遮罩默认不透明度（产品取值 0.20）。
+  ///
+  /// HIG 只要求模态层让下层内容退后（无固定数值）；0.20 是「浅色下侧栏与主
+  /// 界面边界可辨、又不把内容压死」的取值：露出条仍可点按/拖动，深色模式下
+  /// 纯黑压暗不发灰。显式传 0 可关闭压暗。
+  static const double defaultContentScrimOpacity = 0.20;
 
   final Widget sidebar;
 
@@ -72,7 +79,8 @@ class KitPushSidebar extends StatefulWidget {
   /// 点击右侧露出的内容是否关闭侧栏。
   final bool closeOnContentTap;
 
-  /// 内容露出区域盖的半透明黑层不透明度（0 = 纯顶开无压暗）。
+  /// 内容露出区域盖的半透明黑层不透明度（默认 [defaultContentScrimOpacity]
+  /// = 0.20；随动画进度 t 按 `opacity * t` 渐入渐出，传 0 = 纯顶开无压暗）。
   final double contentScrimOpacity;
 
   /// 侧栏右缘投影；null 时用主题 `shadow` 色自动生成一道柔和阴影。
@@ -294,6 +302,7 @@ class _KitPushSidebarState extends State<KitPushSidebar>
                         child!,
                         if (t > 0.01)
                           Positioned.fill(
+                            key: const ValueKey('kit_push_sidebar_scrim_dim'),
                             child: ColoredBox(
                               color: Colors.black.withValues(
                                 alpha: widget.contentScrimOpacity * t,
