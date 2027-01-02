@@ -65,6 +65,32 @@ abstract class DemoStrings extends AppStrings {
   /// 模型供应商演示页提示（说明连接测试真实请求、key 仅内存）。
   String get aiProviderDemoHint;
 
+  /// TTS 播客探针页（逐句高亮 / 暂停 / 跳句 / 倍速 / 后台续播的最小实播验证页）。
+  String get ttsProbeTitle;
+  String get ttsProbeIntro;
+  String get ttsProbePlay;
+  String get ttsProbePause;
+  String get ttsProbeResume;
+  String get ttsProbeStop;
+  String get ttsProbePrev;
+  String get ttsProbeNext;
+  String get ttsProbeRateLabel;
+  String get ttsProbeStateLabel;
+  String get ttsProbeCurrentLabel;
+  String get ttsProbeEngineLabel;
+  String get ttsProbeCapabilitiesLabel;
+  String get ttsProbeEventsLabel;
+  String get ttsProbeSentencesLabel;
+  String get ttsProbeStateIdle;
+  String get ttsProbeStateLoading;
+  String get ttsProbeStatePlaying;
+  String get ttsProbeStatePaused;
+  String get ttsProbeStateStopped;
+  String get ttsProbeStateFinished;
+  String get ttsProbeStateError;
+  String get ttsProbeStateRestarting;
+  String get ttsProbeScript;
+
   /// 当前作用域的 demo 文案。
   static DemoStrings of(BuildContext context) =>
       AppStringsScope.of<DemoStrings>(context);
@@ -171,6 +197,59 @@ class _ZhDemoStrings extends DemoStrings {
   @override
   String get aiProviderDemoHint =>
       '演示：连接测试会把假 Key 真实发到所选端点（失败态是真实返回）；API Key 只存内存，真实应用请注入 Keychain / Keystore 实现';
+  @override
+  String get ttsProbeTitle => 'TTS 播客探针';
+  @override
+  String get ttsProbeIntro => '逐句入队、当前句高亮、暂停/跳句/倍速与后台续播的最小实播验证页';
+  @override
+  String get ttsProbePlay => '播放';
+  @override
+  String get ttsProbePause => '暂停';
+  @override
+  String get ttsProbeResume => '继续';
+  @override
+  String get ttsProbeStop => '停止';
+  @override
+  String get ttsProbePrev => '上一句';
+  @override
+  String get ttsProbeNext => '下一句';
+  @override
+  String get ttsProbeRateLabel => '倍速';
+  @override
+  String get ttsProbeStateLabel => '状态';
+  @override
+  String get ttsProbeCurrentLabel => '当前句';
+  @override
+  String get ttsProbeEngineLabel => '引擎';
+  @override
+  String get ttsProbeCapabilitiesLabel => '能力';
+  @override
+  String get ttsProbeEventsLabel => '事件';
+  @override
+  String get ttsProbeSentencesLabel => '逐句列表';
+  @override
+  String get ttsProbeStateIdle => '空闲';
+  @override
+  String get ttsProbeStateLoading => '加载中';
+  @override
+  String get ttsProbeStatePlaying => '播放中';
+  @override
+  String get ttsProbeStatePaused => '已暂停';
+  @override
+  String get ttsProbeStateStopped => '已停止';
+  @override
+  String get ttsProbeStateFinished => '已播完';
+  @override
+  String get ttsProbeStateError => '出错';
+  @override
+  String get ttsProbeStateRestarting => '重新入队';
+  @override
+  String get ttsProbeScript =>
+      '欢迎来到今天的播客，先说结论：把系统朗读用对，做出播客并不难。\n'
+      '今天我们聊聊手机上怎么做一期小播客。其实关键只有三件事：句子切好、朗读顺畅、进度记得住。\n'
+      '比如系统更新了 v2.1.3，安装包 87.5 MB，只要 API 和 gRPC 配合好，SQLite 和 FFmpeg 都能稳定工作。\n'
+      '最后提醒一句：听感好不好，还要在真机上亲耳听一遍。';
+
 }
 
 /// 繁中：继承简中，只覆盖用词不同处。
@@ -262,6 +341,59 @@ class _ZhHantDemoStrings extends _ZhDemoStrings {
   @override
   String get aiProviderDemoHint =>
       '演示：連線測試會把假 Key 真實送到所選端點（失敗態是真實回應）；API Key 只存記憶體，真實應用請注入 Keychain / Keystore 實作';
+  @override
+  String get ttsProbeTitle => 'TTS 播客探針';
+  @override
+  String get ttsProbeIntro => '逐句入列、目前句高亮、暫停/跳句/倍速與背景續播的最小實播驗證頁';
+  @override
+  String get ttsProbePlay => '播放';
+  @override
+  String get ttsProbePause => '暫停';
+  @override
+  String get ttsProbeResume => '繼續';
+  @override
+  String get ttsProbeStop => '停止';
+  @override
+  String get ttsProbePrev => '上一句';
+  @override
+  String get ttsProbeNext => '下一句';
+  @override
+  String get ttsProbeRateLabel => '倍速';
+  @override
+  String get ttsProbeStateLabel => '狀態';
+  @override
+  String get ttsProbeCurrentLabel => '目前句';
+  @override
+  String get ttsProbeEngineLabel => '引擎';
+  @override
+  String get ttsProbeCapabilitiesLabel => '能力';
+  @override
+  String get ttsProbeEventsLabel => '事件';
+  @override
+  String get ttsProbeSentencesLabel => '逐句列表';
+  @override
+  String get ttsProbeStateIdle => '閒置';
+  @override
+  String get ttsProbeStateLoading => '載入中';
+  @override
+  String get ttsProbeStatePlaying => '播放中';
+  @override
+  String get ttsProbeStatePaused => '已暫停';
+  @override
+  String get ttsProbeStateStopped => '已停止';
+  @override
+  String get ttsProbeStateFinished => '已播完';
+  @override
+  String get ttsProbeStateError => '出錯';
+  @override
+  String get ttsProbeStateRestarting => '重新入列';
+  @override
+  String get ttsProbeScript =>
+      '歡迎來到今天的播客，先說結論：把系統朗讀用對，做出播客並不難。\n'
+      '今天我們聊聊手機上怎麼做一期小播客。其實關鍵只有三件事：句子切好、朗讀順暢、進度記得住。\n'
+      '比如系統更新了 v2.1.3，安裝包 87.5 MB，只要 API 和 gRPC 配合好，SQLite 和 FFmpeg 都能穩定工作。\n'
+      '最後提醒一句：聽感好不好，還要在真機上親耳聽一遍。';
+
 }
 
 class _EnDemoStrings extends DemoStrings {
@@ -362,6 +494,60 @@ class _EnDemoStrings extends DemoStrings {
   @override
   String get aiProviderDemoHint =>
       'Demo: connection tests send the fake key to the selected endpoint for real (failures are real responses). API keys stay in memory; real apps should inject a Keychain/Keystore SecureKeyStore.';
+  @override
+  String get ttsProbeTitle => 'TTS Podcast Probe';
+  @override
+  String get ttsProbeIntro =>
+      'Minimal live probe: sentence queue, current-sentence highlight, pause, jump, rate and background continuation';
+  @override
+  String get ttsProbePlay => 'Play';
+  @override
+  String get ttsProbePause => 'Pause';
+  @override
+  String get ttsProbeResume => 'Resume';
+  @override
+  String get ttsProbeStop => 'Stop';
+  @override
+  String get ttsProbePrev => 'Previous';
+  @override
+  String get ttsProbeNext => 'Next';
+  @override
+  String get ttsProbeRateLabel => 'Rate';
+  @override
+  String get ttsProbeStateLabel => 'State';
+  @override
+  String get ttsProbeCurrentLabel => 'Current';
+  @override
+  String get ttsProbeEngineLabel => 'Engine';
+  @override
+  String get ttsProbeCapabilitiesLabel => 'Capabilities';
+  @override
+  String get ttsProbeEventsLabel => 'Events';
+  @override
+  String get ttsProbeSentencesLabel => 'Sentences';
+  @override
+  String get ttsProbeStateIdle => 'Idle';
+  @override
+  String get ttsProbeStateLoading => 'Loading';
+  @override
+  String get ttsProbeStatePlaying => 'Playing';
+  @override
+  String get ttsProbeStatePaused => 'Paused';
+  @override
+  String get ttsProbeStateStopped => 'Stopped';
+  @override
+  String get ttsProbeStateFinished => 'Finished';
+  @override
+  String get ttsProbeStateError => 'Error';
+  @override
+  String get ttsProbeStateRestarting => 'Restarting';
+  @override
+  String get ttsProbeScript =>
+      'Welcome to today\'s show. Here is the takeaway first: using system read-aloud well makes a small podcast easy.\n'
+      'Today we talk about making a short podcast on a phone. Three things matter: clean sentences, smooth playback, and remembered progress.\n'
+      'For example, after updating to v2.1.3 the package is 87.5 MB; with API and gRPC in place, SQLite and FFmpeg both work reliably.\n'
+      'One last reminder: whether it sounds good still needs a listening test on a real device.';
+
 }
 
 class _JaDemoStrings extends DemoStrings {
@@ -456,4 +642,57 @@ class _JaDemoStrings extends DemoStrings {
   @override
   String get aiProviderDemoHint =>
       'デモ：接続テストは偽のキーを選択したエンドポイントへ実際に送信します（失敗は実際の応答）。API キーはメモリのみに保存され、実アプリでは Keychain / Keystore の SecureKeyStore を注入してください';
+  @override
+  String get ttsProbeTitle => 'TTS ポッドキャスト検証';
+  @override
+  String get ttsProbeIntro => '文ごとのキュー、現在文のハイライト、一時停止・スキップ・倍速・バックグラウンド再生の最小検証ページ';
+  @override
+  String get ttsProbePlay => '再生';
+  @override
+  String get ttsProbePause => '一時停止';
+  @override
+  String get ttsProbeResume => '再開';
+  @override
+  String get ttsProbeStop => '停止';
+  @override
+  String get ttsProbePrev => '前の文';
+  @override
+  String get ttsProbeNext => '次の文';
+  @override
+  String get ttsProbeRateLabel => '倍速';
+  @override
+  String get ttsProbeStateLabel => '状態';
+  @override
+  String get ttsProbeCurrentLabel => '現在の文';
+  @override
+  String get ttsProbeEngineLabel => 'エンジン';
+  @override
+  String get ttsProbeCapabilitiesLabel => '機能';
+  @override
+  String get ttsProbeEventsLabel => 'イベント';
+  @override
+  String get ttsProbeSentencesLabel => '文一覧';
+  @override
+  String get ttsProbeStateIdle => '待機中';
+  @override
+  String get ttsProbeStateLoading => '読み込み中';
+  @override
+  String get ttsProbeStatePlaying => '再生中';
+  @override
+  String get ttsProbeStatePaused => '一時停止中';
+  @override
+  String get ttsProbeStateStopped => '停止済み';
+  @override
+  String get ttsProbeStateFinished => '再生完了';
+  @override
+  String get ttsProbeStateError => 'エラー';
+  @override
+  String get ttsProbeStateRestarting => '再キュー中';
+  @override
+  String get ttsProbeScript =>
+      '今日のポッドキャストへようこそ。先に結論から：システム読み上げを正しく使えば、小さなポッドキャストは難しくありません。\n'
+      '今日はスマホで短いポッドキャストを作る話です。大事なのは三つだけ：文をきれいに切る、読み上げを滑らかにする、進捗を覚えておく。\n'
+      'たとえば v2.1.3 に更新するとパッケージは 87.5 MB、API と gRPC が揃えば SQLite と FFmpeg も安定して動きます。\n'
+      '最後にひとつ：聞き心地が良いかどうかは、実機で一度耳で確かめてください。';
+
 }

@@ -43,6 +43,7 @@ import 'showcase/rich_demo_page.dart';
 import 'showcase/showcase_page.dart';
 import 'templates/templates_page.dart';
 import 'todo/todo_chat_page.dart';
+import 'tts/tts_probe_page.dart';
 
 /// 根导航器：设置页浮在四个页签之上，不进任何页签的栈。
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -216,6 +217,15 @@ GoRouter createDemoRouter(
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) =>
             TemplatesPage(onOpenSettings: () => openSettings(context)),
+      ),
+      GoRoute(
+        path: '/tts',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => TtsProbePage(
+          onBackClick: () {
+            if (context.canPop()) context.pop();
+          },
+        ),
       ),
       GoRoute(
         path: '/map',

@@ -136,6 +136,7 @@ export 'src/i18n/kit_strings_extra.dart';
 export 'src/i18n/kit_strings_sidebar.dart';
 export 'src/i18n/kit_strings_ai.dart';
 export 'src/i18n/kit_strings_local_ai.dart';
+export 'src/i18n/kit_strings_tts.dart';
 export 'src/i18n/kit_strings_ai_providers.dart';
 export 'src/i18n/theme_options_strings.dart';
 export 'src/i18n/theme_style_labels.dart';
@@ -227,6 +228,7 @@ export 'src/ui/agent/tool_approval_card.dart';
 
 // 系统朗读平台通道实现（通道名 `kit/tts`，原生侧按平台接线）。
 export 'src/tts/method_channel_tts_service.dart';
+export 'src/tts/method_channel_tts_queue_engine.dart';
 
 // 富文本 / 标注组件（配套 package:kit 的 RichDocument / TextAnnotation / BatchQuestionContract）
 export 'src/ui/rich/number_badge.dart';

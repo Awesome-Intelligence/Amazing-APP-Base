@@ -11,9 +11,12 @@ class MainActivity : FlutterActivity() {
     private var pendingSaveResult: MethodChannel.Result? = null
     private var pendingSaveContent: String? = null
     private var pendingPickResult: MethodChannel.Result? = null
+    private var ttsAdapter: TtsEngineAdapter? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // 底座系统朗读通道（整答朗读 + 播客级逐句队列）。
+        ttsAdapter = TtsEngineAdapter(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         // 给 Dart 侧提醒调度提供 IANA 时区标识（DST 规则靠它算对）。
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "demo/timezone")
             .setMethodCallHandler { call, result ->

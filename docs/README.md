@@ -43,6 +43,7 @@
 | [`EXPERIENCE_AUDIT_20270101.md`](EXPERIENCE_AUDIT_20270101.md) | 体验规范审计（2027-01-01）：浮层分类（Alert/Action Sheet/Menu/Sheet/Popover）、弹窗 iOS 化、导航/控件/无障碍、输入/标注/动效/布局流畅度、待拍板大改 |
 | [`THEME_OPTIONS.md`](THEME_OPTIONS.md) | 主题开关配置 `ThemeOptions`：入口声明、每项默认值/回退/双端一致性、demo 实时预览 |
 | [`AI_PROVIDERS.md`](AI_PROVIDERS.md) | 模型供应商接入：国内五家 + 自定义端点预设与核实来源、多凭据 `SecureKeyStore`、连接测试、设置页组件、合规提示 |
+| [`PODCAST.md`](PODCAST.md) | 播客脚本契约：节目/逐句模型 + JSON 校验修复/拒绝口径 + 生成 prompt 模板（目标字数 5/10/15 分钟→1300/2600/3900）+ TTS 文本规范化 + 进度记忆 + 批 2/批 3 接线清单 |
 | [`I18N.md`](I18N.md) | 多语言指南：底座 `KitStrings` 与 app 自有 `AppStrings` 类继承、`AppStringsScope` 泛型注入、加一门语言、数字/货币/相对时间/复数 helper、R10 硬编码门禁与存量清单、RTL 核查 |
 | [`COMMON_CONTROLS.md`](COMMON_CONTROLS.md) | 通用控件补充：`KitIconButton` 无底色图标钮 / `KitBottomSheet` 半屏浮层 / `KitSwipeDelete` 左滑删除 / `KitRemovableChip` 可移除芯片 / 标注组件槽位 / 供应商面板自定义模型 |
 | [`IOS26_RICH_TEXT_AND_SURFACES.md`](IOS26_RICH_TEXT_AND_SURFACES.md) | iOS 26 富文本 / 标注模型与锚定 / 批问契约 / 表面层级 / 11 档字阶 / 语义图标集 / 输入栏与空状态（A–G 回流） |

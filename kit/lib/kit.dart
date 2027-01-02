@@ -91,6 +91,17 @@ export 'src/format/markdown_plain_text.dart';
 // 系统朗读（TTS）：文本去壳/分段/语言选择 + 平台契约 + 单条播放状态机（纯 Dart）。
 export 'src/tts/tts_text.dart';
 export 'src/tts/tts_service.dart';
+// 播客级 TTS 契约：音色/能力/倍速校准/时长预估/错误分类 + 切句文档 + 文本规范化
+// + 进度记忆 + 队列引擎接口/原始回调闸门 + 队列控制器（纯 Dart）。
+export 'src/tts/tts_types.dart';
+export 'src/tts/tts_text_normalizer.dart';
+export 'src/tts/tts_document.dart';
+export 'src/tts/tts_progress.dart';
+export 'src/tts/tts_engine.dart';
+export 'src/tts/tts_queue_controller.dart';
+// 播客脚本契约：节目/逐句模型 + JSON 校验降级 + 生成 prompt 模板。
+export 'src/podcast/podcast_script.dart';
+export 'src/podcast/podcast_prompt.dart';
 export 'src/format/localized_sort.dart';
 export 'src/format/kit_log.dart';
 export 'src/format/kit_log_buffer.dart';

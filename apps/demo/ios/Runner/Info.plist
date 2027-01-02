@@ -52,6 +52,12 @@
 	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<!-- 播客级朗读（底座 kit/tts）：切后台/锁屏继续播。下游 app（DayGet 批 3）
+	     需在自己的 Info.plist 同步声明同一项；本 demo Runner 是底座活文档位置。 -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
