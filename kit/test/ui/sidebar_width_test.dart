@@ -385,6 +385,64 @@ void main() {
     });
   });
 
+  group('横屏 iPhone 安全区（左右各 62pt）', () {
+    testWidgets('宽屏展开 288 只让前沿 62（内容 226，底栏搜索胶囊不被压扁）；窄 Rail 只让 8（内容 64，图标不被裁）', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(956 * 3, 440 * 3);
+      tester.view.devicePixelRatio = 3;
+      tester.view.padding = const FakeViewPadding(
+        left: 62 * 3,
+        right: 62 * 3,
+        bottom: 21 * 3,
+      );
+      addTearDown(tester.view.reset);
+
+      double? contentWidth;
+      await tester.pumpWidget(
+        KitShell(
+          settings: const AppSettings(themeStyle: ThemeStyle.ios26),
+          themeOptions: const ThemeOptions(themeStyles: {ThemeStyle.ios26}),
+          navigation: KitShellNavigation(
+            destinations: destinations,
+            bottomBar: KitSidebarBottomBar(
+              onSettings: () {},
+              onNew: () {},
+              search: KitSidebarSearch(builder: (context, query) => const SizedBox()),
+            ),
+            sidebarContentBuilder: (context, collapsed) => LayoutBuilder(
+              builder: (context, constraints) {
+                contentWidth = constraints.maxWidth;
+                return Center(child: Text(collapsed ? 'RAIL' : 'FULL'));
+              },
+            ),
+            body: const SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 展开态：288 - 前沿安全区 62 = 226（不再扣右侧 62 变成 164）。
+      expect(
+        tester.getSize(find.byType(KitSidebar)).width,
+        closeTo(288, 0.5),
+      );
+      expect(contentWidth, closeTo(226, 0.5));
+      final capsule = tester.getSize(
+        find.byKey(const ValueKey('kit_sidebar_bottom_search')),
+      );
+      expect(capsule.width, greaterThan(60), reason: '底栏搜索胶囊不被安全区压扁');
+      expect(tester.takeException(), isNull);
+
+      // 折叠 rail：72 - 8 = 64（放得下 8 + 48 + 8，图标不裁没）。
+      await tester.tap(find.byKey(const ValueKey('kit_sidebar_toggle')));
+      await tester.pumpAndSettle();
+      expect(contentWidth, closeTo(64, 0.5));
+      expect(find.text('RAIL'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('KitPushSidebar 独立用法', () {
     Future<void> pumpStandalone(
       WidgetTester tester, {

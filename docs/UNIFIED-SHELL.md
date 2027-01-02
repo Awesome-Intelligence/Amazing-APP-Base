@@ -129,6 +129,7 @@ Header(
   - 窄屏临时（推挤 / 抽屉，`< 840`）：比例 `defaultNarrowWidthFraction = 0.82`，`KitSidebar.resolveNarrowWidth(availableWidth, {fraction})` = `clamp(availableWidth × fraction, 288, 360)` 再与 `max(120, availableWidth − 64)` 取小（右侧至少露出 64pt 供点按/滑动关闭；极窄屏露出 64 优先于下限 288）；参考值 `320→256 / 360→295.2 / 375→307.5 / 390→319.8 / 393→322.26 / 430→352.6 / 440→360 / 600→360 / 839→360`；
   - API：`KitShellNavigation.sidebarExpandedWidth` / `KitAdaptiveShell.sidebarExpandedWidth` / `KitPushSidebar.width` 均为 `double?` 默认 `null`（null = 走上面口径）；显式传值 = 旧语义精确宽度（宽屏 / 推挤 / 抽屉三形态共用，推挤仍按右侧露出 64pt 钳制）；新增 `sidebarNarrowWidthFraction`（默认 0.82，显式宽度优先，非法值钳制/回退不崩布局）；推挤容器 / 抽屉 / `KitSidebar.expandedWidth` 三处共用同一个实际宽。
   - 为什么分开：桌面常驻侧栏的固定宽被原样套到手机临时推挤侧栏上时，手机 393pt 屏宽会占 65%（历史标题行还要扣外边距/内边距/菜单钮，真正可用不足 190pt）；窄屏临时侧栏本质是覆盖内容的历史抽屉，应按屏宽比例留出右侧关闭条。
+  - 横屏安全区：`KitSidebar` 内部只吃前沿一侧的水平安全区并钳到至少保留 64pt 内容宽（横屏 iPhone 前沿 62pt：展开 288 → 内容 226，底栏不压扁；窄 Rail 72 只让 8 → 内容 64，图标不被裁）；竖屏 / iPad / 桌面不变。
 
 ### 3.2 搜索展开态
 

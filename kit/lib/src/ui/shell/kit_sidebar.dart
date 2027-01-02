@@ -138,6 +138,10 @@ class KitSidebar extends StatelessWidget {
   /// 显式传宽时极窄屏仍保证的侧栏最小宽（与右侧露出钳制取小）。
   static const double _narrowHardMinWidth = 120;
 
+  /// 侧栏内容区在扣掉前沿安全区后至少保留的宽度（72 窄 Rail 至少要放下
+  /// 8pt 留白 + 48pt 热区 + 8pt 留白 = 64pt）。
+  static const double _minContentWidthAfterSafeInset = 64;
+
   /// 把可用宽度换算成窄屏临时侧栏的实际宽度。
   ///
   /// `clamp(availableWidth * fraction, narrowMinWidth, narrowMaxWidth)` 再与
@@ -249,130 +253,151 @@ class KitSidebar extends StatelessWidget {
           minWidth: width,
           maxWidth: width,
           alignment: AlignmentDirectional.centerStart,
-          child: SizedBox(width: width, child: _buildBody(context)),
+          child: SizedBox(width: width, child: _buildBody(context, width)),
         ),
       ),
     );
   }
 
-  Widget _buildBody(BuildContext context) {
+  /// 侧栏贴着屏幕「前沿」的物理边：只吃这一侧的水平安全区，另一侧是内容区
+  /// 不是屏幕边缘不该再让出。并钳到至少保留 [_minContentWidthAfterSafeInset]
+  /// —— 横屏 iPhone（≥840 宽屏）前沿安全区约 62pt，72pt 窄 Rail 全让出只剩
+  /// 10pt，新建 / 设置图标会被裁没；钳后 Rail 只让 8pt（内容 64pt），展开态
+  /// 288 仍正常让出 62pt（内容 226pt）。竖屏 / iPad / 桌面安全区为 0 或很小，
+  /// 数值不变。
+  double _leadingSafeInset(BuildContext context, double width) {
+    final padding = MediaQuery.paddingOf(context);
+    final raw = Directionality.of(context) == TextDirection.rtl
+        ? padding.right
+        : padding.left;
+    final cap = math.max(0.0, width - _minContentWidthAfterSafeInset);
+    return math.min(raw, cap);
+  }
+
+  Widget _buildBody(BuildContext context, double width) {
     final tokens = KitTheme.of(context);
     final strings = KitStringsScope.of(context);
     final ios26 = tokens.themeStyle == ThemeStyle.ios26;
     final effectiveHeader = collapsed ? (collapsedHeader ?? header) : header;
     final showCollapsedHeader = !collapsed || collapsedHeader != null;
     final edgeInset = ios26 ? 12.0 : 8.0;
+    final leadingInset = _leadingSafeInset(context, width);
 
     return SafeArea(
-      child: Material(
-        type: MaterialType.transparency,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (onToggleCollapsed != null)
-              Padding(
-                padding: themedInsets(
-                  context,
-                  EdgeInsetsDirectional.fromSTEB(
-                    collapsed ? 8 : edgeInset,
-                    8,
-                    collapsed ? 8 : 4,
-                    4,
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: collapsed
-                      ? MainAxisAlignment.center
-                      : MainAxisAlignment.spaceBetween,
-                  children: [
-                    if (showCollapsedHeader && effectiveHeader != null)
-                      Expanded(child: effectiveHeader)
-                    else if (!collapsed)
-                      const Spacer(),
-                    IconButton(
-                      key: const ValueKey('kit_sidebar_toggle'),
-                      onPressed: onToggleCollapsed,
-                      icon: Icon(
-                        themedIcon(context, Icons.view_sidebar_outlined),
-                        size: 20,
-                      ),
-                      color: tokens.colorScheme.onSurfaceVariant,
-                      tooltip: collapsed
-                          ? strings.navExpandSidebar
-                          : strings.navCollapseSidebar,
+      left: false,
+      right: false,
+      child: Padding(
+        padding: EdgeInsetsDirectional.only(start: leadingInset),
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (onToggleCollapsed != null)
+                Padding(
+                  padding: themedInsets(
+                    context,
+                    EdgeInsetsDirectional.fromSTEB(
+                      collapsed ? 8 : edgeInset,
+                      8,
+                      collapsed ? 8 : 4,
+                      4,
                     ),
-                  ],
-                ),
-              )
-            else if (showCollapsedHeader && effectiveHeader != null)
-              Padding(
-                padding: themedInsets(
-                  context,
-                  EdgeInsetsDirectional.fromSTEB(
-                    collapsed ? 16 : edgeInset,
-                    collapsed ? 12 : 10,
-                    collapsed ? 16 : edgeInset,
-                    4,
                   ),
-                ),
-                child: effectiveHeader,
-              ),
-            Expanded(
-              child: contentBuilder != null
-                  ? contentBuilder!(context, collapsed)
-                  : ListView(
-                      padding: themedInsets(
-                        context,
-                        EdgeInsets.fromLTRB(
-                          collapsed ? 8 : edgeInset,
-                          8,
-                          collapsed ? 8 : edgeInset,
-                          8,
+                  child: Row(
+                    mainAxisAlignment: collapsed
+                        ? MainAxisAlignment.center
+                        : MainAxisAlignment.spaceBetween,
+                    children: [
+                      if (showCollapsedHeader && effectiveHeader != null)
+                        Expanded(child: effectiveHeader)
+                      else if (!collapsed)
+                        const Spacer(),
+                      IconButton(
+                        key: const ValueKey('kit_sidebar_toggle'),
+                        onPressed: onToggleCollapsed,
+                        icon: Icon(
+                          themedIcon(context, Icons.view_sidebar_outlined),
+                          size: 20,
                         ),
+                        color: tokens.colorScheme.onSurfaceVariant,
+                        tooltip: collapsed
+                            ? strings.navExpandSidebar
+                            : strings.navCollapseSidebar,
                       ),
-                      children: _buildEntries(context),
+                    ],
+                  ),
+                )
+              else if (showCollapsedHeader && effectiveHeader != null)
+                Padding(
+                  padding: themedInsets(
+                    context,
+                    EdgeInsetsDirectional.fromSTEB(
+                      collapsed ? 16 : edgeInset,
+                      collapsed ? 12 : 10,
+                      collapsed ? 16 : edgeInset,
+                      4,
                     ),
-            ),
-            if (!collapsed && footer != null)
-              Padding(
-                padding: themedInsets(
-                  context,
-                  const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                  ),
+                  child: effectiveHeader,
                 ),
-                child: footer!,
-              ),
-            if (!collapsed && footerActions.isNotEmpty)
-              Padding(
-                padding: themedInsets(
-                  context,
-                  EdgeInsets.fromLTRB(edgeInset, 0, edgeInset, 8),
-                ),
-                child: _buildActionCard(context),
-              )
-            else if (collapsed && footerActions.isNotEmpty)
-              Padding(
-                padding: themedInsets(
-                  context,
-                  const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final action in footerActions)
-                      _SidebarRow(
-                        icon: action.icon,
-                        label: action.label,
-                        badgeCount: action.badgeCount,
-                        selected: action.selected,
-                        collapsed: true,
-                        onTap: action.onPressed,
+              Expanded(
+                child: contentBuilder != null
+                    ? contentBuilder!(context, collapsed)
+                    : ListView(
+                        padding: themedInsets(
+                          context,
+                          EdgeInsets.fromLTRB(
+                            collapsed ? 8 : edgeInset,
+                            8,
+                            collapsed ? 8 : edgeInset,
+                            8,
+                          ),
+                        ),
+                        children: _buildEntries(context),
                       ),
-                  ],
-                ),
               ),
-            if (!collapsed && bottomBar != null) bottomBar!,
-          ],
+              if (!collapsed && footer != null)
+                Padding(
+                  padding: themedInsets(
+                    context,
+                    const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                  ),
+                  child: footer!,
+                ),
+              if (!collapsed && footerActions.isNotEmpty)
+                Padding(
+                  padding: themedInsets(
+                    context,
+                    EdgeInsets.fromLTRB(edgeInset, 0, edgeInset, 8),
+                  ),
+                  child: _buildActionCard(context),
+                )
+              else if (collapsed && footerActions.isNotEmpty)
+                Padding(
+                  padding: themedInsets(
+                    context,
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final action in footerActions)
+                        _SidebarRow(
+                          icon: action.icon,
+                          label: action.label,
+                          badgeCount: action.badgeCount,
+                          selected: action.selected,
+                          collapsed: true,
+                          onTap: action.onPressed,
+                        ),
+                    ],
+                  ),
+                ),
+              if (!collapsed && bottomBar != null) bottomBar!,
+            ],
+          ),
         ),
       ),
     );
@@ -588,12 +613,8 @@ class _SidebarRow extends StatelessWidget {
       ),
       size: collapsed ? 22 : (ios26 ? 16 : 22),
       color: collapsed
-          ? (selected
-                ? accent
-                : tokens.colorScheme.onSurfaceVariant)
-          : (ios26
-                ? (selected ? accent : tokens.colorScheme.onSurface)
-                : fg),
+          ? (selected ? accent : tokens.colorScheme.onSurfaceVariant)
+          : (ios26 ? (selected ? accent : tokens.colorScheme.onSurface) : fg),
       applyTextScaling: !ios26 || collapsed ? null : true,
     );
 
