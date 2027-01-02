@@ -123,4 +123,51 @@ void main() {
     await tester.pump();
     expect(deletes, 1, reason: '禁用态删除钮不触发');
   });
+
+  testWidgets('KitSwipeDelete：confirmDismiss 返回 false 弹回不删除，true 才触发 onDelete', (
+    tester,
+  ) async {
+    var deleted = 0;
+    var allow = false;
+    final tokens = tokensFor(ThemeStyle.ios26, false);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: kitThemeData(tokens),
+        home: KitTheme(
+          tokens: tokens,
+          child: KitStringsScope(
+            strings: KitStrings.forLanguage(AppLanguage.chinese),
+            child: Scaffold(
+              body: ListView(
+                children: [
+                  KitSwipeDelete(
+                    dismissKey: const ValueKey('dismiss-confirm'),
+                    label: '删除',
+                    confirmDismiss: () async => allow,
+                    onDelete: () => deleted++,
+                    child: const SizedBox(height: 60, child: Text('row-confirm')),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.drag(
+      find.byKey(const ValueKey('dismiss-confirm')),
+      const Offset(-500, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(deleted, 0);
+    expect(find.text('row-confirm'), findsOneWidget, reason: '取消确认后弹回保留');
+
+    allow = true;
+    await tester.drag(
+      find.byKey(const ValueKey('dismiss-confirm')),
+      const Offset(-500, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(deleted, 1);
+  });
 }

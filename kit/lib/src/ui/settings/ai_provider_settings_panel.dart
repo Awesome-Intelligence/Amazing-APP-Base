@@ -33,6 +33,7 @@ class AiProviderSettingsPanel extends StatefulWidget {
     this.customModelLabel,
     this.customModelTitle,
     this.customModelHint,
+    this.confirmClearKey,
   });
 
   final AiProviderSettingsController controller;
@@ -51,6 +52,9 @@ class AiProviderSettingsPanel extends StatefulWidget {
 
   /// 自定义模型输入弹窗的提示 / 副标题。
   final String? customModelHint;
+
+  /// 清除 API Key 前的二次确认（返回 true 才清除；null 直接清除）。
+  final Future<bool> Function()? confirmClearKey;
 
   @override
   State<AiProviderSettingsPanel> createState() => _AiProviderSettingsPanelState();
@@ -112,6 +116,12 @@ class _AiProviderSettingsPanelState extends State<AiProviderSettingsPanel> {
     } else {
       _controller.selectModel(picked);
     }
+  }
+
+  Future<void> _clearKey() async {
+    final confirm = widget.confirmClearKey;
+    if (confirm != null && !await confirm()) return;
+    await _controller.clearApiKey(_controller.preset.id);
   }
 
   @override
@@ -183,7 +193,7 @@ class _AiProviderSettingsPanelState extends State<AiProviderSettingsPanel> {
               hasKey: c.hasCurrentKey,
               consoleHost: preset.consoleHost,
               onSave: (key) => unawaited(c.saveApiKey(preset.id, key)),
-              onClear: () => unawaited(c.clearApiKey(preset.id)),
+              onClear: () => unawaited(_clearKey()),
             ),
           ],
         ),

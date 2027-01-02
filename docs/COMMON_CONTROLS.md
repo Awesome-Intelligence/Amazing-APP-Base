@@ -40,7 +40,7 @@
 列表条目左滑删除统一封装：`Dismissible(endToStart)` + 红底白字背景（`colorScheme.error` /
 `onError`、`tokens.shapes.medium` 圆角、图标 + 文案靠右）。`KitSwipeDelete` 接收
 `dismissKey`（稳定唯一）/ `label`（可见文案 + 读屏）/ `onDelete` / `child` /
-`backgroundKey`；二次确认与落盘由调用方在 `onDelete` 里处理。
+`backgroundKey` / `confirmDismiss`（可选：返回 true 才完成滑出并触发 `onDelete`，false 弹回不删；不传直接删）。落盘由调用方在 `onDelete` 里处理。
 
 ## `KitRemovableChip`（`kit/lib/src/ui/components/removable_chip.dart`）
 

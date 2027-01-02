@@ -9,6 +9,7 @@ void main() {
     WidgetTester tester,
     AiProviderSettingsController controller, {
     bool allowCustomModel = false,
+    Future<bool> Function()? confirmClearKey,
   }) async {
     tester.view.physicalSize = const Size(390, 1600);
     tester.view.devicePixelRatio = 1;
@@ -25,6 +26,7 @@ void main() {
               customModelLabel: '自定义…',
               customModelTitle: '自定义模型',
               customModelHint: '填写模型 ID',
+              confirmClearKey: confirmClearKey,
             ),
           ),
         ),
@@ -86,5 +88,41 @@ void main() {
     await tester.tap(find.byType(AppSettingsRow).at(1));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('ai_model_picker_custom')), findsNothing);
+  });
+
+  testWidgets('AiProviderSettingsPanel：confirmClearKey 返回 false 保留 key，true 才清除', (
+    tester,
+  ) async {
+    final store = MemorySecureKeyStore();
+    final controller = AiProviderSettingsController(
+      keyStore: store,
+      readConfig: () async => null,
+      writeConfig: (c) async {},
+      connectionTester: FakeAiConnectionTester(),
+    );
+    addTearDown(controller.dispose);
+    await controller.ready;
+    await controller.saveApiKey('anthropic', 'sk-test-1234567890');
+    var allow = false;
+    var asked = 0;
+    await pump(
+      tester,
+      controller,
+      confirmClearKey: () async {
+        asked++;
+        return allow;
+      },
+    );
+    expect(controller.hasCurrentKey, isTrue);
+    await tester.tap(find.text('Clear'));
+    await tester.pumpAndSettle();
+    expect(asked, 1);
+    expect(controller.hasCurrentKey, isTrue, reason: '取消确认保留 key');
+
+    allow = true;
+    await tester.tap(find.text('Clear'));
+    await tester.pumpAndSettle();
+    expect(asked, 2);
+    expect(controller.hasCurrentKey, isFalse);
   });
 }

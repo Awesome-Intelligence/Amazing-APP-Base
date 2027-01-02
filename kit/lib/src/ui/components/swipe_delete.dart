@@ -58,6 +58,7 @@ class KitSwipeDelete extends StatelessWidget {
     required this.child,
     this.backgroundKey,
     this.icon = Icons.delete_outline,
+    this.confirmDismiss,
   });
 
   /// 传给 `Dismissible` 的 key（必须是稳定且唯一的列表项 key）。
@@ -74,11 +75,17 @@ class KitSwipeDelete extends StatelessWidget {
 
   final IconData icon;
 
+  /// 滑出前的二次确认（返回 true 才完成滑出并触发 [onDelete]；
+  /// null 直接删除，保持既有调用方行为）。
+  final Future<bool> Function()? confirmDismiss;
+
   @override
   Widget build(BuildContext context) {
+    final confirm = confirmDismiss;
     return Dismissible(
       key: dismissKey,
       direction: DismissDirection.endToStart,
+      confirmDismiss: confirm == null ? null : (_) => confirm(),
       onDismissed: (_) => onDelete(),
       background: KitSwipeDeleteBackground(
         key: backgroundKey,
