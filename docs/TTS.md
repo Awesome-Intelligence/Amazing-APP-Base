@@ -204,8 +204,9 @@ Dart → 原生：
   `interruptionEnded(shouldResume:true)`；
 - `AVAudioSession.routeChangeNotification`：`oldDeviceUnavailable`（耳机拔出）→ 暂停 +
   `routeUnavailable`（不置 `ttsPausedByInterruption`，不自动恢复）；
-- `engine.queue` 带 `startPaused=true`：同一调用内 `synth.speak` 后立即 `pauseSpeaking(.immediate)`，
-  不先起音（暂停态切倍速/重建队列）；
+- `engine.queue` 带 `startPaused=true`：**不立即 `synth.speak`**，先把待播句暂存，等
+  `engine.resume` 才真正入队发声（实测 speak 后立即 pauseSpeaking 仍会触发 `didStart`，
+  可能先起音；暂存待播做到暂停期间零回调零起音）；`engine.stop`/新队列/旧朗读会清暂存；
 - 词级回调：`willSpeakRangeOfSpeechString` → `word` 事件。
 
 ### Android 原生实现（demo Runner `TtsEngineAdapter.kt` + `TtsPlaybackService.kt`）

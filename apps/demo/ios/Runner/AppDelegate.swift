@@ -25,6 +25,8 @@ import UniformTypeIdentifiers
   private var ttsTitle = ""
   private var ttsEstimatedDurationMs = 0
   private var ttsCancelledUtterances: Set<ObjectIdentifier> = []
+  // startPaused 入队的待播句：不立即 synth.speak（避免先起音），等 resume 才入队发声。
+  private var ttsPendingPausedUtterances: [AVSpeechUtterance]?
   private var ttsPausedByInterruption = false
   private var ttsNowPlayingBaseMs = 0
   private var ttsNowPlayingStartedAt: Date?
@@ -342,6 +344,7 @@ extension AppDelegate: AVSpeechSynthesizerDelegate {
     ttsUtteranceIndices.removeAll()
     ttsUtteranceStartOffsets.removeAll()
     ttsCancelledUtterances.removeAll()
+    ttsPendingPausedUtterances = nil
     if synth.isSpeaking || synth.isPaused {
       synth.stopSpeaking(at: .immediate)
     }
@@ -365,6 +368,7 @@ extension AppDelegate: AVSpeechSynthesizerDelegate {
       }
       return nil
     }()
+    var builtUtterances: [AVSpeechUtterance] = []
     for item in playable {
       guard let text = item["text"] as? String else { continue }
       let index = item["index"] as? Int ?? 0
@@ -378,16 +382,18 @@ extension AppDelegate: AVSpeechSynthesizerDelegate {
       let id = ObjectIdentifier(utterance)
       ttsUtteranceIndices[id] = index
       ttsUtteranceStartOffsets[id] = startOffsetMs
-      synth.speak(utterance)
+      builtUtterances.append(utterance)
     }
     ttsNowPlayingBaseMs = playable.first?["startOffsetMs"] as? Int ?? 0
     if startPaused {
-      // 暂停态入队（暂停中切倍速 / 暂停态重建）：在同一个 engine.queue 调用内
-      // 直接停在暂停态，不由原生先起音再等 Dart 发 engine.pause。
-      synth.pauseSpeaking(at: .immediate)
+      // 暂停态入队（暂停中切倍速 / 暂停态重建）：不立即 synth.speak——实测
+      // speak 后立即 pauseSpeaking 仍会触发 didStart（可能先起音）；改为暂存
+      // 待播句，等 engine.resume 才真正入队发声，期间零回调零起音。
+      ttsPendingPausedUtterances = builtUtterances
       ttsNowPlayingStartedAt = nil
       refreshNowPlaying(rate: 0.0)
     } else {
+      for utterance in builtUtterances { synth.speak(utterance) }
       startNowPlayingClock()
       refreshNowPlaying(rate: ttsRateMultiplier)
     }
@@ -405,7 +411,14 @@ extension AppDelegate: AVSpeechSynthesizerDelegate {
 
   private func ttsEngineResume(result: @escaping FlutterResult) {
     let synth = speechSynthesizer
-    if let synth = synth, synth.isPaused {
+    if let pending = ttsPendingPausedUtterances, let synth = synth {
+      // startPaused 暂存的待播句：恢复时才真正入队发声。
+      ttsPendingPausedUtterances = nil
+      try? AVAudioSession.sharedInstance().setActive(true)
+      for utterance in pending {
+        synth.speak(utterance)
+      }
+    } else if let synth = synth, synth.isPaused {
       try? AVAudioSession.sharedInstance().setActive(true)
       synth.continueSpeaking()
     }
@@ -420,6 +433,7 @@ extension AppDelegate: AVSpeechSynthesizerDelegate {
     ttsUtteranceIndices.removeAll()
     ttsUtteranceStartOffsets.removeAll()
     ttsCancelledUtterances.removeAll()
+    ttsPendingPausedUtterances = nil
     ttsPausedByInterruption = false
     stopNowPlayingClock(clearInfo: true)
     if let synth = speechSynthesizer, synth.isSpeaking || synth.isPaused {
@@ -438,6 +452,7 @@ extension AppDelegate: AVSpeechSynthesizerDelegate {
     finishLegacySpeech()
     ttsUtteranceIndices.removeAll()
     ttsCancelledUtterances.removeAll()
+    ttsPendingPausedUtterances = nil
     if synth.isSpeaking || synth.isPaused {
       ttsLegacyUtterance = nil
       synth.stopSpeaking(at: .immediate)
